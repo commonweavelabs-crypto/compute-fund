@@ -524,3 +524,29 @@ roadmap voting priority, token-donation credit type, distribution stays external
   400 = 0.003% — reasonable. Sourcing lanes: productivity, 3d, robotics (Kickstarter-style
   hardware heat), bigtech, + deeper fills for thin categories — same licenses law,
   dedupe vs all 930 known URLs, junk/mirror screens unchanged.
+
+
+---
+
+## OFFICIAL BRAND — LOGO SET IN STONE (2026-11-26, Gui's order)
+
+**THE official Compute Fund logo = the two solid bright-green squares, one upper-left and
+one lower-right, meeting corner-to-corner (stepped/diagonal), on the dark navy-black
+background. Wordmark when needed: "COMPUTE FUND" in bold white caps to the right of the mark
+(the banner variant). This is the ONLY logo for social media, videos, webpages and all
+marketing material from here on. NO re-designs, NO new variants, NO "draft" marks.**
+
+- Canonical assets (verbatim copies of Gui's files — never regenerate/re-draw):
+  - `Documents/Compute-Fund/BRAND/cf_logo_official_mark.png` (+ .jpg original) — mark only, 468×404
+  - `Documents/Compute-Fund/BRAND/cf_logo_official_with_text.png` (+ .jpg) — lockup banner, 1524×404
+  - `Documents/Compute-Fund/BRAND/cf_logo_mark_transparent_468.png` and `_936.png` — alpha-keyed
+    for compositing on any background (verified: squares alpha=255, background alpha=0)
+  - Desktop copies live in `Desktop\COMPUTE FUND Logo-Animations\`
+- Usage law: pull from the BRAND folder VERBATIM. Any new scene/UI must place the ready-made
+  asset, never re-render the mark. Compositing = paste the transparent PNG (or screen the
+  black-bg JPG); the squares stay pixel-sharp (NEAREST for upscales).
+- Archive: superseded logo drafts (incl. the chevron `compute_logo` round and its composites)
+  moved to `Documents/Compute-Fund/logo-archive/` — kept for history, NOT to be referenced.
+- Provenance note: the website header signature glyph (`▚` in chrome.tsx) and all CF slide
+  decks (make_slide/pipeline lockups) ALREADY use the two-squares mark — this order makes the
+  decks and the header the rule instead of an exception.
