@@ -26,6 +26,8 @@
   "leonida",
   "omnivoice",
   "mtplx",
-  "llama-modchip"
+  "llama-modchip",
+  "terrain3d",
+  "godot-voxel"
  ]
 }
