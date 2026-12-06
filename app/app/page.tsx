@@ -44,6 +44,7 @@ import { headers } from "next/headers";
 export const instant = false;
 import Link from "next/link";
 import { db } from "../lib/db";
+import { getCuratedListBySlug, curatedItemsWithVotes } from "../lib/curated";
 import { TAB_SORTS, type TabId } from "./api/home/route";
 import {
   buzzing as buzzingSlugs, forkingReady, communityPicks, mostFunded30d, staffPicks,
@@ -55,6 +56,7 @@ import {
   HeroTyping,
   FeaturedRotator,
   MediaCard,
+  CuratedVotePills,
   RecommendedTabs,
   type Cf0Card,
   type ReceiptLine,
@@ -74,6 +76,7 @@ const DEFAULT_TAB: TabId = "newest";
 
 type Board = {
   cards: Cf0Card[];
+  all: Cf0Card[];
   pool: Cf0Card[];
   recommended: Cf0Card[];
   strip: Cf0Card[];
@@ -103,7 +106,7 @@ function claimOf(p: Cf0Card, map: Record<string, number>): number {
 
 async function loadBoard(): Promise<Board> {
   const empty: Board = {
-    cards: [], pool: [], recommended: [], strip: [],
+    cards: [], all: [], pool: [], recommended: [], strip: [],
     nearly: [], launched: [], claims: [],
     buzzing: [], forking: [], picks: [], funded30: [], staff: [], bigtech: [], receipts: [],
     claimedMap: {}, totals: { funded: 0, patrons: 0, runs: 0 },
@@ -296,7 +299,7 @@ async function loadBoard(): Promise<Board> {
       runs: (db.prepare("SELECT COUNT(*) AS n FROM receipts").get() as { n: number }).n,
     };
 
-    return { cards, pool, recommended, strip, nearly, launched, claims, buzzing, forking, picks, funded30, staff, bigtech, receipts, claimedMap, totals };
+    return { cards, all: cards, pool, recommended, strip, nearly, launched, claims, buzzing, forking, picks, funded30, staff, bigtech, receipts, claimedMap, totals };
   } catch (err) {
     // Hard DB failure degrades to the honest empty board (never an error page).
     console.error("home board read failed:", err);
@@ -330,6 +333,32 @@ export default async function Home() {
       { id: "open-for-claims", title: "Open for claims", tab: "community", min: 2, cards: board.claims },
     ] as const
   ).filter((row) => row.cards.length >= row.min);
+
+  // CURATED LIST (Gui 12/05): editorial seed -> community votes reorder/demote.
+  // Vote pills rendered on the cards; votes never auto-add unlisted projects.
+  const curated = getCuratedListBySlug("build-your-first-aaa-game-with-ai");
+  const curatedRow: { id: string; title: string; tab: string; min: number; cards: Cf0Card[]; href?: string; claim: string; invite: string; netBySlug: Record<string, number> } | null =
+    curated
+      ? (() => {
+          const items = curatedItemsWithVotes(curated.id);
+          const slugSet = new Set(items.map(i => i.slug));
+          const cards = board.all
+            .filter((c) => slugSet.has(c.slug))
+            .sort((a, b) => {
+              const na = items.find(i => i.slug === a.slug)?.net ?? 0;
+              const nb = items.find(i => i.slug === b.slug)?.net ?? 0;
+              if (nb !== na) return nb - na; // community first
+              return (items.find(i => i.slug === a.slug)?.pos ?? 99) - (items.find(i => i.slug === b.slug)?.pos ?? 99);
+            });
+          if (curated.cap && cards.length > curated.cap) cards.length = curated.cap;
+          const netBySlug: Record<string, number> = {};
+          for (const it of items) netBySlug[it.slug] = it.net;
+          return { id: "curated-aaa", title: curated.title, tab: "", min: 1, cards, href: "/discover?cat=gaming", claim: curated.claim, invite: curated.invite, netBySlug };
+        })()
+      : null;
+  if (curatedRow && curatedRow.cards.length >= curatedRow.min) {
+    (discoveryRows as unknown as Array<{ id: string; title: string; tab: string; min: number; cards: Cf0Card[]; href?: string; claim?: string; invite?: string; netBySlug?: Record<string, number> }>).unshift(curatedRow);
+  }
 
   return (
     <main className="wrap cf0-main cf0">
@@ -457,6 +486,12 @@ export default async function Home() {
         <section key={row.id} className="cf0-section" aria-label={row.id}>
           <div className="cf0-rowhead">
             <h2 className="cf0-h2 cf0-display">{row.title}</h2>
+            {(row as unknown as { claim?: string }).claim ? (
+              <p className="mono" style={{ width: "100%", opacity: 0.7, fontSize: "0.85rem", margin: "6px 0 0" }}>
+                claim: {(row as unknown as { claim: string }).claim}
+                {" — "}{(row as unknown as { invite: string }).invite}
+              </p>
+            ) : null}
             <Link
               href={row.tab ? `/discover?tab=${row.tab}` : (row as any).href ?? "/discover"}
               className="cf0-seeall mono"
@@ -466,7 +501,9 @@ export default async function Home() {
           </div>
           <div className="cf0-cards">
             {row.cards.map((p, i) => (
-              <MediaCard key={p.slug} p={p} idx={i} claimedMap={claimedMap} />
+              <MediaCard key={p.slug} p={p} idx={i} claimedMap={claimedMap}
+                vote={(row as unknown as { netBySlug?: Record<string, number>; id?: string }).netBySlug && (row as unknown as { id?: string }).id?.startsWith("curated-") ? { list: "build-your-first-aaa-game-with-ai", slug: p.slug, net: (row as unknown as { netBySlug: Record<string, number> }).netBySlug[p.slug] ?? 0 } : undefined}
+              />
             ))}
           </div>
         </section>

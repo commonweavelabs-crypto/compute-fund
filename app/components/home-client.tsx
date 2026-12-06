@@ -405,9 +405,11 @@ export function MediaCard({
   idx,
   claimedMap,
   deadlineLive,
+  vote,
 }: {
   p: Cf0Card;
   idx: number;
+  vote?: { list: string; slug: string; net: number };
   claimedMap: Record<string, number>;
   // /discover keeps the live "x days left" chip (DaysLeft, browser-clock in an
   // effect); the homepage board passes nothing and renders the static date.
@@ -468,6 +470,11 @@ export function MediaCard({
             {!claimed && <span className="cf0-tagchip mono cf0-tagchip-amber">claim it</span>}
           </div>
         </div>
+        {vote && (
+          <div style={{ padding: "0 12px 10px" }}>
+            <CuratedVotePills list={vote.list} slug={vote.slug} net={vote.net} />
+          </div>
+        )}
       </div>
     </article>
   );
@@ -605,5 +612,66 @@ export function RecommendedTabs({
         )}
       </div>
     </section>
+  );
+}
+
+// ─── Curated-list vote pills (Gui 12/05): per-project endorse/demote on curated
+// carousels. One vote per account per item; votes reorder/demote within the
+// list — they never auto-add unlisted projects (spam guard). Client state is
+// optimistic; the row re-reads on next visit.
+export function CuratedVotePills({ list, slug, net }: { list: string; slug: string; net: number }) {
+  const [mine, setMine] = useState<number | null>(null);
+  const [signedIn, setSignedIn] = useState<boolean | null>(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    fetch(`/api/curated/vote?list=${encodeURIComponent(list)}`)
+      .then(r => r.json())
+      .then(d => { setSignedIn(!!d.signedIn); setMine(d.mine?.[slug] ?? null); })
+      .catch(() => setSignedIn(false));
+  }, [list, slug]);
+  async function vote(v: 1 | -1) {
+    if (!signedIn || busy) return;
+    setBusy(true);
+    const next = mine === v ? null : v; // toggle-off if same button pressed
+    setMine(next);
+    try {
+      await fetch("/api/curated/vote", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ list, slug, vote: mine === v ? 0 : v }),
+      });
+    } finally { setBusy(false); }
+  }
+  return (
+    <div style={{ display: "flex", gap: 6, marginTop: 6, alignItems: "center" }} aria-label={`Community endorsement for ${slug}`}>
+      <button
+        onClick={() => vote(1)}
+        disabled={busy}
+        aria-label="Endorse: this belongs on the list"
+        title={signedIn === false ? "Sign in to endorse" : "Endorse: this belongs on this list"}
+        style={{
+          border: `1px solid ${mine === 1 ? "currentColor" : "rgba(255,255,255,0.2)"}`,
+          borderRadius: 8, padding: "2px 8px", cursor: "pointer",
+          background: mine === 1 ? "rgba(255,255,255,0.12)" : "transparent",
+          color: "inherit", fontSize: "0.8rem", opacity: signedIn === false ? 0.5 : 1,
+        }}
+      >
+        ✓ belongs
+      </button>
+      <button
+        onClick={() => vote(-1)}
+        disabled={busy}
+        aria-label="Demote: this should not be on the list"
+        title={signedIn === false ? "Sign in to vote it off" : "Vote it off: this should not be here"}
+        style={{
+          border: `1px solid ${mine === -1 ? "currentColor" : "rgba(255,255,255,0.2)"}`,
+          borderRadius: 8, padding: "2px 8px", cursor: "pointer",
+          background: mine === -1 ? "rgba(255,255,255,0.12)" : "transparent",
+          color: "inherit", fontSize: "0.8rem", opacity: signedIn === false ? 0.5 : 1,
+        }}
+      >
+        ✗ off
+      </button>
+      <span className="mono" style={{ opacity: 0.65, fontSize: "0.78rem" }}>community: {net >= 0 ? "+" : ""}{net}</span>
+    </div>
   );
 }
