@@ -46,6 +46,8 @@ import Link from "next/link";
 import { db } from "../lib/db";
 import { getCuratedListBySlug, curatedItemsWithVotes } from "../lib/curated";
 import { listStacks, stackStats } from "../lib/stacks";
+import { currentUser } from "../lib/auth";
+import StackBuilder, { type BuilderCategory } from "./components/stack-builder";
 import { TAB_SORTS, type TabId } from "./api/home/route";
 import {
   buzzing as buzzingSlugs, forkingReady, communityPicks, mostFunded30d, staffPicks,
@@ -318,6 +320,43 @@ export default async function Home() {
   const board = await loadBoard();
   const { totals, claimedMap, receipts, stackStatsData } = board;
 
+  // GUI 12/07 — Interactive Gaming Stack Builder data: REAL catalog projects in
+  // real category lanes; the AAA curated list pins the engines lane first; a
+  // signed-in user's followed projects surface first (honest interaction signal).
+  const builderUser = (await currentUser()) as { id: string } | null;
+  let followedSlugs = new Set<string>();
+  if (builderUser) {
+    try {
+      followedSlugs = new Set(
+        (db.prepare("SELECT p.slug FROM follows f JOIN projects p ON p.id = f.project_id WHERE f.user_id = ?").all(builderUser.id) as Array<{ slug: string }>).map(r => r.slug),
+      );
+    } catch { /* follows unavailable -> catalog fallback order */ }
+  }
+  const aaaOrder = new Map(curatedItemsWithVotes(getCuratedListBySlug("build-your-first-aaa-game-with-ai")?.id ?? "") .map(i => [i.slug, i.pos] as const));
+  const laneRows = db.prepare(
+    `SELECT slug, name, one_liner AS one, logo_path, repo_url AS repo, subcategory AS sub, category FROM projects
+     WHERE category IN ('gaming','3d','audio','tools') ORDER BY name`,
+  ).all() as Array<{ slug: string; name: string; one: string | null; logo_path: string | null; repo: string | null; sub: string | null; category: string }>;
+  const lane = (cat: string, label: string): BuilderCategory => ({
+    key: cat, label,
+    projects: laneRows.filter(r => r.category === cat)
+      .sort((a, b) => {
+        const fa = followedSlugs.has(a.slug) ? 1 : 0, fb = followedSlugs.has(b.slug) ? 1 : 0;
+        if (fb !== fa) return fb - fa;                                  // interacted-with first
+        const aa = aaaOrder.get(a.slug) ?? 99, ab = aaaOrder.get(b.slug) ?? 99;
+        if (ab !== aa) return aa - ab;                                  // AAA-curated first
+        return a.name.localeCompare(b.name);
+      })
+      .slice(0, 12)
+      .map(r => ({ slug: r.slug, name: r.name, desc: r.one ?? "", art: r.logo_path ? artThumb(r.logo_path) : "", repo: r.repo, sub: r.sub, followed: followedSlugs.has(r.slug) })),
+  });
+  const stackBuilderCats: BuilderCategory[] = [
+    lane("gaming", "Engines & physics"),
+    lane("3d", "3D & animation"),
+    lane("audio", "Audio"),
+    lane("tools", "Tools & pipelines"),
+  ];
+
   // Discovery rows render only when ≥2 qualifying projects exist (never an
   // invented card): nearly-funded → ending tab, just-launched → newest,
   // open-for-claims → community tab (the outreach angle). D5 rows join them in
@@ -532,22 +571,18 @@ export default async function Home() {
             {" — the community tests, votes, and funds the missing pieces until the claim is true."}
           </p>
         ) : null}
-        <div style={{ display: "flex", gap: 12, overflowX: "auto", paddingBottom: 6 }}>
-          {(board.stacksPreview ?? []).map(s => (
-            <Link key={s.id} href={`/stack/${s.slug}`} style={{ color: "inherit", textDecoration: "none", minWidth: 230 }}>
-              <div style={{ border: "1px solid rgba(255,255,255,0.12)", borderRadius: 12, padding: "12px 16px" }}>
-                <strong style={{ fontSize: "0.95rem" }}>{s.title}</strong>
-                <div className="mono" style={{ opacity: 0.6, fontSize: "0.8rem", marginTop: 4 }}>{s.items} tools</div>
-                <div style={{ opacity: 0.72, fontSize: "0.84rem", marginTop: 4 }}>{s.claim}</div>
-              </div>
-            </Link>
-          ))}
-          <Link href="/stacks" style={{ color: "inherit", textDecoration: "none", minWidth: 230 }}>
-            <div style={{ border: "1px dashed rgba(255,255,255,0.2)", borderRadius: 12, padding: "12px 16px", display: "flex", alignItems: "center", justifyContent: "center", minHeight: 72 }}>
-              <span className="mono">+ curate yours - build your stack →</span>
-            </div>
-          </Link>
-        </div>
+        <StackBuilder categories={stackBuilderCats} signedIn={!!builderUser} />
+        {(board.stacksPreview ?? []).length ? (
+          <p className="mono" style={{ margin: "10px 0 0", fontSize: "0.74rem", opacity: 0.55 }}>
+            recent community stacks:{" "}
+            {(board.stacksPreview ?? []).slice(0, 4).map(s => (
+              <Link key={s.id} href={`/stack/${s.slug}`} style={{ color: "inherit", textDecoration: "none" }}>
+                {s.title} · {s.items} tools
+              </Link>
+            )).reduce((acc: React.ReactNode, el, i) => acc === null ? el : <>{acc}{"  ·  "}{el}</>, null)}
+            {" — "}<Link href="/stacks" style={{ color: "inherit" }}>browse all →</Link>
+          </p>
+        ) : null}
       </section>
       <section className="cf0-values" aria-label="how the fund works">
         <div className="cf0-value">
