@@ -1,0 +1,115 @@
+"use client";
+
+// GUI 12/07 — keyboard spatial navigation: the page browsable with arrow keys.
+// Down/Up move the highlight between sections (header → hero → each carousel
+// row → the builder → footer). Right/Left move card-to-card inside a row; on
+// the last visible card, Right pages the row (same as pressing its › arrow)
+// and focuses the newly revealed card. Focus rings are the existing
+// :focus-visible outlines plus the card :focus-within outline.
+
+import { useEffect } from "react";
+
+export default function SpatialNav() {
+  useEffect(() => {
+    let last: HTMLElement | null = null;
+    const visible = (el: Element) => {
+      const r = el.getBoundingClientRect();
+      return r.width > 8 && r.height > 8 && getComputedStyle(el).visibility !== "hidden";
+    };
+    const focusables = (root: Element) =>
+      [...root.querySelectorAll<HTMLElement>('a[href], button, [tabindex]:not([tabindex="-1"])')].filter(visible);
+    const cardsOf = (rail: Element) => [...rail.children].filter(visible) as HTMLElement[];
+    const railOf = (el: Element | null) => el?.closest(".cf-cr-rail, .cf-sb-rail") ?? null;
+    const focus = (el: HTMLElement | null) => {
+      if (!el) return;
+      last = el;
+      el.focus({ preventScroll: true });
+      el.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" });
+    };
+    const focusCard = (card: HTMLElement) => {
+      card.tabIndex = -1;
+      const inner = focusables(card)[0] ?? card;
+      focus(inner);
+    };
+    const stops = (): HTMLElement[] => {
+      // Every carousel/builder region is a stop; header/hero/footer stops come
+      // from data-spatial anchors placed in the page markup.
+      return [...document.querySelectorAll<HTMLElement>("[data-spatial], .cf-cr, .cf-sb, footer")]
+        .filter(visible);
+    };
+    const currentStopIndex = () => {
+      const all = stops();
+      const cur = document.activeElement as HTMLElement | null;
+      const container = cur?.closest(".cf-cr, .cf-sb, [data-spatial], footer") ?? null;
+      const idx = container ? all.indexOf(container as HTMLElement) : -1;
+      return { all, idx: idx >= 0 ? idx : 0 };
+    };
+    const moveVertical = (dir: 1 | -1) => {
+      const { all, idx } = currentStopIndex();
+      if (!all.length) return;
+      let next = idx + dir;
+      while (next >= 0 && next < all.length) {
+        const stop = all[next];
+        const rail = stop.querySelector<HTMLElement>(".cf-cr-rail, .cf-sb-rail");
+        const cards = rail ? cardsOf(rail) : [];
+        if (cards.length) { focusCard(cards[0]); return; }
+        const f = focusables(stop)[0];
+        if (f) { focus(f); return; }
+        next += dir;
+      }
+    };
+    const pageRail = (rail: Element, dir: 1 | -1) => {
+      const arrows = [...rail.parentElement!.querySelectorAll<HTMLElement>(".cf-cr-arrow, .cf-sb-arrow")];
+      (arrows[dir === 1 ? arrows.length - 1 : 0] ?? arrows[0])?.click();
+    };
+    const moveHorizontal = (dir: 1 | -1) => {
+      const cur = document.activeElement as HTMLElement | null;
+      if (!cur) return;
+      const rail = railOf(cur);
+      if (rail) {
+        // Arrow button focused? Let its own action run (page the row).
+        if (cur.classList.contains("cf-cr-arrow") || cur.classList.contains("cf-sb-arrow")) { cur.click(); return; }
+        const cards = cardsOf(rail);
+        let card = cur.closest<HTMLElement>(".cf-cr-rail > *, .cf-sb-rail > *") as HTMLElement | null;
+        let i = card ? cards.indexOf(card) : -1;
+        if (i < 0 && cur.classList.contains("cf-cr-browse")) i = cards.length - 1;
+        const target = cards[i + dir] ?? null;
+        if (target) {
+          // Target out of view? Page the row first (same as the › button).
+          const rr = rail.getBoundingClientRect();
+          const tr = target.getBoundingClientRect();
+          const out = dir === 1 ? tr.left >= rr.right - 4 : tr.right <= rr.left + 4;
+          if (out) pageRail(rail, dir);
+          focusCard(target);
+          return;
+        }
+        return; // end of the row: stay
+      }
+      // Not in a row: horizontal moves fall back to the next stop's first card
+      // only when the user is on a stop anchor (keeps header nav sane).
+      if (cur.closest("[data-spatial]")) {
+        const siblings = focusables(cur.parentElement ?? cur);
+        const i = siblings.indexOf(cur);
+        const next = siblings[i + dir];
+        if (next) focus(next);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;
+      const k = e.key;
+      if (!["ArrowDown", "ArrowUp", "ArrowRight", "ArrowLeft"].includes(k)) return;
+      e.preventDefault();
+      // Ignore arrows on the builder's own lane cards' up/down (they cycle projects)
+      const inBuilderLane = (e.target as HTMLElement)?.closest?.(".cf-sb-card");
+      if (inBuilderLane && (k === "ArrowUp" || k === "ArrowDown")) return;
+      if (k === "ArrowDown") moveVertical(1);
+      else if (k === "ArrowUp") moveVertical(-1);
+      else moveHorizontal(k === "ArrowRight" ? 1 : -1);
+    };
+    window.addEventListener("keydown", onKey, { passive: false });
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+  return null;
+}

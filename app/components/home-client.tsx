@@ -17,6 +17,7 @@
 // mount, no Date.now()-dependent SSR text (hydration-safe).
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
+import CarouselRow from "../app/components/carousel-row";
 import type { HomeCard, TabId } from "../app/api/home/route";
 // Prebuilt art thumbs (800px jpgs, ~30-75KB) + intrinsic dims for the img
 // width/height attributes — the ~1.2MB pngs stay only for print-time swaps.
@@ -595,11 +596,14 @@ export function RecommendedTabs({
             <p>The board did not answer that reorder — the last set is still shown. Refresh to retry.</p>
           </div>
         ) : grid.length ? (
-          <div className="cf0-cards" aria-label="recommended projects">
+          <CarouselRow label="recommended projects">
             {grid.map((p, i) => (
               <MediaCard key={p.slug} p={p} idx={i} claimedMap={claimedMap} />
             ))}
-          </div>
+            <Link href={`/discover?tab=${tab}`} className="cf-cr-browse">
+              browse all the recommended projects →
+            </Link>
+          </CarouselRow>
         ) : (
           <div className="cf0-warm" role="status">
             <p>

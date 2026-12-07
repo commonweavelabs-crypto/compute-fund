@@ -274,7 +274,7 @@ export function AppHeader() {
     <>
       {/* ROW 1 = sticky identity bar. The sticky element IS header.top: it
           pins while the rail (row2) and the page scroll away under it. */}
-      <header className="top">
+      <header className="top" data-spatial>
         <div className="wrap inner">
           <Link href="/" className="brand" aria-label="Compute Fund home">
             <span className="sig">▚</span>

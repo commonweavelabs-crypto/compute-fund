@@ -49,6 +49,7 @@ import { listStacks, stackStats } from "../lib/stacks";
 import { currentUser } from "../lib/auth";
 import StackBuilder, { type BuilderCategory } from "./components/stack-builder";
 import CarouselRow from "./components/carousel-row";
+import SpatialNav from "./components/spatial-nav";
 import { TAB_SORTS, type TabId } from "./api/home/route";
 import {
   buzzing as buzzingSlugs, forkingReady, communityPicks, mostFunded30d, staffPicks,
@@ -227,15 +228,15 @@ async function loadBoard(): Promise<Board> {
     const byOrder = (order: string[], keep?: (c: Cf0Card) => boolean): Cf0Card[] =>
       take(
         [...new Set(order)].map((s) => cards.find((c) => c.slug === s)).filter((c): c is Cf0Card => !!c),
-        4,
+        40, // GUI 12/07: rows scroll up to 40 projects (then a browse-all end card)
         keep
       );
 
-    const recommended = takeSorted(4, TAB_SORTS[DEFAULT_TAB], (p) => !featured || p.slug !== featured.slug);
+    const recommended = takeSorted(40, TAB_SORTS[DEFAULT_TAB], (p) => !featured || p.slug !== featured.slug);
 
     // Open-for-funding strip = the next 3 after Recommended (the old shape
     // re-sorted the same slice and duplicated Recommended's cards verbatim).
-    const strip = takeSorted(3, TAB_SORTS[DEFAULT_TAB], (p) => !featured || p.slug !== featured.slug);
+    const strip = takeSorted(40, TAB_SORTS[DEFAULT_TAB], (p) => !featured || p.slug !== featured.slug);
 
     // D5 mechanism rows FIRST (they render first among the discovery rows):
     // the mechanisms are SQL rollups in lib/discover.ts; the composition here
@@ -260,12 +261,12 @@ async function loadBoard(): Promise<Board> {
              LEFT JOIN project_github_meta m ON m.slug = p.slug
              WHERE p.status = 'active' AND lower(p.category) = 'bigtech'
              ORDER BY COALESCE(m.stars, 0) DESC, p.created_at DESC
-             LIMIT 8`
+             LIMIT 40`
           )
           .all() as Array<{ slug: string }>;
         return take(
           slugs.map((s) => cards.find((c) => c.slug === s.slug)).filter((c): c is Cf0Card => !!c),
-          8
+          40
         );
       } catch {
         return [];
@@ -274,9 +275,9 @@ async function loadBoard(): Promise<Board> {
 
     // The three v0 board slices render after the mechanism rows — they consume
     // the seen-set next, in the same order.
-    const nearly = takeSorted(4, TAB_SORTS["ending"], (p) => p.pct >= 60 && p.pct < 100);
-    const launched = takeSorted(4, TAB_SORTS["newest"]);
-    const claims = takeSorted(4, TAB_SORTS["newest"], (p) => claimOf(p, {}) === 0);
+    const nearly = takeSorted(40, TAB_SORTS["ending"], (p) => p.pct >= 60 && p.pct < 100);
+    const launched = takeSorted(40, TAB_SORTS["newest"]);
+    const claims = takeSorted(40, TAB_SORTS["newest"], (p) => claimOf(p, {}) === 0);
 
     // v0 receipt cascade → the real receipts table tail (public data).
     const receipts = (
@@ -407,8 +408,9 @@ export default async function Home() {
 
   return (
     <main className="wrap cf0-main cf0">
+      <SpatialNav />
       {/* ── hero (v0 archive 644-706) ── */}
-      <section className="cf0-hero">
+      <section className="cf0-hero" data-spatial>
         <div className="cf0-hero-copy">
           <p className="cf0-eyebrow mono">patronage only · receipts are the product</p>
           <HeroTyping />
@@ -516,6 +518,9 @@ export default async function Home() {
                 </div>
               </Link>
             ))}
+            <Link href="/discover" className="cf-cr-browse">
+              browse all open-for-funding projects →
+            </Link>
           </CarouselRow>
         ) : (
           <div className="cf0-warm" role="status">
@@ -550,6 +555,9 @@ export default async function Home() {
                 vote={(row as unknown as { netBySlug?: Record<string, number>; id?: string }).netBySlug && (row as unknown as { id?: string }).id?.startsWith("curated-") ? { list: "build-your-first-aaa-game-with-ai", slug: p.slug, net: (row as unknown as { netBySlug: Record<string, number> }).netBySlug[p.slug] ?? 0 } : undefined}
               />
             ))}
+            <Link href={row.tab ? `/discover?tab=${row.tab}` : (row as any).href ?? "/discover"} className="cf-cr-browse">
+              browse all the {row.title.toLowerCase()} projects →
+            </Link>
           </CarouselRow>
         </section>
       ))}
