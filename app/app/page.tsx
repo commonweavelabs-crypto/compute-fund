@@ -45,7 +45,7 @@ export const instant = false;
 import Link from "next/link";
 import { db } from "../lib/db";
 import { getCuratedListBySlug, curatedItemsWithVotes } from "../lib/curated";
-import { listStacks } from "../lib/stacks";
+import { listStacks, stackStats } from "../lib/stacks";
 import { TAB_SORTS, type TabId } from "./api/home/route";
 import {
   buzzing as buzzingSlugs, forkingReady, communityPicks, mostFunded30d, staffPicks,
@@ -79,6 +79,7 @@ type Board = {
   cards: Cf0Card[];
   all: Cf0Card[];
   stacksPreview: Array<{ id: string; slug: string; title: string; claim: string; items: number }> | null;
+  stackStatsData: { stacks: number; runs: number; stones: number; builders: number };
   pool: Cf0Card[];
   recommended: Cf0Card[];
   strip: Cf0Card[];
@@ -108,7 +109,7 @@ function claimOf(p: Cf0Card, map: Record<string, number>): number {
 
 async function loadBoard(): Promise<Board> {
   const empty: Board = {
-    cards: [], all: [], stacksPreview: null, pool: [], recommended: [], strip: [],
+    cards: [], all: [], stacksPreview: null, stackStatsData: { stacks: 0, runs: 0, stones: 0, builders: 0 }, pool: [], recommended: [], strip: [],
     nearly: [], launched: [], claims: [],
     buzzing: [], forking: [], picks: [], funded30: [], staff: [], bigtech: [], receipts: [],
     claimedMap: {}, totals: { funded: 0, patrons: 0, runs: 0 },
@@ -302,7 +303,8 @@ async function loadBoard(): Promise<Board> {
     };
 
     const stacksPreview = listStacks(8);
-    return { cards, all: cards, pool, stacksPreview, recommended, strip, nearly, launched, claims, buzzing, forking, picks, funded30, staff, bigtech, receipts, claimedMap, totals };
+    const stackStatsData = stackStats();
+    return { cards, all: cards, pool, stacksPreview, stackStatsData, recommended, strip, nearly, launched, claims, buzzing, forking, picks, funded30, staff, bigtech, receipts, claimedMap, totals };
   } catch (err) {
     // Hard DB failure degrades to the honest empty board (never an error page).
     console.error("home board read failed:", err);
@@ -314,7 +316,7 @@ export default async function Home() {
   // Request-time read = the cacheComponents opt-out (dynamic board, live math).
   await headers();
   const board = await loadBoard();
-  const { totals, claimedMap, receipts } = board;
+  const { totals, claimedMap, receipts, stackStatsData } = board;
 
   // Discovery rows render only when ≥2 qualifying projects exist (never an
   // invented card): nearly-funded → ending tab, just-launched → newest,
@@ -522,8 +524,16 @@ export default async function Home() {
         <p className="mono" style={{ opacity: 0.7, margin: "0 0 14px", fontSize: "0.85rem" }}>
           the playlist of provenance: every tool you used, receipted - AI made output infinite; what is scarce now is provenance, trust, and care.
         </p>
+        {(stackStatsData.stacks > 0 || stackStatsData.runs > 0 || stackStatsData.stones > 0) ? (
+          <p className="mono cf0-phos-s" style={{ margin: "0 0 12px", fontSize: "0.85rem" }}>
+            {stackStatsData.stacks} {stackStatsData.stacks === 1 ? "stack" : "stacks"}
+            {" · "}{stackStatsData.runs} builder {stackStatsData.runs === 1 ? "run" : "runs"}
+            {" · "}{stackStatsData.stones} {stackStatsData.stones === 1 ? "stone" : "stones"} placed
+            {" — the community tests, votes, and funds the missing pieces until the claim is true."}
+          </p>
+        ) : null}
         <div style={{ display: "flex", gap: 12, overflowX: "auto", paddingBottom: 6 }}>
-          {(stacksPreview ?? []).map(s => (
+          {(board.stacksPreview ?? []).map(s => (
             <Link key={s.id} href={`/stack/${s.slug}`} style={{ color: "inherit", textDecoration: "none", minWidth: 230 }}>
               <div style={{ border: "1px solid rgba(255,255,255,0.12)", borderRadius: 12, padding: "12px 16px" }}>
                 <strong style={{ fontSize: "0.95rem" }}>{s.title}</strong>

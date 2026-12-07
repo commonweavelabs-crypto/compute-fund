@@ -72,6 +72,19 @@ export function listStacks(limit = 50): Array<Stack & { items: number }> {
     .all(limit) as Array<Stack & { items: number }>;
 }
 
+// GUI 12/07 — claim-progress stats for the curation widget:
+// the community tests (runs), votes (stones), and curates (stacks) until the AAA claim is true.
+export function stackStats(): { stacks: number; runs: number; stones: number; builders: number } {
+  const n = (sql: string) => (db.prepare(sql).get() as { n: number }).n;
+  return {
+    stacks: n(`SELECT COUNT(*) n FROM stacks WHERE visibility = 'public'`),
+    runs: n(`SELECT COUNT(*) n FROM stack_matches`),
+    stones: n(`SELECT COUNT(*) n FROM stack_stones`),
+    builders: n(`SELECT COUNT(DISTINCT user_id) n FROM (
+                    SELECT user_id FROM stack_matches UNION SELECT user_id FROM stack_stones)`),
+  };
+}
+
 export function myStacks(owner: string): Array<Stack & { items: number }> {
   return db
     .prepare(
