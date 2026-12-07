@@ -25,6 +25,8 @@ export default function SpatialNav() {
       last = el;
       el.focus({ preventScroll: true });
       el.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" });
+      // Environments that ignore smooth scrolling: bring it into view instantly.
+      setTimeout(() => { if (!onScreen(el)) el.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" }); }, 120);
     };
     const focusCard = (card: HTMLElement) => {
       card.tabIndex = -1;
@@ -37,10 +39,40 @@ export default function SpatialNav() {
       return [...document.querySelectorAll<HTMLElement>("[data-spatial], .cf-cr, .cf-sb, footer")]
         .filter(visible);
     };
+    // GUI 12/07: after scrolling with the mouse/sidebar the highlight can be
+    // off-screen and the keyboard feels "lost". Re-anchor: on any arrow key, if
+    // the page was scrolled by the user since our last key (and the focus is
+    // now out of view), continue from the section nearest mid-viewport instead.
+    let lastScrollY = -1;
+    const userScrolledSinceLastKey = () => {
+      const y = window.scrollY;
+      const moved = lastScrollY >= 0 && Math.abs(y - lastScrollY) > 40;
+      return moved;
+    };
+    const onScreen = (el: Element | null) => {
+      if (!el) return false;
+      const r = el.getBoundingClientRect();
+      return r.bottom > 4 && r.top < window.innerHeight - 4 && r.width > 8;
+    };
+    const nearestRegion = () => {
+      const all = stops();
+      const mid = window.innerHeight / 2;
+      let best: HTMLElement | null = null, bestD = Infinity;
+      for (const r of all) {
+        const rect = r.getBoundingClientRect();
+        const d = Math.abs(rect.top + rect.height / 2 - mid);
+        if (d < bestD) { bestD = d; best = r; }
+      }
+      return best;
+    };
     const currentStopIndex = () => {
       const all = stops();
       const cur = document.activeElement as HTMLElement | null;
-      const container = cur?.closest(".cf-cr, .cf-sb, [data-spatial], footer") ?? null;
+      let container = cur?.closest(".cf-cr, .cf-sb, [data-spatial], footer") ?? null;
+      // Re-anchor only when the user scrolled away with the mouse/sidebar.
+      if (!container || (userScrolledSinceLastKey() && !onScreen(cur)) || cur === document.body) {
+        container = nearestRegion();
+      }
       const idx = container ? all.indexOf(container as HTMLElement) : -1;
       return { all, idx: idx >= 0 ? idx : 0 };
     };
@@ -66,6 +98,18 @@ export default function SpatialNav() {
       const cur = document.activeElement as HTMLElement | null;
       if (!cur) return;
       const rail = railOf(cur);
+      // Re-anchor horizontally too: user scrolled away -> the nearest
+      // visible region's first VISIBLE card.
+      if (!rail || (userScrolledSinceLastKey() && !onScreen(cur))) {
+        const region = nearestRegion();
+        const r2 = region?.querySelector<HTMLElement>(".cf-cr-rail, .cf-sb-rail") ?? null;
+        if (r2) {
+          const rr = r2.getBoundingClientRect();
+          const vis = cardsOf(r2).filter(c => { const cr = c.getBoundingClientRect(); return cr.right > rr.left + 8 && cr.left < rr.right - 8; });
+          focusCard((dir === 1 ? vis[0] : vis[vis.length - 1]) ?? cardsOf(r2)[0]);
+        }
+        return;
+      }
       if (rail) {
         // Arrow button focused? Let its own action run (page the row).
         if (cur.classList.contains("cf-cr-arrow") || cur.classList.contains("cf-sb-arrow")) { cur.click(); return; }
@@ -94,6 +138,16 @@ export default function SpatialNav() {
         if (next) focus(next);
       }
     };
+    // GUI 12/07 — game-menu click on every arrow-key move (user-provided sound).
+    let clickAudio: HTMLAudioElement | null = null;
+    const click = () => {
+      try {
+        clickAudio ??= new Audio("/sfx/nav-click-a.mp3");
+        clickAudio.volume = 0.55;
+        clickAudio.currentTime = 0;
+        clickAudio.play().catch(() => {});
+      } catch { /* audio unavailable — silent */ }
+    };
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
       const t = e.target as HTMLElement | null;
@@ -101,6 +155,8 @@ export default function SpatialNav() {
       const k = e.key;
       if (!["ArrowDown", "ArrowUp", "ArrowRight", "ArrowLeft"].includes(k)) return;
       e.preventDefault();
+      lastScrollY = window.scrollY;
+      click();
       // Ignore arrows on the builder's own lane cards' up/down (they cycle projects)
       const inBuilderLane = (e.target as HTMLElement)?.closest?.(".cf-sb-card");
       if (inBuilderLane && (k === "ArrowUp" || k === "ArrowDown")) return;
