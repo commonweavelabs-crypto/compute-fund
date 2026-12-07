@@ -45,6 +45,7 @@ export const instant = false;
 import Link from "next/link";
 import { db } from "../lib/db";
 import { getCuratedListBySlug, curatedItemsWithVotes } from "../lib/curated";
+import { listStacks } from "../lib/stacks";
 import { TAB_SORTS, type TabId } from "./api/home/route";
 import {
   buzzing as buzzingSlugs, forkingReady, communityPicks, mostFunded30d, staffPicks,
@@ -77,6 +78,7 @@ const DEFAULT_TAB: TabId = "newest";
 type Board = {
   cards: Cf0Card[];
   all: Cf0Card[];
+  stacksPreview: Array<{ id: string; slug: string; title: string; claim: string; items: number }> | null;
   pool: Cf0Card[];
   recommended: Cf0Card[];
   strip: Cf0Card[];
@@ -106,7 +108,7 @@ function claimOf(p: Cf0Card, map: Record<string, number>): number {
 
 async function loadBoard(): Promise<Board> {
   const empty: Board = {
-    cards: [], all: [], pool: [], recommended: [], strip: [],
+    cards: [], all: [], stacksPreview: null, pool: [], recommended: [], strip: [],
     nearly: [], launched: [], claims: [],
     buzzing: [], forking: [], picks: [], funded30: [], staff: [], bigtech: [], receipts: [],
     claimedMap: {}, totals: { funded: 0, patrons: 0, runs: 0 },
@@ -299,7 +301,8 @@ async function loadBoard(): Promise<Board> {
       runs: (db.prepare("SELECT COUNT(*) AS n FROM receipts").get() as { n: number }).n,
     };
 
-    return { cards, all: cards, pool, recommended, strip, nearly, launched, claims, buzzing, forking, picks, funded30, staff, bigtech, receipts, claimedMap, totals };
+    const stacksPreview = listStacks(8);
+    return { cards, all: cards, pool, stacksPreview, recommended, strip, nearly, launched, claims, buzzing, forking, picks, funded30, staff, bigtech, receipts, claimedMap, totals };
   } catch (err) {
     // Hard DB failure degrades to the honest empty board (never an error page).
     console.error("home board read failed:", err);
@@ -509,7 +512,33 @@ export default async function Home() {
         </section>
       ))}
 
-      {/* ── value props (v0 archive 935-966, exact copy) ── */}
+      {/* GUI 12/07 CURATION WIDGET (physicalization) */}
+
+      <section className="cf0-section" aria-label="curate-your-stack">
+        <div className="cf0-rowhead">
+          <h2 className="cf0-h2 cf0-display">Curate your stack</h2>
+          <Link href="/stacks" className="cf0-seeall mono">browse stacks →</Link>
+        </div>
+        <p className="mono" style={{ opacity: 0.7, margin: "0 0 14px", fontSize: "0.85rem" }}>
+          the playlist of provenance: every tool you used, receipted - AI made output infinite; what is scarce now is provenance, trust, and care.
+        </p>
+        <div style={{ display: "flex", gap: 12, overflowX: "auto", paddingBottom: 6 }}>
+          {(stacksPreview ?? []).map(s => (
+            <Link key={s.id} href={`/stack/${s.slug}`} style={{ color: "inherit", textDecoration: "none", minWidth: 230 }}>
+              <div style={{ border: "1px solid rgba(255,255,255,0.12)", borderRadius: 12, padding: "12px 16px" }}>
+                <strong style={{ fontSize: "0.95rem" }}>{s.title}</strong>
+                <div className="mono" style={{ opacity: 0.6, fontSize: "0.8rem", marginTop: 4 }}>{s.items} tools</div>
+                <div style={{ opacity: 0.72, fontSize: "0.84rem", marginTop: 4 }}>{s.claim}</div>
+              </div>
+            </Link>
+          ))}
+          <Link href="/stacks" style={{ color: "inherit", textDecoration: "none", minWidth: 230 }}>
+            <div style={{ border: "1px dashed rgba(255,255,255,0.2)", borderRadius: 12, padding: "12px 16px", display: "flex", alignItems: "center", justifyContent: "center", minHeight: 72 }}>
+              <span className="mono">+ curate yours - build your stack →</span>
+            </div>
+          </Link>
+        </div>
+      </section>
       <section className="cf0-values" aria-label="how the fund works">
         <div className="cf0-value">
           <span className="cf0-glyph mono" aria-hidden="true">⌘</span>

@@ -7,7 +7,7 @@ type Item = { slug: string; pos: number };
 type Stone = { user_id: string; note: string | null; weight: number; at: string };
 type Stack = { id: string; slug: string; title: string; claim: string; owner_id: string };
 type Family = { stackId: string; family: string; overlap: number };
-type Data = { stack: Stack; items: Item[]; stones: Record<string, Stone[]>; families: Family[]; error?: string };
+type Data = { stack: Stack; items: Item[]; stones: Record<string, Stone[]>; families: Family[]; matches: number; notes: Array<{ user_id: string; body: string; at: string }>; error?: string };
 
 export default function StackView({ slug }: { slug: string }) {
   const [data, setData] = useState<Data | null>(null);
@@ -15,16 +15,40 @@ export default function StackView({ slug }: { slug: string }) {
   const [signedIn, setSignedIn] = useState(false);
   const [note, setNote] = useState<Record<string, string>>({});
   const [flash, setFlash] = useState<Record<string, string>>({});
+  const [matches, setMatches] = useState(0);
+  const [notes, setNotes] = useState<Array<{ user_id: string; body: string; at: string }>>([]);
+  const [comment, setComment] = useState("");
+  const [swapping, setSwapping] = useState<string | null>(null);
+  const [swapSearch, setSwapSearch] = useState("");
 
   const load = useCallback(() => {
     fetch(`/api/stacks/${slug}`).then(r => r.json()).then(d => {
       if (d.error) { setErr(d.error); setData(null); return; }
       setData(d as Data);
     });
+    fetch(`/api/stacks/${slug}`).then(r => r.json()).then(d => { if (d.matches !== undefined) setMatches(d.matches); if (d.notes) setNotes(d.notes); }).catch(() => {});
     fetch("/api/stacks").then(r => r.json()).then(d => setSignedIn(!!d.signedIn)).catch(() => {});
   }, [slug]);
   useEffect(load, [load]);
 
+  async function runMatch() {
+    const r = await fetch(`/api/stacks/${slug}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "match" }) });
+    const d = await r.json().catch(() => ({}));
+    if (d.ok) setMatches(d.matches);
+  }
+  async function runVariant(swapOut: string, swapIn: string) {
+    if (!swapIn) return;
+    const r2 = await fetch(`/api/stacks/${slug}`, { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "variant", slug: swapOut, swap_in: swapIn }) });
+    const d = await r2.json().catch(() => ({}));
+    if (d.slug) window.location.href = `/stack/${d.slug}`; else setFlash(f => ({ ...f, [swapOut]: d.error ?? "refinement failed" }));
+  }
+  async function postNote() {
+    const r = await fetch(`/api/stacks/${slug}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "note", note: comment }) });
+    const d = await r.json().catch(() => ({}));
+    if (d.ok) { setComment(""); load(); }
+  }
+  const [fundPool, setFundPool] = useState<Array<{ slug: string; weight: number }> | null>(null);
   async function act(action: string, itemSlug?: string) {
     const r = await fetch(`/api/stacks/${slug}`, {
       method: "POST", headers: { "Content-Type": "application/json" },
@@ -43,6 +67,13 @@ export default function StackView({ slug }: { slug: string }) {
         <h1 style={{ fontSize: "clamp(1.6rem, 4vw, 2.2rem)", margin: "0 0 6px", letterSpacing: "-0.02em" }}>{data.stack.title}</h1>
         <p className="mono" style={{ opacity: 0.7, margin: "0 0 4px", fontSize: "0.9rem" }}>claim: what this stack BUILT</p>
         <p style={{ opacity: 0.85, lineHeight: 1.6, marginTop: 6 }}>{data.stack.claim}</p>
+        <div style={{ display: "flex", gap: 10, alignItems: "center", marginTop: 10 }}>
+          <button onClick={runMatch} disabled={!signedIn} title={signedIn ? "I ran this stack - stones on every item" : "Sign in to match"}
+            style={{ padding: "8px 14px", borderRadius: 8, cursor: signedIn ? "pointer" : "not-allowed", opacity: signedIn ? 1 : 0.5 }}>
+            I ran this stack ▣ ({matches})
+          </button>
+          <span className="mono" style={{ opacity: 0.6, fontSize: "0.8rem" }}>matching places stones on every item (weighted or light)</span>
+        </div>
 
         <h2 style={{ fontSize: "1.05rem", margin: "28px 0 10px" }}>The input - tools in this stack</h2>
         {data.items.length === 0 ? (
@@ -77,11 +108,47 @@ export default function StackView({ slug }: { slug: string }) {
                       {stones.map((s, i) => (<div key={i}>stone by {s.user_id.slice(0, 10)}... weight {s.weight}{s.note ? ` - ${s.note}` : ""}</div>))}
                     </div>
                   )}
+                  {signedIn && (
+                    <div style={{ marginTop: 8, display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+                      <span className="mono" style={{ opacity: 0.6, fontSize: "0.78rem" }}>refine:</span>
+                      <button title="Suggest my replacement for this tool - forks your variant stack"
+                        onClick={() => { setSwapping(swapping === it.slug ? null : it.slug); setSwapSearch(""); }}
+                        style={{ padding: "4px 10px", borderRadius: 8, cursor: "pointer", border: "1px solid rgba(255,255,255,0.2)", background: "transparent", color: "inherit", fontSize: "0.8rem" }}>
+                        I get better results with another tool
+                      </button>
+                      {swapping === it.slug && (
+                        <>
+                          <input value={swapSearch} onChange={e => { setSwapSearch(e.target.value); if (signedIn) fetch("/api/stacks/my-funded?like=" + encodeURIComponent(e.target.value)).then(r => r.json()).then(d => setFundPool(d.funded ?? [])).catch(() => setFundPool([])); }} placeholder="search the projects you funded..." style={{ padding: "6px 10px", borderRadius: 8, border: "1px solid rgba(255,255,255,0.16)", background: "transparent", color: "inherit", fontSize: "0.82rem", minWidth: 220 }} />
+                          {(fundPool ?? []).map(c => (
+                            <button key={c.slug} onClick={() => runVariant(it.slug, c.slug)}
+                              title={`fork the stack with ${c.slug} in place of ${it.slug} (weight ${c.weight})`}
+                              style={{ padding: "4px 10px", borderRadius: 8, cursor: "pointer", border: "1px solid rgba(255,255,255,0.2)", background: "transparent", color: "inherit", fontSize: "0.8rem" }}>
+                              {c.slug} ▣{c.weight}
+                            </button>
+                          ))}
+                          {fundPool && fundPool.length === 0 && <span className="mono" style={{ opacity: 0.6, fontSize: "0.78rem" }}>nothing funded matches - place your stone instead (light stone = weight 0)</span>}
+                        </>
+                      )}
+                    </div>
+                  )}
                 </div>
               );
             })}
           </div>
         )}
+
+        <h2 style={{ fontSize: "1.05rem", margin: "28px 0 10px" }}>Why this stack works (the record)</h2>
+        <div style={{ display: "flex", gap: 10, marginBottom: 10 }}>
+          <input value={comment} onChange={e => setComment(e.target.value)} placeholder="why does this stack work together? what breaks? what would you swap?" style={{ flex: 1, padding: "9px 12px", borderRadius: 8, border: "1px solid rgba(255,255,255,0.16)", background: "transparent", color: "inherit", fontSize: "0.88rem" }} />
+          <button onClick={postNote} disabled={!signedIn || comment.trim().length < 3} style={{ padding: "9px 16px", borderRadius: 8, cursor: signedIn ? "pointer" : "not-allowed", opacity: signedIn && comment.trim().length >= 3 ? 1 : 0.5 }}>add</button>
+        </div>
+        {(notes ?? []).map((n, i) => (
+          <div key={i} style={{ borderLeft: "3px solid rgba(255,255,255,0.18)", paddingLeft: 12, marginBottom: 8 }}>
+            <div style={{ fontSize: "0.92rem" }}>{n.body}</div>
+            <div className="mono" style={{ opacity: 0.55, fontSize: "0.78rem" }}>{n.at} - {n.user_id.slice(0, 10)}...</div>
+          </div>
+        ))}
+        {(notes ?? []).length === 0 && <p style={{ opacity: 0.6, fontSize: "0.85rem" }}>No reasoning recorded yet - the summaries built from these will power stack search.</p>}
 
         <h2 style={{ fontSize: "1.05rem", margin: "28px 0 10px" }}>Families</h2>
         {(data.families ?? []).length === 0 ? (

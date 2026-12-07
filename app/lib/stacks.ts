@@ -173,3 +173,77 @@ export function stackEvents(limit = 20): Array<{ kind: string; stack_id: string 
     .prepare("SELECT kind, stack_id, subject, at FROM stack_events ORDER BY at DESC LIMIT ?")
     .all(limit) as Array<{ kind: string; stack_id: string | null; subject: string | null; at: string }>;
 }
+
+// ── MATCH + VARIANTS + COMMENTS (Gui 12/07): the refine-and-match flow ──
+// match = "I ran this stack": stones on every item (weighted or light).
+// variant = "this item's replacement is my better one": forks the stack with a
+// swap, lineage to the parent. comments = the latent-space input layer.
+db.exec(`CREATE TABLE IF NOT EXISTS stack_matches (
+  stack_id TEXT NOT NULL, user_id TEXT NOT NULL,
+  variant_stack_id TEXT,
+  at TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (stack_id, user_id))`);
+db.exec(`CREATE TABLE IF NOT EXISTS stack_notes (
+  id TEXT PRIMARY KEY, stack_id TEXT NOT NULL, user_id TEXT NOT NULL,
+  body TEXT NOT NULL, at TEXT NOT NULL DEFAULT (datetime('now')))`);
+
+export function myFundedProjects(userId: string, like: string): Array<{ slug: string; weight: number }> {
+  const q = `%${like.toLowerCase()}%`;
+  const rows = db
+    .prepare(
+      `SELECT p.slug AS slug, SUM(d.amount_cents) / 100.0 AS weight
+       FROM donations d JOIN projects p ON p.id = d.project_id
+       WHERE d.user_id = ? AND p.slug LIKE ?
+       GROUP BY p.slug ORDER BY weight DESC LIMIT 12`
+    )
+    .all(userId, q) as Array<{ slug: string; weight: number }>;
+  return rows.map(r => ({ slug: r.slug, weight: Math.round(r.weight) }));
+}
+
+export function matchesFor(stackId: string): Array<{ user_id: string; variant_stack_id: string | null; at: string }> {
+  return db.prepare("SELECT user_id, variant_stack_id, at FROM stack_matches WHERE stack_id = ? ORDER BY at DESC LIMIT 50")
+    .all(stackId) as Array<{ user_id: string; variant_stack_id: string | null; at: string }>;
+}
+
+export function matchStack(stackId: string, slug: string, userId: string): boolean {
+  const s = getStack(stackId);
+  if (!s || s.visibility !== "public") return false;
+  const items = stackItems(stackId);
+  for (const it of items) {
+    db.prepare(
+      `INSERT INTO stack_stones (stack_id, slug, user_id, note) VALUES (?, ?, ?, 'matched this stack')
+       ON CONFLICT (stack_id, slug, user_id) DO NOTHING`
+    ).run(stackId, it.slug, userId);
+  }
+  db.prepare(
+    `INSERT INTO stack_matches (stack_id, user_id) VALUES (?, ?)
+     ON CONFLICT (stack_id, user_id) DO UPDATE SET at = datetime('now')`
+  ).run(stackId, userId);
+  return true;
+}
+
+// variant = fork the stack with one item swapped (the refinement flow)
+export function forkVariant(stackId: string, userId: string, swapOut: string, swapIn: string): Stack | null {
+  const s = getStack(stackId);
+  if (!s || s.visibility !== "public") return null;
+  if (!db.prepare("SELECT 1 FROM stack_items WHERE stack_id = ? AND slug = ?").get(stackId, swapOut)) return null;
+  const items = stackItems(stackId).map(i => i.slug);
+  const next = items.map(x => (x === swapOut ? swapIn : x));
+  const created = createStack(userId, `${s.title} (variant)`, `variant of ${s.slug}: swapped ${swapOut} -> ${swapIn}`, next);
+  db.prepare("INSERT OR IGNORE INTO stack_matches (stack_id, user_id, variant_stack_id) VALUES (?, ?, ?)")
+    .run(stackId, userId, created.id);
+  logStackEvent("variant_forked", created.id, s.slug);
+  return created;
+}
+
+export function addStackNote(stackId: string, userId: string, body: string): boolean {
+  if ((body ?? "").trim().length < 3) return false;
+  db.prepare("INSERT INTO stack_notes (id, stack_id, user_id, body) VALUES (?, ?, ?, ?)")
+    .run(uid("sn_"), stackId, userId, body.slice(0, 1000));
+  return true;
+}
+
+export function stackNotes(stackId: string): Array<{ user_id: string; body: string; at: string }> {
+  return db.prepare("SELECT user_id, body, at FROM stack_notes WHERE stack_id = ? ORDER BY at DESC LIMIT 50")
+    .all(stackId) as Array<{ user_id: string; body: string; at: string }>;
+}
