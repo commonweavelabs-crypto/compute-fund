@@ -48,6 +48,7 @@ import { getCuratedListBySlug, curatedItemsWithVotes } from "../lib/curated";
 import { listStacks, stackStats } from "../lib/stacks";
 import { currentUser } from "../lib/auth";
 import StackBuilder, { type BuilderCategory } from "./components/stack-builder";
+import CarouselRow from "./components/carousel-row";
 import { TAB_SORTS, type TabId } from "./api/home/route";
 import {
   buzzing as buzzingSlugs, forkingReady, communityPicks, mostFunded30d, staffPicks,
@@ -466,7 +467,7 @@ export default async function Home() {
           </Link>
         </div>
         {board.strip.length ? (
-          <div className="cf0-strip">
+          <CarouselRow label="open for funding">
             {board.strip.map((p) => (
               <Link
                 key={p.slug}
@@ -515,7 +516,7 @@ export default async function Home() {
                 </div>
               </Link>
             ))}
-          </div>
+          </CarouselRow>
         ) : (
           <div className="cf0-warm" role="status">
             <p>No live projects on the board yet — be the first to name the question and fund it.</p>
@@ -543,13 +544,13 @@ export default async function Home() {
               see all →
             </Link>
           </div>
-          <div className="cf0-cards">
+          <CarouselRow label={row.title}>
             {row.cards.map((p, i) => (
               <MediaCard key={p.slug} p={p} idx={i} claimedMap={claimedMap}
                 vote={(row as unknown as { netBySlug?: Record<string, number>; id?: string }).netBySlug && (row as unknown as { id?: string }).id?.startsWith("curated-") ? { list: "build-your-first-aaa-game-with-ai", slug: p.slug, net: (row as unknown as { netBySlug: Record<string, number> }).netBySlug[p.slug] ?? 0 } : undefined}
               />
             ))}
-          </div>
+          </CarouselRow>
         </section>
       ))}
 

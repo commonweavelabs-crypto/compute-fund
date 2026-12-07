@@ -44,7 +44,11 @@ export default function StackBuilder({ categories, signedIn }: { categories: Bui
   };
   const scrollRail = (dir: 1 | -1) => {
     const el = railRef.current;
-    if (el) el.scrollBy({ left: dir * el.clientWidth * 0.8, behavior: "smooth" });
+    if (!el) return;
+    const start = el.scrollLeft;
+    const left = start + dir * el.clientWidth * 0.8;
+    el.scrollTo({ left, behavior: "smooth" }); // animated where supported
+    setTimeout(() => { if (Math.abs(el.scrollLeft - start) < 2) el.scrollTo({ left, behavior: "instant" }); }, 350); // fallback
   };
   const save = async () => {
     const items = Object.values(sel);
@@ -70,7 +74,7 @@ export default function StackBuilder({ categories, signedIn }: { categories: Bui
       <style>{`
         .cf-sb { position: relative; }
         .cf-sb-row { display: flex; align-items: stretch; gap: 6px; }
-        .cf-sb-rail { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 4px 2px 10px; flex: 1; }
+        .cf-sb-rail { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-behavior: smooth; padding: 4px 2px 10px; flex: 1; }
         .cf-sb-rail::-webkit-scrollbar { height: 6px; }
         .cf-sb-rail::-webkit-scrollbar-thumb { background: rgba(92,254,157,0.25); border-radius: 3px; }
         .cf-sb-card { flex: 0 0 calc(25% - 9px); min-width: 230px; scroll-snap-align: start; border: 1px solid rgba(255,255,255,0.12); border-radius: 12px; overflow: hidden; background: rgba(255,255,255,0.02); box-shadow: 0 2px 10px rgba(0,0,0,0.35); transition: border-color .15s, transform .15s; }
