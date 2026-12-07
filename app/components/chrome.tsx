@@ -442,6 +442,7 @@ export function AppFooter() {
         <div>
           <h4>About</h4>
           <Link href="/report">Report &amp; contact</Link>
+          <Link href="/stacks">Stacks</Link>
           <Link href="/account/settings">Platform settings</Link>
           <Link href="/account">My projects &amp; dashboard</Link>
           <Link href="/guide#law">Our rules</Link>

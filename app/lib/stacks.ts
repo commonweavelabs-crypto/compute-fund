@@ -1,0 +1,175 @@
+// STACKS v2 (Gui's playlist + stones system) - an INDEPENDENT module.
+// Design law (Gui, 12/05): modular systems share history, not authority.
+// - Stacks/stacks_items/stack_stones live in OWN tables; they never write
+//   into curated_* or flags ledgers, and vice versa. Reads are the only
+//   cross-module access (via lib/curated for family overlap of curated rows).
+// - Stone weight is computed, not stored: SUM(donations to that project by
+//   that user) — provable stake, no time limit in v1, re-checkable live.
+// - Family aggregation is a pure function over public stacks; notifications
+//   are event rows in a separate stack_events table.
+import { db } from "./db";
+
+// ── own tables (created here; independent of curated_*) ──
+db.exec(`CREATE TABLE IF NOT EXISTS stacks (
+  id TEXT PRIMARY KEY, owner_id TEXT NOT NULL, slug TEXT UNIQUE NOT NULL,
+  title TEXT NOT NULL, claim TEXT NOT NULL, visibility TEXT NOT NULL DEFAULT 'public',
+  at TEXT NOT NULL DEFAULT (datetime('now')), updated TEXT)`);
+db.exec(`CREATE TABLE IF NOT EXISTS stack_items (
+  stack_id TEXT NOT NULL, slug TEXT NOT NULL, pos INTEGER NOT NULL DEFAULT 0,
+  at TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (stack_id, slug))`);
+db.exec(`CREATE TABLE IF NOT EXISTS stack_stones (
+  stack_id TEXT NOT NULL, slug TEXT NOT NULL, user_id TEXT NOT NULL,
+  note TEXT, at TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (stack_id, slug, user_id))`);
+db.exec(`CREATE TABLE IF NOT EXISTS stack_events (
+  id TEXT PRIMARY KEY, kind TEXT NOT NULL, stack_id TEXT, subject TEXT,
+  at TEXT NOT NULL DEFAULT (datetime('now')))`);
+// kind: family_formed | family_absorbed | gap_filled | stack_created
+
+export type Stack = {
+  id: string;
+  owner_id: string;
+  slug: string;
+  title: string;
+  claim: string;
+  visibility: string;
+};
+
+function uid(prefix: string): string {
+  return prefix + Math.random().toString(16).slice(2, 18);
+}
+
+export function createStack(owner: string, title: string, claim: string, items: string[]): Stack {
+  const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40) || "stack";
+  const id = uid("stk_");
+  db.prepare("INSERT INTO stacks (id, owner_id, slug, title, claim, updated) VALUES (?, ?, ?, ?, ?, datetime('now'))")
+    .run(id, owner, id.slice(4) + "-" + slug, title.slice(0, 120), claim.slice(0, 400));
+  const s = db.prepare("SELECT slug FROM stacks WHERE id = ?").get(id) as { slug: string };
+  items.forEach((slug, pos) => {
+    db.prepare("INSERT OR IGNORE INTO stack_items (stack_id, slug, pos) VALUES (?, ?, ?)").run(id, slug, pos);
+  });
+  db.prepare("INSERT INTO stack_events (id, kind, stack_id, subject) VALUES (?, 'stack_created', ?, ?)")
+    .run(uid("sev_"), id, s.slug);
+  return { id, owner_id: owner, slug: s.slug, title: title.slice(0, 120), claim: claim.slice(0, 400), visibility: "public" };
+}
+
+export function getStack(idOrSlug: string): Stack | null {
+  const s = db
+    .prepare("SELECT id, owner_id, slug, title, claim, visibility FROM stacks WHERE id = ? OR slug = ?")
+    .get(idOrSlug, idOrSlug) as Stack | undefined;
+  return s ?? null;
+}
+
+export function listStacks(limit = 50): Array<Stack & { items: number }> {
+  return db
+    .prepare(
+      `SELECT s.id, s.owner_id, s.slug, s.title, s.claim, s.visibility,
+              (SELECT COUNT(*) FROM stack_items i WHERE i.stack_id = s.id) AS items
+       FROM stacks s WHERE s.visibility = 'public'
+       ORDER BY s.updated DESC, s.at DESC LIMIT ?`
+    )
+    .all(limit) as Array<Stack & { items: number }>;
+}
+
+export function myStacks(owner: string): Array<Stack & { items: number }> {
+  return db
+    .prepare(
+      `SELECT s.id, s.owner_id, s.slug, s.slug AS slug, s.title, s.claim, s.visibility,
+              (SELECT COUNT(*) FROM stack_items i WHERE i.stack_id = s.id) AS items
+       FROM stacks s WHERE s.owner_id = ? ORDER BY s.updated DESC`
+    )
+    .all(owner) as Array<Stack & { items: number }>;
+}
+
+export function stackItems(stackId: string): Array<{ slug: string; pos: number }> {
+  return db
+    .prepare("SELECT slug, pos FROM stack_items WHERE stack_id = ? ORDER BY pos")
+    .all(stackId) as Array<{ slug: string; pos: number }>;
+}
+
+export function addItem(stackId: string, owner: string, slug: string): boolean {
+  const s = getStack(stackId);
+  if (!s || s.owner_id !== owner) return false;
+  const n = (db.prepare("SELECT COUNT(*) AS n FROM stack_items WHERE stack_id = ?").get(s.id) as { n: number }).n;
+  db.prepare("INSERT OR IGNORE INTO stack_items (stack_id, slug, pos) VALUES (?, ?, ?)").run(s.id, slug, n);
+  db.prepare("UPDATE stacks SET updated = datetime('now') WHERE id = ?").run(s.id);
+  return true;
+}
+
+export function removeItem(stackId: string, owner: string, slug: string): boolean {
+  const s = getStack(stackId);
+  if (!s || s.owner_id !== owner) return false;
+  db.prepare("DELETE FROM stack_items WHERE stack_id = ? AND slug = ?").run(s.id, slug);
+  db.prepare("UPDATE stacks SET updated = datetime('now') WHERE id = ?").run(s.id);
+  return true;
+}
+
+// ── stones: placement + computed weight ──
+export function stoneWeight(userId: string, slug: string): number {
+  // provable stake = dollars funded on that project (donations ledger, read-only)
+  const row = db
+    .prepare(
+      `SELECT COALESCE(SUM(d.amount_cents), 0) AS cents
+       FROM donations d JOIN projects p ON p.id = d.project_id
+       WHERE d.user_id = ? AND p.slug = ?`
+    )
+    .get(userId, slug) as { cents: number };
+  return Math.round((row.cents || 0) / 100.0);
+}
+
+export function placeStone(stackId: string, slug: string, userId: string, note?: string): { weight: number } | null {
+  const s = getStack(stackId);
+  if (!s || s.visibility !== "public") return null;
+  const on = db.prepare("SELECT 1 FROM stack_items WHERE stack_id = ? AND slug = ?").get(s.id, slug);
+  if (!on) return null;
+  const w = stoneWeight(userId, slug);
+  db.prepare(
+    `INSERT INTO stack_stones (stack_id, slug, user_id, note) VALUES (?, ?, ?, ?)
+     ON CONFLICT (stack_id, slug, user_id) DO UPDATE SET note = excluded.note, at = datetime('now')`
+  ).run(s.id, slug, userId, note ?? null);
+  return { weight: w };
+}
+
+export function stonesFor(stackId: string, slug: string): Array<{ user_id: string; note: string | null; weight: number; at: string }> {
+  const rows = db
+    .prepare("SELECT user_id, note, at FROM stack_stones WHERE stack_id = ? AND slug = ? ORDER BY at")
+    .all(stackId, slug) as Array<{ user_id: string; note: string | null; at: string }>;
+  return rows.map(r => ({ ...r, weight: stoneWeight(r.user_id, slug) }));
+}
+
+// ── families: computed, never stored as authority ──
+export function detectFamilies(threshold = 0.6): Array<{ stackId: string; slug: string; family: string; overlap: number }> {
+  const stacks = db.prepare("SELECT id FROM stacks WHERE visibility = 'public'").all() as Array<{ id: string }>;
+  const itemSets = stacks.map(s => ({
+    id: s.id,
+    items: new Set((stackItems(s.id) || []).map(i => i.slug)),
+  }));
+  const out: Array<{ stackId: string; slug: string; family: string; overlap: number }> = [];
+  for (let i = 0; i < itemSets.length; i++) {
+    for (let j = i + 1; j < itemSets.length; j++) {
+      const A = itemSets[i], B = itemSets[j];
+      const inter = [...A.items].filter(x => B.items.has(x)).length;
+      const smaller = Math.min(A.items.size, B.items.size);
+      if (smaller >= 2 && inter / smaller >= threshold) {
+        out.push({
+          stackId: A.id, slug: "family", family: `family:${A.id.slice(4, 12)}~${B.id.slice(4, 12)}`,
+          overlap: Math.round((inter / smaller) * 100),
+        });
+        out.push({ stackId: B.id, slug: "family", family: `family:${A.id.slice(4, 12)}~${B.id.slice(4, 12)}`, overlap: Math.round((inter / smaller) * 100) });
+      }
+    }
+  }
+  return out;
+}
+
+export function logStackEvent(kind: string, stackId: string, subject: string): void {
+  db.prepare("INSERT INTO stack_events (id, kind, stack_id, subject) VALUES (?, ?, ?, ?)")
+    .run(uid("sev_"), kind, stackId, subject);
+}
+
+export function stackEvents(limit = 20): Array<{ kind: string; stack_id: string | null; subject: string | null; at: string }> {
+  return db
+    .prepare("SELECT kind, stack_id, subject, at FROM stack_events ORDER BY at DESC LIMIT ?")
+    .all(limit) as Array<{ kind: string; stack_id: string | null; subject: string | null; at: string }>;
+}
