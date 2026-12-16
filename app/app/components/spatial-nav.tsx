@@ -20,18 +20,21 @@ export default function SpatialNav() {
       [...root.querySelectorAll<HTMLElement>('a[href], button, [tabindex]:not([tabindex="-1"])')].filter(visible);
     const cardsOf = (rail: Element) => [...rail.children].filter(visible) as HTMLElement[];
     const railOf = (el: Element | null) => el?.closest(".cf-cr-rail, .cf-sb-rail") ?? null;
-    const focus = (el: HTMLElement | null) => {
+    const focus = (el: HTMLElement | null, o?: { block?: ScrollLogicalPosition; inline?: ScrollLogicalPosition }) => {
       if (!el) return;
       last = el;
       el.focus({ preventScroll: true });
-      el.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" });
-      // Environments that ignore smooth scrolling: bring it into view instantly.
-      setTimeout(() => { if (!onScreen(el)) el.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" }); }, 120);
+      const block = o?.block ?? "nearest";
+      const inline = o?.inline ?? "nearest";
+      el.scrollIntoView({ block, inline, behavior: "smooth" });
+      // Highlighted things must be FULLY visible (and smooth-less environments
+      // need the instant fallback).
+      setTimeout(() => { if (!onScreen(el)) el.scrollIntoView({ block, inline, behavior: "instant" }); }, 120);
     };
-    const focusCard = (card: HTMLElement) => {
+    const focusCard = (card: HTMLElement, o?: { block?: ScrollLogicalPosition; inline?: ScrollLogicalPosition }) => {
       card.tabIndex = -1;
       const inner = focusables(card)[0] ?? card;
-      focus(inner);
+      focus(inner, o);
     };
     const stops = (): HTMLElement[] => {
       // Every carousel/builder region is a stop; header/hero/footer stops come
@@ -84,29 +87,37 @@ export default function SpatialNav() {
         const stop = all[next];
         const rail = stop.querySelector<HTMLElement>(".cf-cr-rail, .cf-sb-rail");
         const cards = rail ? cardsOf(rail) : [];
-        if (cards.length) { focusCard(cards[0]); return; }
+        if (cards.length) { focusCard(cards[0], { block: "center" }); return; }
         const f = focusables(stop)[0];
-        if (f) { focus(f); return; }
+        if (f) { focus(f, { block: "center" }); return; }
         next += dir;
       }
-    };
-    const pageRail = (rail: Element, dir: 1 | -1) => {
-      const arrows = [...rail.parentElement!.querySelectorAll<HTMLElement>(".cf-cr-arrow, .cf-sb-arrow")];
-      (arrows[dir === 1 ? arrows.length - 1 : 0] ?? arrows[0])?.click();
     };
     const moveHorizontal = (dir: 1 | -1) => {
       const cur = document.activeElement as HTMLElement | null;
       if (!cur) return;
+      // Outside any rail? Then left/right step through the focused STOP's
+      // focusables (header links, categories, tabs, featured-panel buttons).
       const rail = railOf(cur);
-      // Re-anchor horizontally too: user scrolled away -> the nearest
-      // visible region's first VISIBLE card.
-      if (!rail || (userScrolledSinceLastKey() && !onScreen(cur))) {
-        const region = nearestRegion();
-        const r2 = region?.querySelector<HTMLElement>(".cf-cr-rail, .cf-sb-rail") ?? null;
-        if (r2) {
-          const rr = r2.getBoundingClientRect();
-          const vis = cardsOf(r2).filter(c => { const cr = c.getBoundingClientRect(); return cr.right > rr.left + 8 && cr.left < rr.right - 8; });
-          focusCard((dir === 1 ? vis[0] : vis[vis.length - 1]) ?? cardsOf(r2)[0]);
+      if (!rail) {
+        const stop = cur.closest<HTMLElement>("[data-spatial], footer");
+        if (stop) {
+          const items = focusables(stop);
+          const i = items.indexOf(cur);
+          const next = items[i + dir];
+          if (next) focus(next);
+          return;
+        }
+        // Nothing focused / scrolled away: re-anchor to the nearest visible
+        // region's first VISIBLE card.
+        if (userScrolledSinceLastKey() && !onScreen(cur)) {
+          const region = nearestRegion();
+          const r2 = region?.querySelector<HTMLElement>(".cf-cr-rail, .cf-sb-rail") ?? null;
+          if (r2) {
+            const rr = r2.getBoundingClientRect();
+            const vis = cardsOf(r2).filter(c => { const cr = c.getBoundingClientRect(); return cr.right > rr.left + 8 && cr.left < rr.right - 8; });
+            focusCard((dir === 1 ? vis[0] : vis[vis.length - 1]) ?? cardsOf(r2)[0], { block: "center" });
+          }
         }
         return;
       }
@@ -119,22 +130,32 @@ export default function SpatialNav() {
         if (i < 0 && cur.classList.contains("cf-cr-browse")) i = cards.length - 1;
         const target = cards[i + dir] ?? null;
         if (target) {
-          // Target out of view? Page the row first (same as the › button).
+          // Off-screen target: scroll the TARGET in as the FIRST fully visible
+          // card of the newly revealed batch (whole-card paging, smooth).
           const rr = rail.getBoundingClientRect();
           const tr = target.getBoundingClientRect();
           const out = dir === 1 ? tr.left >= rr.right - 4 : tr.right <= rr.left + 4;
-          if (out) pageRail(rail, dir);
-          focusCard(target);
+          if (out) {
+            const railEl = rail as HTMLElement;
+            // offsetLeft of a direct child = position within the rail's content box
+            const toLeft = dir === 1
+              ? Math.max(0, target.offsetLeft - 2)
+              : Math.max(0, target.offsetLeft - (railEl.clientWidth - target.offsetWidth) + 8);
+            railEl.scrollTo({ left: toLeft, behavior: "smooth" });
+            setTimeout(() => { if (Math.abs(railEl.scrollLeft - toLeft) > 4) railEl.scrollTo({ left: toLeft, behavior: "instant" }); }, 350);
+          }
+          focusCard(target, { inline: "center" });
           return;
         }
         return; // end of the row: stay
       }
-      // Not in a row: horizontal moves fall back to the next stop's first card
-      // only when the user is on a stop anchor (keeps header nav sane).
-      if (cur.closest("[data-spatial]")) {
-        const siblings = focusables(cur.parentElement ?? cur);
-        const i = siblings.indexOf(cur);
-        const next = siblings[i + dir];
+      // Not in a row: horizontal moves step through the STOP's focusables
+      // (header links, categories, tabs, featured-panel buttons).
+      const stop = cur.closest<HTMLElement>("[data-spatial], footer");
+      if (stop) {
+        const items = focusables(stop);
+        const i = items.indexOf(cur);
+        const next = items[i + dir];
         if (next) focus(next);
       }
     };
@@ -165,7 +186,19 @@ export default function SpatialNav() {
       else moveHorizontal(k === "ArrowRight" ? 1 : -1);
     };
     window.addEventListener("keydown", onKey, { passive: false });
-    return () => window.removeEventListener("keydown", onKey);
+    // GUI 12/07 — the SAME click when the mouse activates a card (once per card).
+    let lastHover: Element | null = null;
+    const onHover = (e: MouseEvent) => {
+      const t = e.target as Element | null;
+      const card = t?.closest?.(".cf-cr-rail > *, .cf-sb-card, .cf-sb-rail > *") ?? null;
+      if (card && card !== lastHover) { lastHover = card; click(); }
+      else if (!card) lastHover = null;
+    };
+    document.addEventListener("mouseover", onHover);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.removeEventListener("mouseover", onHover);
+    };
   }, []);
   return null;
 }

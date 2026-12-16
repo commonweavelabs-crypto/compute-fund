@@ -279,7 +279,7 @@ export function FeaturedRotator({
   const lines = receipts.length > 0 ? receipts.slice(0, 3) : null;
 
   return (
-    <section className="cf0-feat">
+    <section className="cf0-feat" data-spatial>
       {/* photo card — ONE link, inner elements carry no second link (nesting law) */}
       <Link
         href={`/p/${featured.slug}`}
@@ -556,7 +556,7 @@ export function RecommendedTabs({
       {/* v0 arrangement: h2 left, tab buttons right, one bottom-border row */}
       <div className="cf0-rowhead">
         <h2 className="cf0-h2 cf0-display">Recommended for you</h2>
-        <div className="cf0-tablist" role="tablist" aria-label="recommended sort order" onKeyDown={onKeyDown}>
+        <div className="cf0-tablist" role="tablist" aria-label="recommended sort order" onKeyDown={onKeyDown} data-spatial>
           {tabs.map((t, i) => (
             <button
               key={t.id}

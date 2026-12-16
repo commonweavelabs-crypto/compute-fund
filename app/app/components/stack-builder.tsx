@@ -46,7 +46,12 @@ export default function StackBuilder({ categories, signedIn }: { categories: Bui
     const el = railRef.current;
     if (!el) return;
     const start = el.scrollLeft;
-    const left = start + dir * el.clientWidth * 0.8;
+    // Page by WHOLE visible cards so the row lands exactly on a snap point.
+    const first = el.querySelector(":scope > *") as HTMLElement | null;
+    const gap = 12;
+    const cardW = first ? first.getBoundingClientRect().width + gap : 300;
+    const visible = Math.max(1, Math.floor((el.clientWidth + gap) / cardW));
+    const left = start + dir * visible * cardW;
     el.scrollTo({ left, behavior: "smooth" }); // animated where supported
     setTimeout(() => { if (Math.abs(el.scrollLeft - start) < 2) el.scrollTo({ left, behavior: "instant" }); }, 350); // fallback
   };

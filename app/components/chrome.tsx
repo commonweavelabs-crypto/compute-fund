@@ -348,7 +348,7 @@ export function AppHeader() {
       {/* ROW 2 = the layered category rail (scrolls away normally; the single
           hairline between header and content sits on its bottom edge). */}
       <nav className="cf0-railwrap" aria-label="project categories">
-        <div className="wrap cf0-railrow">
+        <div className="wrap cf0-railrow" data-spatial>
           <Link href="/discover" className="cf0-all">All projects</Link>
           {CATEGORY_TAXONOMY.map((t, i) => {
             const open = openTop === t.top;
