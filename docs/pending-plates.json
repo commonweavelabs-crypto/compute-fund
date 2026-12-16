@@ -28,6 +28,12 @@
   "mtplx",
   "llama-modchip",
   "terrain3d",
-  "godot-voxel"
+  "godot-voxel",
+  "tinynedo",
+  "nedo",
+  "duckdb",
+  "strata",
+  "sculta",
+  "re-pixel"
  ]
 }
