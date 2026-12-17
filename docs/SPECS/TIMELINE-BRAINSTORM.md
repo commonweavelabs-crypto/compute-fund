@@ -132,7 +132,7 @@ stays on the horizon until it is delivered or abandoned.
 - **A needed change after claiming**: the owner proposes a successor milestone and
   abandons the old one. The old stone stays on the line, marked abandoned, so nobody
   sees history rewritten.
-- **Credits are not moved by abandoning**: the unused part of the claimed budget stays
+- (Superseded by section 11: a claimed milestone can be cancelled.) **Credits are not moved by abandoning**: the unused part of the claimed budget stays
   with the project as compute credits for its next milestone. This is the existing rule
   (`GAME-THEORY-MECHANISMS.md` lines 139 to 144) and it is one of the open decisions in
   section 10.
@@ -258,12 +258,62 @@ Guard kept from the existing rules: one claim cannot take the whole account. A c
 limited to the smaller of what the project can use and what the project's standing
 allows (`SPEC-V2.md` line 63), so one milestone cannot swallow every credit given.
 
-Still open:
+Decided by Gui on 2026-12-17, second round ("the credit goes back to the project's account"):
+- **A, credits left when a claimed milestone is cancelled: they return to the project's
+  credits.**
 
-A. **Credits left when a claimed milestone is abandoned.** Recommended: they return to the
-   project's credits for its next milestones, which is the later written rule. The
-   alternative is returning them to the funders' accounts, which the zero-cash-out rule
-   and today's records do not support.
+## 11. Cancelling a claimed milestone
+
+Case for allowing it, and the rule proposed:
+- **Allowed, never deleted.** Life happens after a claim: a dependency breaks, the approach
+  turns out wrong, or the community raises a real objection. A creator who cannot cancel
+  would either spend credits on work they know is wrong or pretend it did not happen.
+  Cancelling costs less than either.
+- **The stone stays on the line, marked cancelled, with the owner's reason.** One line of
+  reason is required. The record cannot be removed, so a pattern of cancelled work stays
+  visible to everyone.
+- **Credits return to the project.** Whatever was held and not spent goes back to the
+  project's credits. If a run had already started, the receipts of that partial run stay
+  and only the unspent part returns.
+- **A replacement is a new milestone**, proposed and claimed like any other. The new one
+  can name the cancelled one it replaces.
+- **Community objection.** People can object in comments on the stone, and the owner can
+  cancel on that basis. If the owner keeps a milestone the community rejects, the existing
+  rules already answer it: people stop giving credits, and a project that delivers nothing
+  for long enough enters the fork window. There is no vote that forces a cancel and no
+  tribunal.
+
+## 12. Look and feel (brainstorm, nothing built)
+
+Agreed so far: a line with the milestones on it; clicking one opens everything about it.
+
+What the opened view must show:
+- What it was going to run: the work, how we would know it is finished, the run date,
+  the budget.
+- What actually ran, if it ran: each run with the model used, the tokens in and out, the
+  cost, and whether it succeeded or failed.
+- The output: files to download, with their checksums, and proof links.
+- The money: how many people gave credits to the project and the total, the amount held
+  for this milestone and the amount spent.
+- The record: who set the stone and how, earlier versions, comments, and if it was
+  cancelled, the reason.
+
+Three shapes to compare (images of each can be generated for review):
+1. **Rail**: one horizontal line across the page, delivered stones on the left, the horizon
+   to the right, a branch dropping down at a fork. Strong first impression; weak on
+   phones and for long histories.
+2. **Path**: one vertical line with a stone on each side in turn, scrolling down from
+   delivered to horizon. Works on every screen width and for any length; the fork becomes
+   a second path starting beside the parent.
+3. **Board**: stones as cards in three columns (delivered, claimed, horizon). Easiest to
+   build and to read as a list; loses the feeling of a road.
+
+Add-on ideas:
+- A summary line above the timeline: how many delivered, how many claimed, how many
+  planned, and the credits available now.
+- Small filters: all, delivered, claimed, horizon, forks.
+- A claimed stone shows a small clock or calendar mark when its run date is set.
+- A cancelled stone is drawn outlined, not filled, so the eye skips it but still sees it.
 2. **Dates**: recommended optional. A milestone without a date sits on the horizon as
    "next" or "later" instead of on a date; a claimed milestone can still get a run date.
 3. **Unclaimed projects**: recommended that nobody sets milestones or claims until the
