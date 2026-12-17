@@ -128,5 +128,6 @@ specs; it never records status, and its checkboxes are not kept current.
 | CF-S06 | Stacks: run-this-stack, refine into a variant, comments | done | Match, variant and comment flows verified end to end. | [commit 2e4bc75](<https://github.com/commonweavelabs-crypto/compute-fund/commit/2e4bc75>) |
 | CF-S07 | Maintainers' featured stack on the home page | done | Run Qwen 4 on one 16 GB GPU, eleven tools. | [commit 3206091](<https://github.com/commonweavelabs-crypto/compute-fund/commit/3206091>) |
 | CF-S08 | Milestone cards on project pages, starting with Compute Fund itself | done | Ninety-nine cards on the Compute Fund page, read from this file. | [commit 50d2297](<https://github.com/commonweavelabs-crypto/compute-fund/commit/50d2297>) |
+| CF-S10 | Project timeline on every project page: milestones, budgets and forks | open | Blueprint written (docs/SPECS/TIMELINE-BRAINSTORM.md) and checked against the existing rules; six decisions wait with Gui; nothing is built. | [https://github.com/commonweavelabs-crypto/compute-fund/blob/main/docs/SPECS/TIMELINE-BRAINSTORM.md](<https://github.com/commonweavelabs-crypto/compute-fund/blob/main/docs/SPECS/TIMELINE-BRAINSTORM.md>) |
 | CF-S09 | Reports reach a human by email automatically | open | Today reports sit in the database and are relayed by hand. | none on record |
 <!-- generated:end -->
