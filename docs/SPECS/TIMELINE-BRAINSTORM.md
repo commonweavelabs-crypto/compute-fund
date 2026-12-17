@@ -314,6 +314,9 @@ Add-on ideas:
 - Small filters: all, delivered, claimed, horizon, forks.
 - A claimed stone shows a small clock or calendar mark when its run date is set.
 - A cancelled stone is drawn outlined, not filled, so the eye skips it but still sees it.
+
+## 13. Still open
+
 2. **Dates**: recommended optional. A milestone without a date sits on the horizon as
    "next" or "later" instead of on a date; a claimed milestone can still get a run date.
 3. **Unclaimed projects**: recommended that nobody sets milestones or claims until the
