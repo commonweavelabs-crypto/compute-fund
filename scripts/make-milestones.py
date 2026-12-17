@@ -95,7 +95,7 @@ EXTRA = [
  ("CF-S05", "Vetted one-link import lane", "done", "License, activity and grade gate per link.", [C + "ba25185"], "Catalog"),
  ("CF-S06", "Stacks: run-this-stack, refine into a variant, comments", "done", "Match, variant and comment flows verified end to end.", [C + "2e4bc75"], "Community"),
  ("CF-S07", "Maintainers' featured stack on the home page", "done", "Run Qwen 4 on one 16 GB GPU, eleven tools.", [C + "3206091"], "Community"),
- ("CF-S08", "Milestone cards on project pages, starting with Compute Fund itself", "in progress", "The ledger (this file) is the source; cards read from it.", [], "Platform"),
+ ("CF-S08", "Milestone cards on project pages, starting with Compute Fund itself", "done", "Ninety-nine cards on the Compute Fund page, read from this file.", [C + "50d2297"], "Platform"),
  ("CF-S09", "Reports reach a human by email automatically", "open", "Today reports sit in the database and are relayed by hand.", [], "Platform"),
 ]
 rows = []
