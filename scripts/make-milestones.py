@@ -62,7 +62,7 @@ OV = [
  ("a2 automatic upstream rent", ("open", "Not started as far as this ledger knows.", [])),
  ("a3 agent compute marketplace", ("open", "Not started as far as this ledger knows.", [])),
  ("a4 auto-replenish patron pools", ("open", "Not started as far as this ledger knows.", [])),
- ("d-takedown request path", ("in progress", "Report inbox + takedown door live (/report, commit c381ca6); 48h language present (app/app/policy/content/page.tsx:40; app/app/start/project/page.tsx:119). BUT no takedown affordance on unclaimed project pages (absent from project/[slug] and p/[slug] code; the live /p/3d-force-graph page shows none) and no platform hide action in code - the ROADMAP falsification condition ('no affordance on unclaimed pages') is met. Checked 2026-12-17 (Quinn). Status set to in progress per Hermes review 2026-12-17: partly live, part missing.", [C + "c381ca6"])),
+ ("d-takedown request path", ("in progress", "Report inbox + takedown door live (/report, commit c381ca6); 48h language present (app/app/policy/content/page.tsx:40; app/app/start/project/page.tsx:119). BUT no takedown affordance on unclaimed project pages (absent from project/[slug] and p/[slug] code; the live /p/3d-force-graph page shows none) and no platform hide action in code - the ROADMAP falsification condition ('no affordance on unclaimed pages') is met. Checked 2026-12-17 (Quinn). Status set to in progress per Hermes review 2026-12-17: partly live, part missing. Build work claimed by Quinn 2026-12-17.", [C + "c381ca6"])),
  ("wealth-1:", ("open", "Design not started as far as this ledger knows.", [])),
  ("wealth-2 patron-unlock", ("open", "Not started as far as this ledger knows.", [])),
  ("watch #", ("on hold", "Owner: Gui (watch and read list).", [])),
