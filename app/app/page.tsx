@@ -45,7 +45,7 @@ export const instant = false;
 import Link from "next/link";
 import { db } from "../lib/db";
 import { getCuratedListBySlug, curatedItemsWithVotes } from "../lib/curated";
-import { listStacks, stackStats } from "../lib/stacks";
+import { listStacks, stackStats, featuredStack } from "../lib/stacks";
 import { currentUser } from "../lib/auth";
 import StackBuilder, { type BuilderCategory } from "./components/stack-builder";
 import CarouselRow from "./components/carousel-row";
@@ -83,6 +83,7 @@ type Board = {
   cards: Cf0Card[];
   all: Cf0Card[];
   stacksPreview: Array<{ id: string; slug: string; title: string; claim: string; items: number }> | null;
+  featuredStackData: ReturnType<typeof featuredStack>;
   stackStatsData: { stacks: number; runs: number; stones: number; builders: number };
   pool: Cf0Card[];
   recommended: Cf0Card[];
@@ -113,7 +114,7 @@ function claimOf(p: Cf0Card, map: Record<string, number>): number {
 
 async function loadBoard(): Promise<Board> {
   const empty: Board = {
-    cards: [], all: [], stacksPreview: null, stackStatsData: { stacks: 0, runs: 0, stones: 0, builders: 0 }, pool: [], recommended: [], strip: [],
+    cards: [], all: [], stacksPreview: null, featuredStackData: null, stackStatsData: { stacks: 0, runs: 0, stones: 0, builders: 0 }, pool: [], recommended: [], strip: [],
     nearly: [], launched: [], claims: [],
     buzzing: [], forking: [], picks: [], funded30: [], staff: [], bigtech: [], receipts: [],
     claimedMap: {}, totals: { funded: 0, patrons: 0, runs: 0 },
@@ -308,7 +309,8 @@ async function loadBoard(): Promise<Board> {
 
     const stacksPreview = listStacks(8);
     const stackStatsData = stackStats();
-    return { cards, all: cards, pool, stacksPreview, stackStatsData, recommended, strip, nearly, launched, claims, buzzing, forking, picks, funded30, staff, bigtech, receipts, claimedMap, totals };
+    const featuredStackData = featuredStack();
+    return { cards, all: cards, pool, stacksPreview, stackStatsData, featuredStackData, recommended, strip, nearly, launched, claims, buzzing, forking, picks, funded30, staff, bigtech, receipts, claimedMap, totals };
   } catch (err) {
     // Hard DB failure degrades to the honest empty board (never an error page).
     console.error("home board read failed:", err);
@@ -320,7 +322,7 @@ export default async function Home() {
   // Request-time read = the cacheComponents opt-out (dynamic board, live math).
   await headers();
   const board = await loadBoard();
-  const { totals, claimedMap, receipts, stackStatsData } = board;
+  const { totals, claimedMap, receipts, stackStatsData, featuredStackData } = board;
 
   // GUI 12/07 — Interactive Gaming Stack Builder data: REAL catalog projects in
   // real category lanes; the AAA curated list pins the engines lane first; a
@@ -579,6 +581,28 @@ export default async function Home() {
             {" · "}{stackStatsData.stones} {stackStatsData.stones === 1 ? "stone" : "stones"} placed
             {" — the community tests, votes, and funds the missing pieces until the claim is true."}
           </p>
+        ) : null}
+        {featuredStackData ? (
+          <div aria-label="featured stack" style={{ border: "1px solid rgba(255,255,255,0.2)", borderRadius: 14, padding: "18px 20px", margin: "0 0 18px", background: "rgba(255,255,255,0.03)" }}>
+            <div className="mono" style={{ fontSize: "0.74rem", opacity: 0.75, margin: "0 0 6px" }}>◆ maintainers&rsquo; stack</div>
+            <h3 className="cf0-display" style={{ margin: "0 0 6px", fontSize: "1.3rem" }}>{featuredStackData.title}</h3>
+            <p style={{ opacity: 0.85, lineHeight: 1.55, margin: "0 0 14px", maxWidth: 780 }}>{featuredStackData.claim}</p>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+              {featuredStackData.items.map(it => (
+                <Link key={it.slug} href={`/project/${it.slug}`} title={it.one_liner} style={{ color: "inherit", textDecoration: "none" }}>
+                  <span className="mono" style={{ display: "inline-block", border: "1px solid rgba(255,255,255,0.16)", borderRadius: 999, padding: "4px 11px", fontSize: "0.8rem" }}>
+                    {it.name}{it.stones > 0 ? ` ▣ ${it.weight}` : ""}
+                  </span>
+                </Link>
+              ))}
+            </div>
+            <div style={{ display: "flex", gap: 14, alignItems: "baseline", marginTop: 14, flexWrap: "wrap" }}>
+              <Link href={`/stack/${featuredStackData.slug}`} style={{ color: "inherit", fontWeight: 600 }}>open the stack →</Link>
+              <span className="mono" style={{ opacity: 0.6, fontSize: "0.78rem" }}>
+                {featuredStackData.items.length} tools · {featuredStackData.runners} {featuredStackData.runners === 1 ? "builder" : "builders"} ran it
+              </span>
+            </div>
+          </div>
         ) : null}
         <StackBuilder categories={stackBuilderCats} signedIn={!!builderUser} />
         {(board.stacksPreview ?? []).length ? (

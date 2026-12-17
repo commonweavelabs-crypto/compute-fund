@@ -27,6 +27,12 @@ db.exec(`CREATE TABLE IF NOT EXISTS stack_events (
   at TEXT NOT NULL DEFAULT (datetime('now')))`);
 // kind: family_formed | family_absorbed | gap_filled | stack_created
 
+// GUI 12/17 — featured flag (maintainer-picked stack shown on the home page).
+// Idempotent migration: the flag is a display hint only; it never changes votes,
+// weights, or family detection (modular law: same history, no shared authority).
+const stackCols = (db.prepare("PRAGMA table_info(stacks)").all() as Array<{ name: string }>).map(c => c.name);
+if (!stackCols.includes("featured")) db.exec("ALTER TABLE stacks ADD COLUMN featured INTEGER NOT NULL DEFAULT 0");
+
 export type Stack = {
   id: string;
   owner_id: string;
@@ -61,15 +67,44 @@ export function getStack(idOrSlug: string): Stack | null {
   return s ?? null;
 }
 
-export function listStacks(limit = 50): Array<Stack & { items: number }> {
+export function listStacks(limit = 50): Array<Stack & { items: number; featured: number }> {
   return db
     .prepare(
-      `SELECT s.id, s.owner_id, s.slug, s.title, s.claim, s.visibility,
+      `SELECT s.id, s.owner_id, s.slug, s.title, s.claim, s.visibility, s.featured,
               (SELECT COUNT(*) FROM stack_items i WHERE i.stack_id = s.id) AS items
        FROM stacks s WHERE s.visibility = 'public'
-       ORDER BY s.updated DESC, s.at DESC LIMIT ?`
+       ORDER BY s.featured DESC, s.updated DESC, s.at DESC LIMIT ?`
     )
-    .all(limit) as Array<Stack & { items: number }>;
+    .all(limit) as Array<Stack & { items: number; featured: number }>;
+}
+
+// GUI 12/17 — the maintainers' featured stack with its items, for the home page card.
+export function setFeatured(stackId: string, on: boolean): boolean {
+  const s = getStack(stackId);
+  if (!s) return false;
+  db.prepare("UPDATE stacks SET featured = ?, updated = datetime('now') WHERE id = ?").run(on ? 1 : 0, s.id);
+  return true;
+}
+
+export function featuredStack(): null | (Stack & {
+  runners: number;
+  items: Array<{ slug: string; name: string; one_liner: string; weight: number; stones: number }>;
+}) {
+  const s = db
+    .prepare(
+      `SELECT s.id, s.owner_id, s.slug, s.title, s.claim, s.visibility, s.featured,
+              (SELECT COUNT(*) FROM stack_matches m WHERE m.stack_id = s.id) AS runners
+       FROM stacks s WHERE s.visibility = 'public' AND s.featured = 1
+       ORDER BY s.updated DESC LIMIT 1`
+    )
+    .get() as (Stack & { runners: number }) | undefined;
+  if (!s) return null;
+  const items = stackItems(s.id).map(it => {
+    const p = db.prepare("SELECT name, one_liner FROM projects WHERE slug = ?").get(it.slug) as { name: string; one_liner: string } | undefined;
+    const stones = stonesFor(s.id, it.slug);
+    return { slug: it.slug, name: p?.name ?? it.slug, one_liner: p?.one_liner ?? "", weight: stones.reduce((a, x) => a + x.weight, 0), stones: stones.length };
+  });
+  return { ...s, items };
 }
 
 // GUI 12/07 — claim-progress stats for the curation widget:

@@ -38,6 +38,12 @@
   "freefall",
   "opensky",
   "localdive",
-  "open-skydive"
+  "open-skydive",
+  "llama-cpp",
+  "ollama",
+  "basalt",
+  "sglang",
+  "huggingface-hub",
+  "model-optimizer"
  ]
 }
