@@ -1,6 +1,7 @@
 "use client";
 // Project page (v1.5): hero, CFQ panel, roadmap, funding, receipts, org record
 import { useParams } from "next/navigation";
+import MilestoneCards from "./milestone-cards";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { projects, orgs, ledgerSummary, type Project, type Org } from "../../../lib/data";
@@ -148,6 +149,7 @@ function ProjectPageInner() {
           </div>
           <div className="col">
             <h2>Roadmap</h2>
+            <MilestoneCards slug={p.slug} />
             <ul className="prmap">
               {p.roadmap.map(r => (
                 <li key={r.title} className={r.state}>
