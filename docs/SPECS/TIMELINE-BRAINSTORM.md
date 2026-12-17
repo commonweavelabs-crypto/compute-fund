@@ -235,20 +235,38 @@ with each other (each one is a decision for Gui in section 10):
 
 ## 10. Decisions for Gui
 
-1. **When is a stone set?** Recommended: when the owner claims its budget. The
-   alternative is adding a community approval count before the claim, which is a new
-   mechanism the documents place in a later phase.
-2. **Can a gift be marked for one milestone?** Recommended for a first version: no.
-   Credits go to the project, as today, and each stone shows its budget against what is
-   available. The alternative lets a person back one milestone only, and needs new
-   records and new rules for what happens when that milestone is abandoned.
-3. **Credits left when a claimed milestone is abandoned.** Recommended: they stay with
-   the project for its next milestone, which is the later written rule. The alternative
-   is returning them to the funders' accounts.
-4. **Dates**: recommended optional. A milestone without a date sits on the horizon as
-   "next" or "later" instead of on a date.
-5. **Unclaimed projects**: recommended that nobody sets milestones until the project is
-   claimed, and that the community may only propose. The alternative is letting a
-   platform steward set them.
-6. **Placement**: recommended a full-width section on the project page. The alternative
+Decided by Gui on 2026-12-17 (his words: "whenever the creator claims the fund ... once he claims it then he cannot change it"):
+- **D1, when a stone is set: at the claim.** No separate approval count. The owner writes the
+  milestone, it is visible to everyone, the claim button is usable only while the project's
+  credits cover its budget, and the stone locks the moment the owner claims.
+- **D2, one account per project: yes.** People fund the project, not single milestones. The
+  horizon is there to be seen; a milestone's budget is checked against the project's
+  credits.
+- **D3, claiming is not running.** A claimed milestone holds its budget and runs on the run
+  date the owner sets, which may be later. A run date that passes with no receipt shows as
+  "past its date".
+- **D4, community reactions are feedback only.** Comments and support or objection on a
+  milestone are visible and change nothing by themselves.
+
+How the hold works, to match the existing rules (`GAME-THEORY-MECHANISMS.md` lines 126 to
+127, 139 to 144, 162): at the claim the budget is HELD for that milestone so the same
+credits cannot be claimed twice. Only receipts turn held credits into spent ones. If the
+owner abandons a claimed milestone, the unused hold goes back to the project's credits
+(see open decision A).
+
+Guard kept from the existing rules: one claim cannot take the whole account. A claim is
+limited to the smaller of what the project can use and what the project's standing
+allows (`SPEC-V2.md` line 63), so one milestone cannot swallow every credit given.
+
+Still open:
+
+A. **Credits left when a claimed milestone is abandoned.** Recommended: they return to the
+   project's credits for its next milestones, which is the later written rule. The
+   alternative is returning them to the funders' accounts, which the zero-cash-out rule
+   and today's records do not support.
+2. **Dates**: recommended optional. A milestone without a date sits on the horizon as
+   "next" or "later" instead of on a date; a claimed milestone can still get a run date.
+3. **Unclaimed projects**: recommended that nobody sets milestones or claims until the
+   project is claimed, and that the community may only propose.
+4. **Placement**: recommended a full-width section on the project page. The alternative
    is a separate tab.
