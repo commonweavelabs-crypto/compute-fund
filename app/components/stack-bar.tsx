@@ -205,6 +205,22 @@ export default function StackBar() {
     } catch { /* ignore */ }
   }, [me]);
 
+  // GUI 12/18 — the shared-stack social cue: as the bin's item set matches other
+  // curators' exact playlists, surface it live (Instagram-reshare analog).
+  const [twins, setTwins] = useState<{ n: number; by: string; title: string; slug: string } | null>(null);
+  useEffect(() => {
+    if (slugs.length < 2) { setTwins(null); return; }
+    const id = window.setTimeout(() => {
+      fetch(`/api/stacks/twins?items=${encodeURIComponent(slugs.join(","))}`)
+        .then(r => r.json().catch(() => ({})))
+        .then((j: { twins?: number; first?: { by: string; title: string; slug: string } | null }) => {
+          setTwins(j.twins && j.twins > 0 ? { n: j.twins, by: j.first?.by ?? "the first curator", title: j.first?.title ?? "", slug: j.first?.slug ?? "" } : null);
+        })
+        .catch(() => { /* silent */ });
+    }, 500);
+    return () => window.clearTimeout(id);
+  }, [slugs]);
+
   if (!open) {
     // The quiet bubble: only when the bar was closed while it had content worth returning to.
     const hasWork = me && me !== "loading" && Object.values(loadDrafts(me.id)).some(x => (x.slugs?.length ?? 0) > 0);
@@ -333,22 +349,6 @@ export default function StackBar() {
     : !claimOk
       ? "the claim is a one-liner (3+ characters) — or clear it and we write one for you"
       : "";
-
-  // GUI 12/18 — the shared-stack social cue: as the bin's item set matches other
-  // curators' exact playlists, surface it live (Instagram-reshare analog).
-  const [twins, setTwins] = useState<{ n: number; by: string; title: string; slug: string } | null>(null);
-  useEffect(() => {
-    if (slugs.length < 2) { setTwins(null); return; }
-    const id = window.setTimeout(() => {
-      fetch(`/api/stacks/twins?items=${encodeURIComponent(slugs.join(","))}`)
-        .then(r => r.json().catch(() => ({})))
-        .then((j: { twins?: number; first?: { by: string; title: string; slug: string } | null }) => {
-          setTwins(j.twins && j.twins > 0 ? { n: j.twins, by: j.first?.by ?? "the first curator", title: j.first?.title ?? "", slug: j.first?.slug ?? "" } : null);
-        })
-        .catch(() => { /* silent */ });
-    }, 500);
-    return () => window.clearTimeout(id);
-  }, [slugs]);
 
   // the slot rail: committed chips + at least 4 empty radar slots, dropping works anywhere on the rail
   const slots: React.ReactNode[] = slugs.map(s => (
@@ -484,4 +484,4 @@ const CSS_BLOCK = `
     .cf-sbslot-filled b { opacity: 0.7; cursor: pointer; font-weight: 400; background: rgba(6,14,23,0.6); border-radius: 999px; padding: 1px 5px; }
     .cf-sbslot-empty { font-size: 1.6rem; }
     .cf-sbslot-filled b:hover { color: #5CFE9D; }
-  `;
+`;
