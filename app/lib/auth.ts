@@ -3,6 +3,7 @@
 // No framework, no deps: the secrets live in env, never in the repo.
 import { randomBytes, scryptSync, timingSafeEqual, createHmac } from "node:crypto";
 import { cookies } from "next/headers";
+import { connection } from "next/server";
 import { findUserById } from "./db";
 
 const SESSION_COOKIE = "cf_session";
@@ -60,6 +61,11 @@ export async function clearSessionCookie() {
   (await cookies()).delete(SESSION_COOKIE);
 }
 export async function currentUser() {
+  // cacheComponents: the PPR prepass may reach here before the page's own
+  // dynamic opt-out — connection() defers this request-scoped read cleanly
+  // (Next's own recommended escape) so the session-exiry Date.now() never
+  // trips "unstable value while prerendering".
+  try { await connection(); } catch { /* not in a request scope — carry on */ }
   const jar = await cookies();
   const id = userIdFromToken(jar.get(SESSION_COOKIE)?.value);
   if (!id) return null;
