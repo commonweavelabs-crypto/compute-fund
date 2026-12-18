@@ -273,6 +273,16 @@ export default function StackBar() {
     }
   };
 
+  // GUI 12/18 — surface the requirements LIVE (Gui's save-wall bug: the server
+  // demanded 3+ chars with zero explanation until the request failed).
+  const titleOk = active.trim().length >= 2;
+  const claimOk = claim.trim().length === 0 || claim.trim().length >= 3; // empty claim = we write one
+  const saveBlockers = !titleOk
+    ? "the stack needs a name — at least 2 characters"
+    : !claimOk
+      ? "the claim is a one-liner (3+ characters) — or clear it and we write one for you"
+      : "";
+
   // the slot rail: committed chips + at least 4 empty radar slots, dropping works anywhere on the rail
   const slots: React.ReactNode[] = slugs.map(s => (
     <div key={s} className="cf-sbslot cf-sbslot-filled" title={s}>
@@ -331,6 +341,9 @@ export default function StackBar() {
             <button className="go" onClick={save} disabled={busy || slugs.length === 0}>
               {busy ? "saving…" : `SAVE STACK (${slugs.length})`}
             </button>
+            {saveBlockers ? (
+              <span className="mono" style={{ fontSize: "0.72rem", color: "#ffc95c", width: "100%", textAlign: "center", marginTop: 2 }}>{saveBlockers}</span>
+            ) : null}
           </>
         ) : (
           <span className="mono" style={{ opacity: 0.65, fontSize: "0.8rem" }}>drag a project card here — you'll name the stack on the first drop</span>

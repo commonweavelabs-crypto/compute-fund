@@ -17,8 +17,8 @@ export async function POST(req: Request) {
   const body = (await req.json().catch(() => ({}))) as { title?: string; claim?: string; items?: string[] };
   const title = (body.title ?? "").trim();
   const claim = (body.claim ?? "").trim();
-  if (title.length < 3 || claim.length < 3) {
-    return NextResponse.json({ error: "Title and claim required (the claim = what this stack built)." }, { status: 400 });
+  if (title.length < 2 || claim.length < 3) {
+    return NextResponse.json({ error: "Give the stack a NAME (2+ characters) and a CLAIM — one line saying what the stack built." }, { status: 400 });
   }
   const items = (body.items ?? []).filter(s => typeof s === "string").slice(0, 40);
   const dup = findIdenticalStack(user.id, title, items);
