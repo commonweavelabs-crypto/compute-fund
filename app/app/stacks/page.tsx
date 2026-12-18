@@ -7,7 +7,6 @@ import { headers } from "next/headers";
 import Link from "next/link";
 import CfCarousel from "../components/cf-carousel";
 import UnifiedCard from "../../components/stack-card-unified";
-import StackBar from "../../components/stack-bar";
 import StackBarToggle from "../../components/stack-bar-toggle";
 import { listStacks, stackItems, stackStats, stonesFor, myStacks } from "../../lib/stacks";
 import { cardPools, type LiteCard } from "../../lib/card-pools";
@@ -42,7 +41,6 @@ export default async function StacksPage() {
 
   return (
     <main className="wrap cf0-main cf0">
-      <StackBar />
       {/* ── page header ── */}
       <section style={{ padding: "26px 0 8px" }}>
         <p className="cf0-eyebrow mono">playlists of provenance</p>

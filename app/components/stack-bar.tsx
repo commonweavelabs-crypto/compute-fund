@@ -15,7 +15,7 @@
 // 5. SAVE: chime + "Your stack has been saved — view your stacks here" link,
 //    then a fresh nameless bin. Identical re-save = "already in My stacks".
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import Link from "next/link";
 import CfCarousel from "../app/components/cf-carousel";
 import { artThumb, artFor } from "../lib/art-map";
@@ -46,6 +46,7 @@ function saveClaims(userId: string, c: Record<string, string>) {
 }
 
 export default function StackBar() {
+  const meRef = useRef<MeInfo["user"] | "loading">("loading");
   const [open, setOpen] = useState(false);
   const [me, setMe] = useState<MeInfo["user"] | "loading">("loading");
   const [drafts, setDrafts] = useState<Drafts>({});
@@ -56,12 +57,14 @@ export default function StackBar() {
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [newName, setNewName] = useState("");
-  const [saveWantsName, setSaveWantsName] = useState(false); // save clicked while nameless
+  const nameRef = useRef<HTMLInputElement | null>(null);
+  const [savedStamp, setSavedStamp] = useState(false); // a save just landed (feedback + My stacks button)
   const [mySaved, setMySaved] = useState<Array<{ id: string; slug: string; title: string; items: number }>>([]);
   const [twins, setTwins] = useState<{ n: number; by: string; title: string; slug: string } | null>(null);
   const [pendingPick, setPendingPick] = useState<string | null>(null);
   const unsetPending = () => { try { sessionStorage.removeItem("cf-pending-pick"); } catch { /* ignore */ } setPendingPick(null); };
 
+  useEffect(() => { meRef.current = me; }, [me]);
   const refreshSession = useCallback(() => {
     return fetch("/api/account").then(r => r.json()).then((d: MeInfo) => {
       const u = d?.user ?? null;
@@ -71,8 +74,9 @@ export default function StackBar() {
         let d = loadDrafts(id);
         // STALE-NAME PURGE (Gui 12/18): a draft with no tools is noise; delete
         // it + its claim, so a fresh open can never inherit a dead name.
+        const storedActive0 = localStorage.getItem(activeKey(id));
         for (const [k, v] of Object.entries(d)) {
-          if (!(v?.slugs?.length ?? 0)) {
+          if (!(v?.slugs?.length ?? 0) && k !== storedActive0) {
             delete d[k];
             const c = loadClaims(id); delete c[k]; saveClaims(id, c);
           }
@@ -118,7 +122,7 @@ export default function StackBar() {
       const detail = (e as CustomEvent<{ slug: string; name?: string }>).detail;
       if (!detail?.slug) return;
       setOpen(true);
-      const u = me;
+      const u = meRef.current;
       if (!u || u === "loading") {
         // Signed out: hold the pick as a PENDING suggestion (never auto-created).
         try { sessionStorage.setItem("cf-pending-pick", JSON.stringify({ slug: detail.slug, name: detail.name ?? detail.slug })); } catch { /* ignore */ }
@@ -147,17 +151,18 @@ export default function StackBar() {
       setDrafts(d);
       setActive(name);
       setSlugs(d[name].slugs);
-      setSaveWantsName(false);
+      setSavedStamp(false);
       setNote("");
       try { localStorage.setItem(activeKey(id), name); } catch { /* ignore */ }
       dropSound();
+      setSavedStamp(false);
     };
     const removePick = (e: Event) => {
       const detail = (e as CustomEvent<{ slug: string }>).detail;
       if (!detail?.slug) return;
-      setSlugs(slugs => {
-        const next = slugs.filter(x => x !== detail.slug);
-        const u = me;
+      setSlugs(sl => {
+        const next = sl.filter(x => x !== detail.slug);
+        const u = meRef.current;
         if (u && u !== "loading") {
           setDrafts(d => { const x = { ...d, [active]: { slugs: next, dirty: true } }; saveDrafts(u.id, x); return x; });
         }
@@ -169,8 +174,9 @@ export default function StackBar() {
       const s = (e as CustomEvent<{ name: string; claim: string; slugs: string[] }>).detail;
       if (!s?.name) return;
       // Signed-out = the honest gate opens (never a silent ignore).
-      if (!me || me === "loading") { setOpen(true); return; }
-      const id = me.id;
+      const u = meRef.current;
+      if (!u || u === "loading") { setOpen(true); return; }
+      const id = u.id;
       const d = loadDrafts(id);
       if (!d[s.name] || !(d[s.name].dirty)) d[s.name] = { slugs: s.slugs ?? [] };
       saveDrafts(id, d);
@@ -193,8 +199,7 @@ export default function StackBar() {
       window.removeEventListener(EVENT_TOGGLE + "-refresh", refresh as EventListener);
       window.removeEventListener("cf-stack-seed", onSeed as EventListener);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [me]);
+  }, []); // register once; handlers read meRef — NO me dep (an identity loop used to resync + purge every tick)
 
   // signed-in and holding an offered pick? surface it once
   useEffect(() => {
@@ -264,14 +269,14 @@ export default function StackBar() {
   const userId = me.id;
   const hasName = active !== "" && active !== UNTITLED; // a real bin name
   const isUntitledBin = active === UNTITLED;
-  const selectorLabel = hasName ? `▾ ${active}` : "name the stack";
+  const selectorLabel = hasName ? `▾ ${active}` : "▾ name the stack";
   const pick = (n: string) => {
     setActive(n);
     localStorage.setItem(activeKey(userId), n);
     setSlugs((loadDrafts(userId)[n] ?? { slugs: [] }).slugs);
     setClaim(loadClaims(userId)[n] ?? "");
     setMenuOpen(false);
-    setSaveWantsName(false);
+    setSavedStamp(false);
     setNote("");
   };
   const untitled = (d: Drafts) => (d[UNTITLED] ?? { slugs: [] });
@@ -293,7 +298,7 @@ export default function StackBar() {
   };
   const save = async () => {
     if (busy) return;
-    if (!hasName) { setSaveWantsName(true); setNote("name the stack to save"); return; } // the only name request
+    if (!hasName) { setNote("name the stack to save"); return; } // the only name request: a WARNING, never a second button
     if (slugs.length === 0) return;
     setBusy(true); setNote("");
     const r = await fetch("/api/stacks", { method: "POST", headers: { "Content-Type": "application/json" },
@@ -312,7 +317,7 @@ export default function StackBar() {
       // a fresh start: back to the nameless bin, the selector reads "name the stack"
       setActive("");
       localStorage.removeItem(activeKey(userId));
-      setSaveWantsName(false);
+      setSavedStamp(true);
     } else {
       setNote(r.error ?? "Failed.");
     }
@@ -328,7 +333,7 @@ export default function StackBar() {
       localStorage.setItem(activeKey(userId), s.title);
       setClaim(loadClaims(userId)[s.title] ?? "");
       setMenuOpen(false);
-      setSaveWantsName(false);
+      setSavedStamp(false);
       setNote(cur?.dirty ? "your unsaved edits were kept" : `editing "${s.title}" — add or drop tools, then SAVE STACK`);
     }).catch(() => { setNote("could not load that stack"); });
   };
@@ -339,8 +344,8 @@ export default function StackBar() {
     while (drafts[n] && n !== chosen) n = `${chosen} ${i++}`;
     const d = loadDrafts(userId);
     // the nameless bin's tools ride into the new name (a rename, not a fresh empty bin)
-    d[n] = { slugs: [...new Set([...(active === UNTITLED ? slugs : []), ...((d[n] ?? { slugs: [] }).slugs)])], dirty: true };
-    if (active === UNTITLED) delete d[UNTITLED];
+    d[n] = { slugs: [...new Set([...(slugs ?? []), ...((d[n] ?? { slugs: [] }).slugs)])], dirty: true };
+    if (d[UNTITLED] && n !== UNTITLED) delete d[UNTITLED];
     saveDrafts(userId, d);
     const claims = loadClaims(userId);
     claims[n] = claim;
@@ -350,13 +355,13 @@ export default function StackBar() {
     localStorage.setItem(activeKey(userId), n);
     setNewName("");
     setMenuOpen(false);
-    setSaveWantsName(false);
+    setSavedStamp(false);
     setNote("");
     if (thenSave) { void save(); }
   };
 
   // the selector + slots + save row
-  const saveLabel = !hasName ? "name the stack to save" : (busy ? "saving…" : `SAVE STACK (${slugs.length})`);
+  const saveLabel = busy ? "saving…" : `SAVE STACK (${slugs.length})`; // one button; the name request = the warning on click
   const slots: React.ReactNode[] = slugs.map(s => (
     <div key={s} className="cf-sbslot cf-sbslot-filled" title={s}>
       <b onClick={() => removeSlug(s)} title="remove" style={{ position: "absolute", top: 2, right: 6 }}>×</b>
@@ -418,9 +423,9 @@ export default function StackBar() {
               )}
               <a href="/account/stacks" role="menuitem" className="mono" style={{ fontSize: "0.78rem", opacity: 0.8, marginTop: 4 }}>view all my stacks →</a>
               <div style={{ borderTop: "1px solid rgba(255,255,255,0.15)", margin: "4px 0" }} />
-              <input autoFocus={menuOpen && !hasName} value={newName} onChange={e => setNewName(e.target.value)} placeholder="name the stack…" style={{ width: "100%" }}
-                     onKeyDown={e => { if (e.key === "Enter" && newName.trim().length >= 2) createNamed(newName); }} />
-              <button className="go" onClick={() => createNamed(newName)} disabled={newName.trim().length < 2} style={{ width: "100%" }}>+ create</button>
+              <input ref={nameRef} autoFocus={menuOpen && !hasName} value={newName} onChange={e => setNewName(e.target.value)} placeholder="name the stack…" style={{ width: "100%" }}
+                     onKeyDown={e => { if (e.key === "Enter" && (newName.trim().length >= 2 || (nameRef.current?.value.trim().length ?? 0) >= 2)) createNamed(nameRef.current?.value ?? newName); }} />
+              <button className="go" onClick={() => createNamed(nameRef.current?.value ?? newName)} style={{ width: "100%" }}>+ create</button>
             </div>
           )}
         </div>
@@ -429,16 +434,6 @@ export default function StackBar() {
         </button>
       </div>
 
-      {/* the save-time name request (only when the bin is still nameless) */}
-      {saveWantsName && !hasName && (
-        <div className="row" style={{ border: "1px solid rgba(92,254,157,0.4)", borderRadius: 10, padding: "8px 10px", marginTop: 8 }}>
-          <span className="mono" style={{ fontSize: "0.8rem" }}>name this stack ({slugs.length} tool{slugs.length === 1 ? "" : "s"} inside) to save it:</span>
-          <input autoFocus value={newName} onChange={e => setNewName(e.target.value)} placeholder="name the stack…" style={{ minWidth: 180 }}
-                 onKeyDown={e => { if (e.key === "Enter" && newName.trim().length >= 2) createNamed(newName, true); }} />
-          <button className="go" onClick={() => createNamed(newName, true)} disabled={newName.trim().length < 2}>name + save</button>
-          <button onClick={() => { setSaveWantsName(false); setNewName(""); }} title="not yet">later</button>
-        </div>
-      )}
 
       {/* the mini carousel of radar slots — THE CfCarousel module, droppable */}
       <CfCarousel label="my stack slots" railProps={{
@@ -449,6 +444,14 @@ export default function StackBar() {
       }}>
         {slots}
       </CfCarousel>
+      {savedStamp && (
+        <div style={{ display: "flex", gap: 10, alignItems: "center", justifyContent: "center", marginTop: 6 }}>
+          <span className="mono" style={{ fontSize: "0.78rem" }}>✓ Your stack has been saved</span>
+          <a href="/account/stacks" className="mono" style={{ padding: "6px 12px", borderRadius: 8, background: "#5CFE9D", color: "#060E17", textDecoration: "none", fontWeight: 700, fontSize: "0.78rem" }}>
+            my stacks →
+          </a>
+        </div>
+      )}
       {twins && (
         <p className="mono" data-testid="stack-twins" style={{ margin: 0, fontSize: "0.74rem", textAlign: "center" }}>
           <span style={{ color: "#5CFE9D" }}>⧉ {twins.n} other curator{twins.n === 1 ? "" : "s"} {twins.n === 1 ? "runs" : "run"} this exact stack</span>
