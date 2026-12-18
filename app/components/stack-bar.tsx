@@ -130,7 +130,8 @@ export default function StackBar() {
       }
       const id = u.id;
       const d = loadDrafts(id);
-      const name = localStorage.getItem(activeKey(id)) || Object.keys(d)[0] || "";
+      const name = (Object.keys(d).find(k => (d[k]?.slugs?.length ?? 0) > 0
+        && k === localStorage.getItem(activeKey(id))) ?? Object.keys(d).find(k => (d[k]?.slugs?.length ?? 0) > 0) ?? "");
       if (!name) { setNaming(detail.slug); return; } // no stack name yet → naming flow with this slug waiting
       const cur = d[name]?.slugs ?? [];
       // GUI 12/18 — the chips TOGGLE: adding a slug the bin already holds is the
