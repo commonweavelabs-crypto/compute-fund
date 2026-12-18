@@ -46,6 +46,23 @@ function uid(prefix: string): string {
   return prefix + Math.random().toString(16).slice(2, 18);
 }
 
+
+// GUI 12/18 — exact-stack dedupe (Gui's bug report): saving the SAME playlist
+// (same owner + same title + identical item set, order-insensitive) returns the
+// existing stack instead of minting twins. Same title + different items saves
+// fine (versions are allowed; every stack is its own row).
+export function findIdenticalStack(owner: string, title: string, items: string[]): Stack | null {
+  const wanted = [...items].sort().join("|");
+  const rows = db
+    .prepare(`SELECT s.id, s.owner_id, s.slug, s.title, s.claim, s.visibility FROM stacks s WHERE s.owner_id = ? AND lower(s.title) = lower(?)`)
+    .all(owner, title) as Stack[];
+  for (const s of rows) {
+    const have = (db.prepare("SELECT slug FROM stack_items WHERE stack_id = ?").all(s.id) as Array<{ slug: string }>).map(x => x.slug).sort().join("|");
+    if (have === wanted) return s;
+  }
+  return null;
+}
+
 export function createStack(owner: string, title: string, claim: string, items: string[]): Stack {
   const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40) || "stack";
   const id = uid("stk_");

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { currentUser } from "../../../lib/auth";
-import { createStack, listStacks, myStacks } from "../../../lib/stacks";
+import { createStack, findIdenticalStack, listStacks, myStacks } from "../../../lib/stacks";
 
 // STACKS API (v2a): user-composed tool playlists. Independent of curated_*;
 // shares the donations ledger READ-ONLY for stone weights (see /stacks stone).
@@ -21,6 +21,8 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Title and claim required (the claim = what this stack built)." }, { status: 400 });
   }
   const items = (body.items ?? []).filter(s => typeof s === "string").slice(0, 40);
+  const dup = findIdenticalStack(user.id, title, items);
+  if (dup) return NextResponse.json({ ok: true, alreadySaved: true, stack: dup });
   const stack = createStack(user.id, title, claim, items);
   return NextResponse.json({ ok: true, stack });
 }

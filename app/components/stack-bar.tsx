@@ -278,8 +278,8 @@ export default function StackBar() {
     <div key={s} className="cf-sbslot cf-sbslot-filled" title={s}>
       <b onClick={() => removeSlug(s)} title="remove" style={{ position: "absolute", top: 2, right: 6 }}>×</b>
       <img src={artThumb(artFor(s))} alt="" width={THUMB_W} height={THUMB_H}
-           style={{ width: "100%", height: 74, objectFit: "cover", display: "block", borderRadius: 8 }} />
-      <span className="mono cf-sbslug">{s}</span>
+           style={{ width: "100%", height: 78, objectFit: "cover", display: "block", borderRadius: 6 }} />
+      <span className="mono" style={{ fontSize: "0.72rem", opacity: 0.92, textAlign: "center", width: "100%", padding: "0 4px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{s}</span>
     </div>
   ));
   while (slots.length < 4) slots.push(<div key={`slot${slots.length}`} className="cf-sbslot cf-sbslot-empty" aria-hidden="true">+</div>);
@@ -373,10 +373,10 @@ const CSS_BLOCK = `
   @media (max-width: 640px) { .cf-sbbar { width: 94vw; } }
 
     .cf-sbslot-rail { gap: 10px !important; }
-    .cf-sbslot { scroll-snap-align: start; flex: 0 0 calc(25% - 8px); min-width: 120px; height: 84px; border-radius: 12px; transition: transform .15s, border-color .15s, box-shadow .15s; }
+    .cf-sbslot { scroll-snap-align: start; flex: 0 0 calc(33.33% - 8px); min-width: 150px; height: 128px; border-radius: 12px; transition: transform .15s, border-color .15s, box-shadow .15s; }
     .cf-sbslot-empty { border: 1px dashed rgba(255,255,255,0.25); background: transparent; display: flex; align-items: center; justify-content: center; font-size: 1.4rem; opacity: 0.55; pointer-events: auto; }
-    .cf-sbslot-filled { border: 1px solid rgba(255,255,255,0.15); background: linear-gradient(180deg, rgba(255,255,255,0.06), rgba(255,255,255,0.02)); display: flex; align-items: center; gap: 6px; padding: 0 10px; overflow: hidden; animation: cf-cr-in .22s ease; }
-    .cf-sbslot-filled .cf-sbslug { font-size: 0.74rem; opacity: 0.9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .cf-sbslot-filled b { opacity: 0.7; cursor: pointer; font-weight: 400; }
+    .cf-sbslot-filled { border: 1px solid rgba(255,255,255,0.15); background: linear-gradient(180deg, rgba(255,255,255,0.06), rgba(255,255,255,0.02)); display: flex; flex-direction: column; gap: 5px; padding: 7px; overflow: hidden; animation: cf-cc-in .22s ease; position: relative; }
+    .cf-sbslot-filled b { opacity: 0.7; cursor: pointer; font-weight: 400; background: rgba(6,14,23,0.6); border-radius: 999px; padding: 1px 5px; }
+    .cf-sbslot-empty { font-size: 1.6rem; }
     .cf-sbslot-filled b:hover { color: #5CFE9D; }
   `;
