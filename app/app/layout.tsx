@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import Shell from "../components/Shell";
+import StackBar from "../components/stack-bar";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -21,7 +22,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${geistSans.variable} ${geistMono.variable}`}>
-      <body><Shell>{children}</Shell></body>
+      <body><Shell>{children}</Shell><StackBar /></body>
     </html>
   );
 }

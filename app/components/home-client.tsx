@@ -18,6 +18,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import CarouselRow from "../app/components/carousel-row";
+import AddToStack from "./add-to-stack";
 import type { HomeCard, TabId } from "../app/api/home/route";
 // Prebuilt art thumbs (800px jpgs, ~30-75KB) + intrinsic dims for the img
 // width/height attributes — the ~1.2MB pngs stay only for print-time swaps.
@@ -469,6 +470,7 @@ export function MediaCard({
           <div className="cf0-mcard-chips">
             <span className="cf0-tagchip mono">open source</span>
             {!claimed && <span className="cf0-tagchip mono cf0-tagchip-amber">claim it</span>}
+            <AddToStack slug={p.slug} name={p.name} />
           </div>
         </div>
         {vote && (

@@ -295,3 +295,63 @@ export function stackNotes(stackId: string): Array<{ user_id: string; body: stri
   return db.prepare("SELECT user_id, body, at FROM stack_notes WHERE stack_id = ? ORDER BY at DESC LIMIT 50")
     .all(stackId) as Array<{ user_id: string; body: string; at: string }>;
 }
+
+// GUI 12/18 — /stacks playlist page (Gui's redesign): stacks ARE the rows.
+// A stack card = the playlist itself: title/claim as the headline ("the text
+// instead of just the category"), N tools, item thumbs, stone stake, runners.
+// Modular law kept: reads only; slices never write into curated_*.
+export type StackCard = Stack & {
+  items: number;
+  stones: number;
+  runners: number;
+  thumbs: Array<{ slug: string; name: string }>;
+};
+
+const CARD_SELECT = `s.id, s.owner_id, s.slug, s.title, s.claim, s.visibility,
+  (SELECT COUNT(*) FROM stack_items i WHERE i.stack_id = s.id) AS items,
+  (SELECT COUNT(*) FROM stack_stones st WHERE st.stack_id = s.id) AS stones,
+  (SELECT COUNT(*) FROM stack_matches m WHERE m.stack_id = s.id) AS runners`;
+
+function cardOf(row: Stack & { items: number; stones: number; runners: number }): StackCard {
+  const thumbRows = db
+    .prepare(
+      `SELECT s.slug, COALESCE((SELECT name FROM projects p WHERE p.slug = s.slug), s.slug) AS name
+       FROM stack_items s WHERE s.stack_id = ? ORDER BY s.pos LIMIT 3`
+    )
+    .all(row.id) as Array<{ slug: string; name: string }>;
+  // better-sqlite3 rows are null-prototype objects — clone into plain objects
+  // before they cross the server→client boundary.
+  return { ...row, thumbs: thumbRows.map(t => ({ slug: String(t.slug), name: String(t.name) })) };
+}
+
+function sliceCards(tailSql: string, limit: number, params: Array<string | number> = []): StackCard[] {
+  const rows = db
+    .prepare(`SELECT ${CARD_SELECT} FROM stacks s WHERE s.visibility = 'public' ${tailSql} LIMIT ?`)
+    .all(...params, limit) as Array<Stack & { items: number; stones: number; runners: number }>;
+  return rows.map(cardOf);
+}
+
+export function stackBrowse(): {
+  featured: StackCard[];
+  stoned: StackCard[];
+  fresh: StackCard[];
+  big: StackCard[];
+} {
+  return {
+    featured: sliceCards(`AND s.featured = 1 ORDER BY s.updated DESC`, 6),
+    stoned: sliceCards(`ORDER BY stones DESC, s.updated DESC`, 24),
+    fresh: sliceCards(`ORDER BY s.at DESC`, 24),
+    big: sliceCards(`ORDER BY items DESC, s.updated DESC`, 24),
+  };
+}
+
+export function searchStacks(q: string, limit = 12): StackCard[] {
+  const like = `%${q.trim()}%`;
+  if (q.trim().length < 2) return [];
+  // SQLite LIKE is case-insensitive for ASCII — the SQL already filtered.
+  return sliceCards(
+    `AND (s.title LIKE ? OR s.claim LIKE ?) ORDER BY stones DESC, s.updated DESC`,
+    limit,
+    [like, like]
+  );
+}
