@@ -16,6 +16,7 @@
 //   OFFERED after sign-in — never auto-created.
 
 import { useEffect, useState, useCallback } from "react";
+import Link from "next/link";
 
 type Draft = { slugs: string[]; dirty?: boolean; editOf?: string };
 type Drafts = Record<string, Draft>;
@@ -77,6 +78,7 @@ export default function StackBar() {
   const [newName, setNewName] = useState("");
   const [naming, setNaming] = useState<string | null>(null); // a pending slug waiting for a stack name
   const [mySaved, setMySaved] = useState<Array<{ id: string; slug: string; title: string; items: number }>>([]);
+  const [namingPrompt, setNamingPrompt] = useState(false);
   const [pendingPick, setPendingPick] = useState<string | null>(null); // signed-out hold
 
   const refreshSession = useCallback(() => {
@@ -104,7 +106,15 @@ export default function StackBar() {
 
   useEffect(() => {
     refreshSession();
-    const toggle = () => setOpen(o => !o);
+    const toggle = () => {
+      setOpen(o => {
+        if (!o && (window as unknown as Record<string, unknown>).__cfWantNew) {
+          setMenuOpen(true);
+          (window as unknown as Record<string, unknown>).__cfWantNew = false;
+        }
+        return !o;
+      });
+    };
     const refresh = () => { setOpen(true); void refreshSession(); };
     const add = (e: Event) => {
       const detail = (e as CustomEvent<{ slug: string; name?: string }>).detail;
@@ -324,6 +334,22 @@ export default function StackBar() {
       ? "the claim is a one-liner (3+ characters) — or clear it and we write one for you"
       : "";
 
+  // GUI 12/18 — the shared-stack social cue: as the bin's item set matches other
+  // curators' exact playlists, surface it live (Instagram-reshare analog).
+  const [twins, setTwins] = useState<{ n: number; by: string; title: string; slug: string } | null>(null);
+  useEffect(() => {
+    if (slugs.length < 2) { setTwins(null); return; }
+    const id = window.setTimeout(() => {
+      fetch(`/api/stacks/twins?items=${encodeURIComponent(slugs.join(","))}`)
+        .then(r => r.json().catch(() => ({})))
+        .then((j: { twins?: number; first?: { by: string; title: string; slug: string } | null }) => {
+          setTwins(j.twins && j.twins > 0 ? { n: j.twins, by: j.first?.by ?? "the first curator", title: j.first?.title ?? "", slug: j.first?.slug ?? "" } : null);
+        })
+        .catch(() => { /* silent */ });
+    }, 500);
+    return () => window.clearTimeout(id);
+  }, [slugs]);
+
   // the slot rail: committed chips + at least 4 empty radar slots, dropping works anywhere on the rail
   const slots: React.ReactNode[] = slugs.map(s => (
     <div key={s} className="cf-sbslot cf-sbslot-filled" title={s}>
@@ -359,8 +385,9 @@ export default function StackBar() {
       {/* stack selector row */}
       <div className="row" style={{ paddingRight: 22 }}>
         <div className="relative">
-          <button onClick={() => setMenuOpen(o => !o)} aria-haspopup="menu" aria-expanded={menuOpen}>
-            ▾ {active || "name your stack…"}
+          <button onClick={() => setMenuOpen(o => !o)} aria-haspopup="menu" aria-expanded={menuOpen}
+                  className="mono" style={active ? undefined : { color: "#5CFE9D", borderColor: "rgba(92,254,157,0.6)" }}>
+            {active ? `▾ ${active}` : "+ create new stack"}
           </button>
           {menuOpen && (
             <div className="dropdown" role="menu" data-testid="stack-dropdown">
@@ -385,7 +412,7 @@ export default function StackBar() {
               )}
               <a href="/account/stacks" role="menuitem" className="mono" style={{ fontSize: "0.78rem", opacity: 0.8, marginTop: 4 }}>view all my stacks →</a>
               <div style={{ borderTop: "1px solid rgba(255,255,255,0.15)", margin: "4px 0" }} />
-              <input value={newName} onChange={e => setNewName(e.target.value)} placeholder="new stack name…" style={{ width: "100%" }}
+              <input autoFocus={menuOpen && !active} value={newName} onChange={e => setNewName(e.target.value)} placeholder="name the stack…" style={{ width: "100%" }}
                      onKeyDown={e => { if (e.key === "Enter" && newName.trim()) createNamed(newName); }} />
               <button className="go" onClick={() => createNamed(newName)} disabled={newName.trim().length === 0} style={{ width: "100%" }}>+ create</button>
             </div>
@@ -425,6 +452,15 @@ export default function StackBar() {
       }}>
         {slots}
       </CfCarousel>
+      {twins && (
+        <p className="mono" data-testid="stack-twins" style={{ margin: 0, fontSize: "0.74rem", textAlign: "center" }}>
+          <span style={{ color: "#5CFE9D" }}>⧉ {twins.n} other curator{twins.n === 1 ? "" : "s"} {twins.n === 1 ? "runs" : "run"} this exact stack</span>
+          {" · first named "}
+          <Link href={`/stack/${twins.slug}`} style={{ color: "#5CFE9D" }}>“{twins.title}”</Link>
+          {" by "}
+          <span style={{ opacity: 0.85 }}>{twins.by}</span>
+        </p>
+      )}
       {note && <p className="mono" style={{ margin: 0, fontSize: "0.75rem", opacity: 0.8, textAlign: "center" }}>{note}</p>}
     </div>
   );

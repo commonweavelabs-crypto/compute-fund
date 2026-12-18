@@ -67,6 +67,40 @@ export function deleteStack(stackId: string, userId: string): boolean {
   return true;
 }
 
+
+// GUI 12/18 — the SHARED-STACK social cue (Gui's Instagram-reshare idea): for a
+// given exact playlist (order-insensitive item set), how many OTHER curators
+// run it, and who first named it (the oldest stack wins the "first named by"
+// credit). A creator names their stack privately; the community sees how many
+// people arrived at the same shelf — the credit goes to the first, not the last.
+export function stackTwins(items: string[]): {
+  twins: number;
+  first: { title: string; slug: string; by: string; at: string } | null;
+} {
+  const set = [...new Set(items.filter(s => typeof s === "string"))].sort();
+  if (set.length === 0) return { twins: 0, first: null };
+  const ph = set.map(() => "?").join(",");
+  const rows = db
+    .prepare(
+      `SELECT s.id, s.slug, s.title, s.owner_id, s.at AS created_at, u.display_name AS by,
+              (SELECT COUNT(DISTINCT slug) FROM stack_items i WHERE i.stack_id = s.id) AS n
+       FROM stacks s
+       JOIN stack_items i ON i.stack_id = s.id AND i.slug IN (${ph})
+       LEFT JOIN users u ON u.id = s.owner_id
+       WHERE s.visibility = 'public'
+       GROUP BY s.id
+       HAVING n = ${set.length} AND COUNT(DISTINCT i.slug) = ${set.length}
+       ORDER BY s.at ASC LIMIT 12`
+    )
+    .all(...set) as Array<{ id: string; slug: string; title: string; owner_id: string; created_at: string; by: string | null; n: number }>;
+  if (rows.length === 0) return { twins: 0, first: null };
+  const first = rows[0];
+  return {
+    twins: Math.max(0, rows.length - 1), // the viewer's own stack (if it is theirs) is not a twin
+    first: { title: first.title, slug: first.slug, by: (first.by ?? first.owner_id.slice(0, 8)) + "", at: first.created_at },
+  };
+}
+
 export function findIdenticalStack(owner: string, title: string, items: string[]): Stack | null {
   const wanted = [...items].sort().join("|");
   const rows = db

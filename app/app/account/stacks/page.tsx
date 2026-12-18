@@ -10,7 +10,7 @@ import UnifiedCard from "../../../components/stack-card-unified";
 import AccountStacksDrafts from "../../../components/account-stacks-drafts";
 import StackRowActions from "../../../components/stack-row-actions";
 import { currentUser } from "../../../lib/auth";
-import { myStacks, stackItems } from "../../../lib/stacks";
+import { myStacks, stackItems, stackTwins } from "../../../lib/stacks";
 import { cardPools } from "../../../lib/card-pools";
 
 export const instant = false;
@@ -30,9 +30,10 @@ export default async function AccountStacksPage() {
   // per-stack rows: the stack's items as unified cards (pools served so the
   // curator can even browse categories from their own shelf).
   const rows = mine.map(m => {
-    const items = stackItems(m.id).map(i => i.slug);
-    const pack = items.length ? cardPools(items.map(s => ({ slug: s }))) : { pools: {}, info: {} };
-    return { stack: m, items, pools: pack.pools, info: pack.info };
+    const items = stackItems(m.id).map((i: { slug: string }) => i.slug);
+    const pack = items.length ? cardPools(items.map(s => ({ slug: s }))) : { pools: {} as Record<string, string[]>, info: {} as Record<string, never> };
+    const twins = items.length >= 2 ? stackTwins(items) : { twins: 0, first: null };
+    return { stack: m, items, pools: pack.pools, info: pack.info, twins };
   });
 
   return (
@@ -57,6 +58,12 @@ export default async function AccountStacksPage() {
             <StackRowActions stack={{ id: r.stack.id, slug: r.stack.slug, title: r.stack.title, claim: r.stack.claim }} />
           </div>
           <p style={{ opacity: 0.7, fontSize: "0.9rem", marginTop: -4 }}>{r.stack.claim}</p>
+          {r.twins.twins > 0 ? (
+            <p className="mono" style={{ fontSize: "0.74rem", margin: "0 0 6px" }}>
+              <span style={{ color: "#5CFE9D" }}>⧉ {r.twins.twins} other curator{r.twins.twins === 1 ? "" : "s"} run this exact stack</span>
+              {r.twins.first ? <> · first named <Link href={`/stack/${r.twins.first.slug}`} style={{ color: "#5CFE9D" }}>“{r.twins.first.title}”</Link> by {r.twins.first.by}</> : null}
+            </p>
+          ) : null}
           <CfCarousel label={`my stack: ${r.stack.title}`}>
             {r.items.map(s => {
               const info = r.info[s];
