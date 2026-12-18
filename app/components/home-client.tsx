@@ -683,3 +683,101 @@ export function CuratedVotePills({ list, slug, net }: { list: string; slug: stri
     </div>
   );
 }
+
+/* ── UNIFIED CARD (GUI 12/18 merge): the builder lane card's chrome (category
+   header + ▲▼ category browsing) with EVERY piece of the media card's data
+   (unit + CFQ id, claim status, pct / funded / goal, progress bar, patrons,
+   deadline, tags, vote pills, + stack). Nothing from either style was lost; ▲▼
+   cycles the project's own category bin (subcategories first; forks ride in
+   because a fork shares its parent's category). Props come from lib/card-pools
+   (pools + lite info) — the platform serves the bin, never handwritten. ── */
+export type UnifiedProps = {
+  slug: string;
+  pool: string[];
+  info: Record<string, {
+    slug: string; name: string; one_liner: string; cfq_id: string;
+    budget_credits: number; funded_usd: number; donors: number; pct: number;
+    deadline: string; category: string; subcategory: string; receipts: number; repo_url: string | null;
+  }>;
+  claimedMap?: Record<string, number> | null;
+  vote?: { list: string; slug: string; net: number };
+  followedSlugs?: Set<string>;
+};
+
+export function UnifiedCard({ slug, pool, info, claimedMap, vote, followedSlugs }: UnifiedProps) {
+  const bin = pool.length ? pool : [slug];
+  const [i, setI] = useState(0);
+  const cur = info[bin[i % bin.length]] ?? { slug, name: slug, one_liner: "", cfq_id: "",
+    budget_credits: 0, funded_usd: 0, donors: 0, pct: 0, deadline: "", category: "",
+    subcategory: "", receipts: 0, repo_url: null };
+  const isBase = cur.slug === slug;
+  const cycle = (d: 1 | -1) => setI(x => (x + d + bin.length) % bin.length);
+  const claimed = (cur as { claimed?: number }).claimed ?? claimedMap?.[cur.slug] ?? 1;
+  const status = !claimed ? "UNCLAIMED" : cur.receipts > 0 ? "RUNNING" : "STANDBY";
+  const laneLabel = (cur.subcategory || cur.category || "catalog").replace(/[-_]+/g, " ");
+  return (
+    <article className="cf-sb-card" draggable
+      onDragStart={e => { try { e.dataTransfer.setData("text/cf-slug", cur.slug); e.dataTransfer.setData("text/plain", cur.slug); e.dataTransfer.effectAllowed = "copy"; } catch { /* ignore */ } }}>
+      <div className="cf-sb-head">
+        <span className="mono" style={{ fontSize: "0.72rem", letterSpacing: "0.08em", textTransform: "uppercase", color: "#5CFE9D" }}>
+          {laneLabel}
+        </span>
+        <span style={{ display: "flex", gap: 4 }}>
+          <button className="cf-sb-nav" aria-label={`previous ${laneLabel} project`} onClick={() => cycle(-1)}>▲</button>
+          <button className="cf-sb-nav" aria-label={`next ${laneLabel} project`} onClick={() => cycle(1)}>▼</button>
+        </span>
+      </div>
+      <div className="cf-sb-body">
+        <div className="cf-sb-slide" key={cur.slug}>
+          <img src={artThumb(artFor(cur.slug))} alt="" width={THUMB_W} height={THUMB_H} loading="lazy" decoding="async"
+               style={{ width: "100%", height: 120, objectFit: "cover", display: "block", borderBottom: "1px solid rgba(255,255,255,0.08)" }} />
+          <div style={{ padding: "10px 12px 12px" }}>
+            <div className="mono" style={{ fontSize: "0.68rem", opacity: 0.6, marginBottom: 4 }}>
+              <span className="cf0-amber-s">UNIT {cur.cfq_id.slice(-4) || "0000"}</span>
+              {" · "}
+              <span style={{ color: claimed ? "inherit" : "#ffc95c" }}>{status}</span>
+              {" · "}
+              <span className="cf0-amber-s">{cur.cfq_id}</span>
+            </div>
+            <strong style={{ fontSize: "0.95rem", display: "block", lineHeight: 1.25 }}>
+              <Link href={`/p/${cur.slug}`} style={{ color: "inherit", textDecoration: "none" }}>{cur.name}</Link>
+              {followedSlugs?.has(cur.slug) ? <span className="mono" style={{ fontSize: "0.66rem", color: "#5CFE9D", marginLeft: 6 }}>· you follow this</span> : null}
+            </strong>
+            <p className="mono" style={{ opacity: 0.68, fontSize: "0.78rem", margin: "4px 0 8px", minHeight: 34, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical" as never, overflow: "hidden" }}>
+              {cur.one_liner}
+            </p>
+            <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 8 }}>
+              <span className="mono" style={{ fontSize: "0.9rem", fontWeight: 700 }}>
+                <span style={{ color: "#5CFE9D" }}>{cur.pct}%</span> funded
+              </span>
+              <span className="mono" style={{ fontSize: "0.74rem", opacity: 0.8 }}>
+                {money(cur.funded_usd)} / {money(cur.budget_credits)}
+              </span>
+            </div>
+            <div className="cf0-vbar" role="progressbar" aria-label={`${cur.name} funding progress`}
+                 aria-valuenow={cur.pct} aria-valuemin={0} aria-valuemax={100}>
+              <i style={{ width: `${cur.pct}%` }} />
+            </div>
+            <div className="cf0-mcard-sub">
+              <span>{cur.donors} patron{cur.donors === 1 ? "" : "s"}</span>
+              <span>{cur.deadline || "open"}</span>
+            </div>
+            <div className="cf0-mcard-chips">
+              {cur.repo_url ? <span className="cf0-tagchip mono">open source</span> : null}
+              {!claimed && <span className="cf0-tagchip mono cf0-tagchip-amber">claim it</span>}
+              <AddToStack slug={cur.slug} name={cur.name} />
+            </div>
+            {isBase && vote ? (
+              <div style={{ padding: "8px 0 2px" }}>
+                <CuratedVotePills list={vote.list} slug={vote.slug} net={vote.net} />
+              </div>
+            ) : null}
+            <div className="mono" style={{ fontSize: "0.66rem", opacity: 0.4, marginTop: 6 }}>
+              {i + 1} / {bin.length} in {laneLabel}
+            </div>
+          </div>
+        </div>
+      </div>
+    </article>
+  );
+}

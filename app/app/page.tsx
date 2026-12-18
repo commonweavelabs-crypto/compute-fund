@@ -49,6 +49,9 @@ import { listStacks, stackStats, featuredStack } from "../lib/stacks";
 import { currentUser } from "../lib/auth";
 import StackBuilder, { type BuilderCategory } from "./components/stack-builder";
 import CfCarousel from "./components/cf-carousel";
+import { UnifiedCard } from "../components/home-client";
+import { cardPools } from "../lib/card-pools";
+import type { LiteCard } from "../lib/card-pools";
 import SpatialNav from "./components/spatial-nav";
 import { TAB_SORTS, type TabId } from "./api/home/route";
 import {
@@ -408,6 +411,14 @@ export default async function Home() {
     (discoveryRows as unknown as Array<{ id: string; title: string; tab: string; min: number; cards: Cf0Card[]; href?: string; claim?: string; invite?: string; netBySlug?: Record<string, number> }>).unshift(curatedRow);
   }
 
+  // GUI 12/18 — the card POOLS for every unified card's ▲▼ category browsing
+  // (itself + same subcategory, then same category, cap 12; forks ride in via
+  // the shared category). The engine serves it — never handwritten.
+  const allCards: Array<{ slug: string }> = [
+    ...board.cards, ...board.recommended, ...board.strip,
+  ];
+  const { pools: cardPoolMap, info: cardPoolInfo } = cardPools(allCards);
+
   return (
     <main className="wrap cf0-main cf0">
       <SpatialNav />
@@ -473,52 +484,8 @@ export default async function Home() {
         {board.strip.length ? (
           <CfCarousel label="open for funding">
             {board.strip.map((p) => (
-              <Link
-                key={p.slug}
-                href={`/p/${p.slug}`}
-                className="cf0-scard"
-                aria-label={`open ${p.name} — project page`}
-              >
-                <img
-                  src={artThumb(p.art)}
-                  alt=""
-                  className="cf0-scard-img"
-                  width={THUMB_W}
-                  height={THUMB_H}
-                  loading="lazy"
-                  decoding="async"
-                />
-                <div className="cf0-scard-body">
-                  <div className="cf0-scard-line mono">
-                    <span className={claimOf(p, claimedMap) ? "cf0-dimmono" : "cf0-amber-s"}>
-                      {claimOf(p, claimedMap)
-                        ? p.receipts > 0
-                          ? "RUNNING"
-                          : "STANDBY"
-                        : "UNCLAIMED · TOKENS PARKED"}
-                    </span>
-                    <span className="cf0-amber-s">ends {p.deadline || "open"}</span>
-                  </div>
-                  <p className="cf0-scard-title">{p.name}</p>
-                  <div className="cf0-scard-meta mono">
-                    <span className="cf0-phos-s">{p.pct}% funded</span>
-                    <span>
-                      {usdFmt(p.funded_usd)} / {usdFmt(p.budget_credits)}
-                    </span>
-                  </div>
-                  <div
-                    className="cf0-vbar"
-                    role="progressbar"
-                    aria-label={`${p.name} funding progress`}
-                    aria-valuenow={p.pct}
-                    aria-valuemin={0}
-                    aria-valuemax={100}
-                  >
-                    <i style={{ width: `${p.pct}%` }} />
-                  </div>
-                  <p className="cf0-scard-view mono">view project →</p>
-                </div>
-              </Link>
+              <UnifiedCard key={p.slug} slug={p.slug} pool={cardPoolMap[p.slug] ?? [p.slug]} info={cardPoolInfo}
+                           claimedMap={claimedMap} followedSlugs={followedSlugs} />
             ))}
             <Link href="/discover" className="cf-cc-browse">
               browse all open-for-funding projects →
@@ -553,9 +520,10 @@ export default async function Home() {
           </div>
           <CfCarousel label={row.title}>
             {row.cards.map((p, i) => (
-              <MediaCard key={p.slug} p={p} idx={i} claimedMap={claimedMap}
-                vote={(row as unknown as { netBySlug?: Record<string, number>; id?: string }).netBySlug && (row as unknown as { id?: string }).id?.startsWith("curated-") ? { list: "build-your-first-aaa-game-with-ai", slug: p.slug, net: (row as unknown as { netBySlug: Record<string, number> }).netBySlug[p.slug] ?? 0 } : undefined}
-              />
+              <UnifiedCard slug={p.slug} pool={cardPoolMap[p.slug] ?? [p.slug]} info={cardPoolInfo}
+                       claimedMap={claimedMap}
+                       vote={(row as unknown as { netBySlug?: Record<string, number>; id?: string }).netBySlug && (row as unknown as { id?: string }).id?.startsWith("curated-") ? { list: "build-your-first-aaa-game-with-ai", slug: p.slug, net: (row as unknown as { netBySlug: Record<string, number> }).netBySlug[p.slug] ?? 0 } : undefined}
+                       followedSlugs={followedSlugs} />
             ))}
             <Link href={row.tab ? `/discover?tab=${row.tab}` : (row as any).href ?? "/discover"} className="cf-cc-browse">
               browse all the {row.title.toLowerCase()} projects →
