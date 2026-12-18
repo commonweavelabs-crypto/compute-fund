@@ -5,7 +5,7 @@
 // the box says what it built); discover, stone, and fund them as one.
 import Link from "next/link";
 import { headers } from "next/headers";
-import CarouselRow from "../components/carousel-row";
+import CfCarousel from "../components/cf-carousel";
 import StackCard, { type StackCardData } from "../../components/stack-card";
 import StackBar from "../../components/stack-bar";
 import StackBarToggle from "../../components/stack-bar-toggle";
@@ -79,9 +79,9 @@ export default async function StacksPage() {
           <p style={{ opacity: 0.7, fontSize: "0.9rem", marginTop: -4 }}>
             one playlist per claim: the tools a real build actually used
           </p>
-          <CarouselRow label="claim chains">
+          <CfCarousel label="claim chains">
             {featured.map(s => <StackCard key={s.id} s={s} />)}
-          </CarouselRow>
+          </CfCarousel>
         </section>
       )}
 
@@ -92,9 +92,9 @@ export default async function StacksPage() {
             <h2 className="cf0-h2 cf0-display">{r.title}</h2>
           </div>
           <p style={{ opacity: 0.7, fontSize: "0.9rem", marginTop: -4 }}>{r.sub}</p>
-          <CarouselRow label={r.id}>
+          <CfCarousel label={r.id}>
             {r.cards.map(s => <StackCard key={s.id} s={s} />)}
-          </CarouselRow>
+          </CfCarousel>
         </section>
       ))}
 

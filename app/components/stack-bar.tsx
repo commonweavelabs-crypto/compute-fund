@@ -15,12 +15,15 @@
 //   A signed-out pick is HELD as a pending suggestion (sessionStorage) and
 //   OFFERED after sign-in — never auto-created.
 
-import { useEffect, useState, useRef, useCallback } from "react";
+import { useEffect, useState, useCallback } from "react";
 
 type Draft = { slugs: string[] };
 type Drafts = Record<string, Draft>;
 
 interface MeInfo { user: { id: string; name?: string; username?: string } | null }
+
+import CfCarousel from "../app/components/cf-carousel";
+import { artThumb, artFor, THUMB_W, THUMB_H } from "../lib/art-map";
 
 const EVENT_ADD = "cf-stack-add";
 const EVENT_TOGGLE = "cf-stackbar";
@@ -248,8 +251,10 @@ export default function StackBar() {
   // the slot rail: committed chips + at least 4 empty radar slots, dropping works anywhere on the rail
   const slots: React.ReactNode[] = slugs.map(s => (
     <div key={s} className="cf-sbslot cf-sbslot-filled" title={s}>
+      <b onClick={() => removeSlug(s)} title="remove" style={{ position: "absolute", top: 2, right: 6 }}>×</b>
+      <img src={artThumb(artFor(s))} alt="" width={THUMB_W} height={THUMB_H}
+           style={{ width: "100%", height: 74, objectFit: "cover", display: "block", borderRadius: 8 }} />
       <span className="mono cf-sbslug">{s}</span>
-      <b onClick={() => removeSlug(s)} title="remove">×</b>
     </div>
   ));
   while (slots.length < 4) slots.push(<div key={`slot${slots.length}`} className="cf-sbslot cf-sbslot-empty" aria-hidden="true">+</div>);
@@ -261,14 +266,17 @@ export default function StackBar() {
       data-testid="stack-bar"
       style={{
         position: "fixed", left: "50%", transform: "translateX(-50%)", bottom: 14,
-        width: "min(94vw, 860px)", maxHeight: "46vh",
+        width: "min(94vw, 860px)",
         background: "rgba(6,14,23,0.96)", border: "1px solid rgba(255,255,255,0.18)",
         borderRadius: 14, boxShadow: "0 10px 40px rgba(0,0,0,0.6)",
-        padding: "10px 12px", zIndex: 60, overflow: "auto",
+        padding: "10px 12px", zIndex: 60,
       }}
       role="region" aria-label="my stack bar"
     >
       <style>{CSS_BLOCK}</style>
+      <div className="row" style={{ justifyContent: "space-between", paddingRight: 22 }}>
+        <span className="mono" style={{ fontSize: "0.8rem", letterSpacing: "0.08em", textTransform: "uppercase", color: "#5CFE9D" }}>stack builder</span>
+      </div>
       <button aria-label="close my stack bar (your stack is kept)" onClick={() => setOpen(false)}
         style={{ position: "absolute", top: 8, right: 10, background: "transparent", border: "none", color: "inherit", cursor: "pointer", opacity: 0.7, fontSize: "1rem" }}>×</button>
 
@@ -314,48 +322,16 @@ export default function StackBar() {
         </div>
       )}
 
-      {/* the mini carousel of radar slots — drag targets */}
-      <div data-testid="stack-slots"
-           onKeyDown={e => { if (e.key === "ArrowRight") { (e.currentTarget as HTMLElement).querySelector< HTMLElement>(".cf-cr-rail")?.scrollBy({ left: 200, behavior: "smooth" }); } if (e.key === "ArrowLeft") { (e.currentTarget as HTMLElement).querySelector<HTMLElement>(".cf-cr-rail")?.scrollBy({ left: -200, behavior: "smooth" }); } }}>
-        <CarouselSlotRow onDrop={drop} label="my stack slots">
-          {slots}
-        </CarouselSlotRow>
-      </div>
+      {/* the mini carousel of radar slots — THE CfCarousel module, droppable */}
+      <CfCarousel label="my stack slots" railProps={{
+        "data-testid": "stack-slots",
+        onDragOver: (e: React.DragEvent) => { e.preventDefault(); e.stopPropagation(); },
+        onDragLeave: (e: React.DragEvent) => { e.stopPropagation(); },
+        onDrop: (e: React.DragEvent) => { e.preventDefault(); e.stopPropagation(); drop(e); },
+      }}>
+        {slots}
+      </CfCarousel>
       {note && <p className="mono" style={{ margin: 0, fontSize: "0.75rem", opacity: 0.8, textAlign: "center" }}>{note}</p>}
-    </div>
-  );
-}
-
-/* The bar's own CarouselRow instance: the SAME component language (gutter
-   arrows, snap, keyboard) wrapping droppable radar slots. Slots drop ONLY here
-   (stopPropagation keeps the page-wide drag handlers out). */
-function CarouselSlotRow({ children, onDrop, label }: { children: React.ReactNode; onDrop: (e: React.DragEvent) => void; label: string }) {
-  const [over, setOver] = useState(false);
-  const rail = useRef<HTMLDivElement>(null);
-  const scroll = (dir: 1 | -1) => {
-    const el = rail.current;
-    if (!el) return;
-    const first = el.querySelector(":scope > *") as HTMLElement | null;
-    const gap = 10;
-    const cardW = first ? first.getBoundingClientRect().width + gap : 170;
-    const visible = Math.max(1, Math.floor((el.clientWidth + gap) / cardW));
-    const left = el.scrollLeft + dir * visible * cardW;
-    el.scrollTo({ left, behavior: "smooth" });
-    setTimeout(() => { if (Math.abs(el.scrollLeft - left) > 4) el.scrollTo({ left, behavior: "instant" }); }, 350);
-  };
-  return (
-    <div className="cf-cr" role="region" aria-label={label}>
-      <div className="cf-cr-row">
-        <button className="cf-cr-arrow" aria-label={`scroll ${label} backward`} onClick={() => scroll(-1)}>‹</button>
-        <div className="cf-cr-rail cf-sbslot-rail" ref={rail}
-             onDragOver={e => { e.preventDefault(); e.stopPropagation(); setOver(true); }}
-             onDragLeave={e => { e.stopPropagation(); setOver(false); }}
-             onDrop={e => { e.preventDefault(); e.stopPropagation(); setOver(false); onDrop(e); }}>
-          {children}
-        </div>
-        <button className="cf-cr-arrow" aria-label={`scroll ${label} forward`} onClick={() => scroll(1)}>›</button>
-      </div>
-      <style>{SLOT_CSS(over)}</style>
     </div>
   );
 }
@@ -367,19 +343,15 @@ const CSS_BLOCK = `
   .cf-sbbar .relative button { padding: 6px 12px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.2); background: transparent; color: inherit; cursor: pointer; font-size: 0.82rem; }
   .cf-sbbar .relative { position: relative; }
   .cf-sbbar .dropdown { position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%); background: rgba(6,14,23,0.98); border: 1px solid rgba(255,255,255,0.2); border-radius: 10px; padding: 8px; min-width: 240px; max-height: 260px; overflow: auto; display: flex; flex-direction: column; gap: 4px; z-index: 70; }
-  .cf-sbbar button.go { border-color: rgba(92,254,157,0.5) !important; color: #5CFE9D !important; }
+  .cf-sbbar button.go { border: 1px solid #5CFE9D !important; color: #060E17 !important; background: #5CFE9D !important; font-weight: 700 !important; }
   .cf-sbbar button.go:disabled { opacity: 0.5; cursor: default; }
   @media (max-width: 640px) { .cf-sbbar { width: 94vw; } }
-`;
 
-function SLOT_CSS(over: boolean) {
-  return `
     .cf-sbslot-rail { gap: 10px !important; }
     .cf-sbslot { scroll-snap-align: start; flex: 0 0 calc(25% - 8px); min-width: 120px; height: 84px; border-radius: 12px; transition: transform .15s, border-color .15s, box-shadow .15s; }
-    .cf-sbslot-empty { border: 1px dashed ${over ? "rgba(92,254,157,0.85)" : "rgba(255,255,255,0.25)"}; background: ${over ? "rgba(92,254,157,0.08)" : "transparent"}; display: flex; align-items: center; justify-content: center; font-size: 1.4rem; opacity: 0.55; pointer-events: auto; }
+    .cf-sbslot-empty { border: 1px dashed rgba(255,255,255,0.25); background: transparent; display: flex; align-items: center; justify-content: center; font-size: 1.4rem; opacity: 0.55; pointer-events: auto; }
     .cf-sbslot-filled { border: 1px solid rgba(255,255,255,0.15); background: linear-gradient(180deg, rgba(255,255,255,0.06), rgba(255,255,255,0.02)); display: flex; align-items: center; gap: 6px; padding: 0 10px; overflow: hidden; animation: cf-cr-in .22s ease; }
     .cf-sbslot-filled .cf-sbslug { font-size: 0.74rem; opacity: 0.9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .cf-sbslot-filled b { opacity: 0.7; cursor: pointer; font-weight: 400; }
     .cf-sbslot-filled b:hover { color: #5CFE9D; }
   `;
-}

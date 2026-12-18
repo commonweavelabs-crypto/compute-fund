@@ -331,6 +331,10 @@ export function AppHeader() {
                     <Link role="menuitem" className="cf0-menuitem" href="/account" onClick={() => setMenuOpen(false)}>
                       My projects &amp; dashboard
                     </Link>
+                    {/* MY STACKS (Gui 12/18): the curator's own home beside the dashboard. */}
+                    <Link role="menuitem" className="cf0-menuitem" href="/account/stacks" onClick={() => setMenuOpen(false)}>
+                      My stacks
+                    </Link>
                     {/* D1.4: real settings screen (toggles + consent receipts). */}
                     <Link role="menuitem" className="cf0-menuitem" href="/account/settings" onClick={() => setMenuOpen(false)}>
                       Platform settings

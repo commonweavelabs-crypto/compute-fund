@@ -16,6 +16,9 @@ export default function LiveProjectPanel({ slug, isOwner }: { slug: string; isOw
   const [proofRepo, setProofRepo] = useState("");
   const [proofText, setProofText] = useState("");
   const [iClaimed, setIClaimed] = useState(false);
+  // D-TAKEDOWN: request-takedown affordance on unclaimed imports (ROADMAP 11/6).
+  const [tdOpen, setTdOpen] = useState(false);
+  const [tdText, setTdText] = useState("");
   const [note, setNote] = useState<React.ReactNode>("");
   const [key, setKey] = useState("");
   const [busy, setBusy] = useState("");
@@ -162,6 +165,24 @@ useEffect(() => {
     } else setNote(d.error ?? "Claim failed.");
   }
 
+  // D-TAKEDOWN: identity-protected takedown request -> platform inbox.
+  // The API enforces sign-in; 401 here just re-surfaces the sign-in door.
+  async function submitTakedown() {
+    setBusy("td");
+    const res = await fetch("/api/takedown-request", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ slug, body: tdText }),
+    });
+    const d = await res.json().catch(() => ({}));
+    setBusy("");
+    if (res.ok) {
+      setTdOpen(false); setTdText("");
+      setNote(`Takedown request recorded ✓ (inbox ${d.id ?? ""}) — the platform responds within 48h. The page is hidden, receipt provenance is never deleted.`);
+    } else if (res.status === 401) {
+      setNote(<>Sign in to request a takedown — <a href={`/login?next=${encodeURIComponent(`/p/${slug}`)}`}>you come right back</a>.</>);
+    } else setNote(d.error ?? "Takedown request failed.");
+  }
+
   return (
     <section className="cfq">
       <div className="cfqhead"><span>LIVE FUNDING</span>{live && <span className="cfqid">donors: {live.donors}</span>}</div>
@@ -241,6 +262,47 @@ useEffect(() => {
               </p>
             </div>
           )}
+          {/* D-TAKEDOWN (ROADMAP 11/6): every unclaimed import page carries a
+              request-takedown affordance. Identity-protected (sign-in required),
+              goes to the platform inbox; 48h response; the page is hidden,
+              receipt provenance is never deleted. */}
+          <div style={{ marginTop: 14, borderTop: "1px solid rgba(128,128,128,.25)", paddingTop: 10 }}>
+            <div className="cfqhead"><span>RIGHTS HOLDER — TAKEDOWN</span></div>
+            {me === null ? (
+              <p className="onedim">
+                Think this import shouldn&apos;t be here?{" "}
+                <a href={`/login?next=${encodeURIComponent(`/p/${slug}`)}`}>Sign in to request a takedown</a>{" "}
+                — requests are identity-protected; the platform responds within 48h.
+              </p>
+            ) : (
+              <>
+                {!tdOpen ? (
+                  <button type="button" className="btn ghost" onClick={() => setTdOpen(true)}>Request takedown</button>
+                ) : (
+                  <>
+                    <div style={{ marginTop: 8 }}>
+                      <textarea
+                        className="inp" rows={3} value={tdText}
+                        onChange={e => setTdText(e.target.value)}
+                        placeholder="Your rights basis + links (what should be taken down and why)"
+                        aria-label="Takedown request details"
+                        style={{ width: "100%" }}
+                      />
+                    </div>
+                    <div className="tier-row" style={{ marginTop: 8 }}>
+                      <button type="button" className="btn btn-primary" onClick={submitTakedown} disabled={busy === "td"}>
+                        {busy === "td" ? "sending…" : "Send takedown request"}
+                      </button>
+                    </div>
+                  </>
+                )}
+                <p className="onedim" style={{ marginTop: 6 }}>
+                  Goes to the platform inbox. Verified requests are honored within 48h — the page is hidden,
+                  receipt provenance is never deleted.
+                </p>
+              </>
+            )}
+          </div>
         </div>
       )}
       {ownerNow && (

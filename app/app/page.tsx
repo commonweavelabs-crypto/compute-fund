@@ -48,7 +48,7 @@ import { getCuratedListBySlug, curatedItemsWithVotes } from "../lib/curated";
 import { listStacks, stackStats, featuredStack } from "../lib/stacks";
 import { currentUser } from "../lib/auth";
 import StackBuilder, { type BuilderCategory } from "./components/stack-builder";
-import CarouselRow from "./components/carousel-row";
+import CfCarousel from "./components/cf-carousel";
 import SpatialNav from "./components/spatial-nav";
 import { TAB_SORTS, type TabId } from "./api/home/route";
 import {
@@ -471,7 +471,7 @@ export default async function Home() {
           </Link>
         </div>
         {board.strip.length ? (
-          <CarouselRow label="open for funding">
+          <CfCarousel label="open for funding">
             {board.strip.map((p) => (
               <Link
                 key={p.slug}
@@ -520,10 +520,10 @@ export default async function Home() {
                 </div>
               </Link>
             ))}
-            <Link href="/discover" className="cf-cr-browse">
+            <Link href="/discover" className="cf-cc-browse">
               browse all open-for-funding projects →
             </Link>
-          </CarouselRow>
+          </CfCarousel>
         ) : (
           <div className="cf0-warm" role="status">
             <p>No live projects on the board yet — be the first to name the question and fund it.</p>
@@ -551,16 +551,16 @@ export default async function Home() {
               see all →
             </Link>
           </div>
-          <CarouselRow label={row.title}>
+          <CfCarousel label={row.title}>
             {row.cards.map((p, i) => (
               <MediaCard key={p.slug} p={p} idx={i} claimedMap={claimedMap}
                 vote={(row as unknown as { netBySlug?: Record<string, number>; id?: string }).netBySlug && (row as unknown as { id?: string }).id?.startsWith("curated-") ? { list: "build-your-first-aaa-game-with-ai", slug: p.slug, net: (row as unknown as { netBySlug: Record<string, number> }).netBySlug[p.slug] ?? 0 } : undefined}
               />
             ))}
-            <Link href={row.tab ? `/discover?tab=${row.tab}` : (row as any).href ?? "/discover"} className="cf-cr-browse">
+            <Link href={row.tab ? `/discover?tab=${row.tab}` : (row as any).href ?? "/discover"} className="cf-cc-browse">
               browse all the {row.title.toLowerCase()} projects →
             </Link>
-          </CarouselRow>
+          </CfCarousel>
         </section>
       ))}
 

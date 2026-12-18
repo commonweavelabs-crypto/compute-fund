@@ -38,6 +38,16 @@ export function getDb(): DatabaseSync {
     // to claimed=1 (true — they were created by their owners); only seeded stubs
     // carry claimed=0 until a maintainer claims (claim moves REAL ownership).
     addCol("projects", "claimed", "claimed INTEGER NOT NULL DEFAULT 1");
+    // D-TAKEDOWN (ROADMAP 11/6 import-law addendum): platform takedown HIDES an
+    // unclaimed import within 48h pending license check. Toggle law (DATA-WEALTH
+    // §12): the page is hidden, receipt provenance is NEVER deleted — the
+    // takedown itself is an insert-only receipts row referenced by hidden_receipt_id.
+    addCol("projects", "hidden_at", "hidden_at TEXT");
+    addCol("projects", "hidden_by", "hidden_by TEXT");
+    addCol("projects", "hidden_report_id", "hidden_report_id TEXT");
+    addCol("projects", "hidden_receipt_id", "hidden_receipt_id TEXT");
+    // platform inbox: which project a report is about (takedown requests carry it)
+    addCol("reports", "project_id", "project_id TEXT");
     // orgs table: existing DBs opened before the D3 schema landed need the table
     // even when a schema.exec already ran in this process — CREATE IF NOT EXISTS
     // is idempotent and matches schema.sql verbatim.
@@ -488,4 +498,62 @@ export function getGithubHandle(userId: string): string | null {
   if (!_db) return null;
   const row = _db.prepare("SELECT github_handle AS h FROM users WHERE id = ?").get(userId) as { h: string | null } | undefined;
   return (row?.h ?? null);
+}
+
+// ---- D-TAKEDOWN: platform hide action (ROADMAP 11/6 import-law addendum) ----
+// Law: takedown HIDES an UNCLAIMED import within 48h pending license check.
+// Toggle law (DATA-WEALTH §12): the page is hidden, receipt provenance is NEVER
+// deleted — each action writes an insert-only receipts row (kind 'takedown' for
+// the hide, 'ops' for the unhide), referenced by projects.hidden_receipt_id.
+export function hideImportBySlug(slug: string, adminId: string, reportId?: string | null):
+  { ok: true; receipt_id: string } | { ok: false; reason: string; status: number } {
+  const p = db.prepare("SELECT id, cfq_id, claimed, hidden_at FROM projects WHERE slug = ?").get(slug) as
+    { id: string; cfq_id: string; claimed: number; hidden_at: string | null } | undefined;
+  if (!p) return { ok: false, reason: "Unknown project.", status: 404 };
+  if (p.claimed) return { ok: false, reason: "Claimed projects are handled through their owner — platform takedown is for unclaimed imports.", status: 409 };
+  if (p.hidden_at) return { ok: false, reason: "Already hidden.", status: 409 };
+  const receiptId = newId("rcp");
+  const res = db.prepare(
+    "UPDATE projects SET hidden_at = datetime('now'), hidden_by = ?, hidden_report_id = ?, hidden_receipt_id = ? WHERE id = ? AND hidden_at IS NULL"
+  ).run(adminId, reportId ?? null, receiptId, p.id) as { changes: number };
+  if (res.changes === 0) return { ok: false, reason: "Already hidden.", status: 409 };
+  try {
+    insertReceipt({
+      id: receiptId, project_id: p.id, cfq_id: p.cfq_id, ts: new Date().toISOString(),
+      model: "platform", kind: "takedown", tokens_in: 0, tokens_out: 0, cost_usd: 0,
+      outcome: "success", output_hash: `takedown:${slug}:${adminId}`, api_key_id: null,
+    });
+  } catch {
+    // revert: hidden state without its receipt is not a valid action (audit law)
+    db.prepare("UPDATE projects SET hidden_at = NULL, hidden_by = NULL, hidden_report_id = NULL, hidden_receipt_id = NULL WHERE id = ?").run(p.id);
+    return { ok: false, reason: "Receipt failed — hide not applied.", status: 500 };
+  }
+  if (reportId) db.prepare("UPDATE reports SET status = 'honored' WHERE id = ?").run(reportId);
+  return { ok: true, receipt_id: receiptId };
+}
+
+export function unhideImportBySlug(slug: string, adminId: string):
+  { ok: true; receipt_id: string } | { ok: false; reason: string; status: number } {
+  const p = db.prepare("SELECT id, cfq_id, hidden_at, hidden_by, hidden_report_id, hidden_receipt_id FROM projects WHERE slug = ?").get(slug) as
+    { id: string; cfq_id: string; hidden_at: string | null; hidden_by: string | null; hidden_report_id: string | null; hidden_receipt_id: string | null } | undefined;
+  if (!p) return { ok: false, reason: "Unknown project.", status: 404 };
+  if (!p.hidden_at) return { ok: false, reason: "Not hidden.", status: 409 };
+  const receiptId = newId("rcp");
+  const res = db.prepare(
+    "UPDATE projects SET hidden_at = NULL, hidden_by = NULL, hidden_report_id = NULL, hidden_receipt_id = NULL WHERE id = ? AND hidden_at IS NOT NULL"
+  ).run(p.id) as { changes: number };
+  if (res.changes === 0) return { ok: false, reason: "Not hidden.", status: 409 };
+  try {
+    insertReceipt({
+      id: receiptId, project_id: p.id, cfq_id: p.cfq_id, ts: new Date().toISOString(),
+      model: "platform", kind: "ops", tokens_in: 0, tokens_out: 0, cost_usd: 0,
+      outcome: "success", output_hash: `unhide:${slug}:${adminId}`, api_key_id: null,
+    });
+  } catch {
+    // revert: restore the exact hidden state (license check did not pass yet)
+    db.prepare("UPDATE projects SET hidden_at = ?, hidden_by = ?, hidden_report_id = ?, hidden_receipt_id = ? WHERE id = ?")
+      .run(p.hidden_at, p.hidden_by, p.hidden_report_id, p.hidden_receipt_id, p.id);
+    return { ok: false, reason: "Receipt failed — unhide not applied.", status: 500 };
+  }
+  return { ok: true, receipt_id: receiptId };
 }

@@ -18,6 +18,9 @@ function DbProjectInner() {
   const slug = params?.slug;
   const [meta, setMeta] = useState<Meta | null>(null);
   const [missing, setMissing] = useState(false);
+  // D-TAKEDOWN: hidden imports render the hidden notice (takedown receipt
+  // visible) instead of content — the page is hidden, provenance never deleted.
+  const [hidden, setHidden] = useState<{ receipt: { id: string; ts: string; model: string; kind: string; outcome: string } | null; cfq_id?: string } | null>(null);
   const [isOwner, setIsOwner] = useState(false);
   const [me, setMe] = useState<{ display_name: string } | null>(null);
   const [published, setPublished] = useState(false);
@@ -26,6 +29,7 @@ function DbProjectInner() {
     if (!slug) return;
     fetch(`/api/pubproj/${slug}`).then(r => r.json()).then(d => {
       if (d.error) { setMissing(true); return; }
+      if (d.hidden) { setHidden(d); return; }
       setMeta(d);
     });
     fetch("/api/auth/me").then(r => r.json()).then(d => setMe(d.user));
@@ -43,6 +47,22 @@ function DbProjectInner() {
   }
 
   if (missing) return <main className="wrap"><p className="onedim">Unknown project.</p></main>;
+  if (hidden) return (
+    <main className="wrap">
+      <section className="cfq">
+        <div className="cfqhead"><span>HIDDEN BY PLATFORM ACTION</span></div>
+        <h1>This import has been hidden</h1>
+        <p className="cfqq">Hidden pending license check (takedown request path). The toggle law: takedown HIDES the page — receipt provenance is never deleted.</p>
+        {hidden.receipt && (
+          <p className="onedim">
+            Takedown receipt <code>{hidden.receipt.id}</code> — {String(hidden.receipt.ts).slice(0, 19).replace("T", " ")} — {hidden.receipt.outcome}. It stays on the public receipts ledger.
+          </p>
+        )}
+        <p className="onedim"><a href="/policy/content">Content policy</a> · <a href="/report">Report a problem</a></p>
+      </section>
+      <p className="backline"><Link href="/">← the fund</Link></p>
+    </main>
+  );
   if (!meta) return <main className="wrap"><p className="onedim">loading…</p></main>;
 
   return (
