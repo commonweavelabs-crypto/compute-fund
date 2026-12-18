@@ -419,7 +419,8 @@ export function MediaCard({
 }) {
   const claimed = claimOf(p, claimedMap);
   return (
-    <article className="cf0-mcard">
+    <article className="cf0-mcard" draggable
+    onDragStart={e => { try { e.dataTransfer.setData("text/cf-slug", p.slug); e.dataTransfer.setData("text/plain", p.slug); e.dataTransfer.effectAllowed = "copy"; } catch { /* ignore */ } }}>
       <div className="cf0-mcard-media">
         {/* art = decorative; the title link carries the card's accessible name */}
         <img
@@ -440,7 +441,8 @@ export function MediaCard({
       </div>
       <div className="cf0-mcard-body">
         <h3 className="cf0-mcard-title">
-          <Link className="cf0-stretch" href={`/p/${p.slug}`}>
+          <Link className="cf0-stretch" href={`/p/${p.slug}`} draggable
+      onDragStart={e => { try { e.dataTransfer.setData("text/cf-slug", p.slug); e.dataTransfer.setData("text/plain", p.slug); } catch { /* ignore */ } }}>
             {p.name}
           </Link>
         </h3>

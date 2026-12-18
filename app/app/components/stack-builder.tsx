@@ -18,16 +18,9 @@ type Sel = Record<string, string>; // category key -> selected slug
 export default function StackBuilder({ categories, signedIn }: { categories: BuilderCategory[]; signedIn: boolean }) {
   const [idx, setIdx] = useState<Record<string, number>>({});
   const [sel, setSel] = useState<Sel>({});
-  const [title, setTitle] = useState("My AAA gaming stack");
-  const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState<{ ok: boolean; text: string; href?: string } | null>(null);
   const railRef = useRef<HTMLDivElement>(null);
 
   const selCount = Object.keys(sel).length;
-  const selNames = useMemo(
-    () => Object.entries(sel).map(([k, s]) => categories.find(c => c.key === k)?.projects.find(p => p.slug === s)?.name).filter(Boolean) as string[],
-    [sel, categories],
-  );
 
   const cycle = (k: string, dir: 1 | -1) => {
     const n = categories.find(c => c.key === k)?.projects.length ?? 0;
@@ -35,12 +28,18 @@ export default function StackBuilder({ categories, signedIn }: { categories: Bui
     setIdx(m => ({ ...m, [k]: ((m[k] ?? 0) + dir + n) % n }));
   };
   const toggle = (k: string, slug: string) => {
+    const wasSel = sel[k] === slug;
     setSel(m => {
       const next = { ...m };
       if (next[k] === slug) delete next[k]; else next[k] = slug;
       return next;
     });
-    setMsg(null);
+    if (wasSel) {
+      // removed visually; the authoritative draft lives in the floating bar
+      window.dispatchEvent(new CustomEvent("cf-stack-remove", { detail: { slug: slug } }));
+    } else {
+      window.dispatchEvent(new CustomEvent("cf-stack-add", { detail: { slug: slug, name: "" } }));
+    }
   };
   const scrollRail = (dir: 1 | -1) => {
     const el = railRef.current;
@@ -54,23 +53,6 @@ export default function StackBuilder({ categories, signedIn }: { categories: Bui
     const left = start + dir * visible * cardW;
     el.scrollTo({ left, behavior: "smooth" }); // animated where supported
     setTimeout(() => { if (Math.abs(el.scrollLeft - start) < 2) el.scrollTo({ left, behavior: "instant" }); }, 350); // fallback
-  };
-  const save = async () => {
-    const items = Object.values(sel);
-    if (items.length === 0) { setMsg({ ok: false, text: "Pick at least one tool for your stack." }); return; }
-    setBusy(true); setMsg(null);
-    try {
-      const claim = "Assembled with the community-curated AAA tooling: " + selNames.join(" + ");
-      const r = await fetch("/api/stacks", {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ title: title.trim() || "My AAA gaming stack", claim, items }),
-      });
-      const j = await r.json().catch(() => ({}));
-      if (r.ok && j?.ok) setMsg({ ok: true, text: "Stack saved — it's live in the community list.", href: `/stack/${j.stack?.slug ?? ""}` });
-      else setMsg({ ok: false, text: j?.error ?? (r.status === 401 ? "Sign in to save your stack." : "Could not save — try again.") });
-    } catch {
-      setMsg({ ok: false, text: "Network error — try again." });
-    } finally { setBusy(false); }
   };
 
   return (
@@ -168,25 +150,8 @@ export default function StackBuilder({ categories, signedIn }: { categories: Bui
       <button className="cf-sb-arrow" aria-label="next categories" onClick={() => scrollRail(1)}>›</button>
       </div>
 
-      {/* selection bar — save persists REAL project ids + categories via the existing stacks API */}
-      <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", marginTop: 10, border: "1px solid rgba(255,255,255,0.1)", borderRadius: 10, padding: "10px 12px" }}>
-        <span className="mono" style={{ fontSize: "0.78rem", color: "#5CFE9D" }}>my stack ({selCount})</span>
-        {selNames.map(n => <span key={n} className="mono" style={{ fontSize: "0.7rem", border: "1px solid rgba(92,254,157,0.35)", color: "#5CFE9D", borderRadius: 999, padding: "1px 8px" }}>{n}</span>)}
-        {selCount === 0 ? <span className="mono" style={{ fontSize: "0.72rem", opacity: 0.5 }}>pick a tool from any lane to start assembling</span> : null}
-        <span style={{ flex: 1 }} />
-        <input value={title} onChange={e => setTitle(e.target.value)} aria-label="stack title"
-               className="mono" style={{ background: "transparent", border: "1px solid rgba(255,255,255,0.18)", color: "inherit", borderRadius: 6, padding: "4px 8px", fontSize: "0.75rem", width: 180 }} />
-        <button onClick={save} disabled={busy} className="mono"
-                style={{ fontSize: "0.75rem", cursor: busy ? "wait" : "pointer", borderRadius: 6, padding: "5px 12px", border: "1px solid #5CFE9D", background: "rgba(92,254,157,0.12)", color: "#5CFE9D" }}>
-          {busy ? "saving…" : "SAVE STACK"}
-        </button>
-        {!signedIn ? <span className="mono" style={{ fontSize: "0.68rem", opacity: 0.5 }}>sign in to save</span> : null}
-      </div>
-      {msg ? (
-        <p className="mono" role="status" style={{ fontSize: "0.76rem", margin: "8px 0 0", color: msg.ok ? "#5CFE9D" : "#f2b43a" }}>
-          {msg.text}{msg.ok && msg.href ? <> · <a href={msg.href} style={{ color: "#5CFE9D" }}>view your stack →</a></> : null}
-        </p>
-      ) : null}
+      {/* the floating stack bar (site-wide) owns assembly + saving — 12/18 unification:
+          'add' here dispatches cf-stack-add and the bar pops/keeps the pick. */}
     </div>
   );
 }
