@@ -137,7 +137,7 @@ async function loadBoard(): Promise<Board> {
                 o.slug AS org_slug, o.name AS org_name
          FROM projects p
          LEFT JOIN (SELECT project_id, SUM(amount_cents) / 100.0 AS usd, COUNT(*) AS n
-                    FROM donations GROUP BY project_id) d ON d.project_id = p.id
+                    FROM donations WHERE demo != 2 GROUP BY project_id) d ON d.project_id = p.id
          LEFT JOIN orgs o ON o.id = p.owner_org_id
          WHERE p.status = 'active'`
       )

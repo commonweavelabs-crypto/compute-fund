@@ -37,14 +37,19 @@
 // styled like the tab buttons — no JS; tab submits and filter chips carry no
 // ?page, so they reset to page 1). Out-of-range pages clamp to the last page.
 //
-// Grid + empties: the 4-col MediaCard grid (components/home-client) with the
-// homepage's funded/pct/vbar/CLAIM-IT anatomy — deadlineLive renders the
-// hydration-safe DaysLeft chip (its law: browser clock in a post-hydration
-// effect, never a Date.now() during SSR). GUI'S LAW: /discover keeps the FULL
+// Grid + empties: the board is a paginated GRID of UnifiedCard (the merged
+// platform card, components/home-client — claim status, pct/vbar, claim-it
+// anatomy; cardPools powers the ▲▼ lane cycling). GUI'S LAW: /discover keeps
+// the FULL
 // honest board — the demo-project exclusion is NOT applied here (unlike the
 // homepage's curation rows). The honest empty states keep their copy and name
 // the sub when one is set. An unreadable DB degrades to the same honest
-// empty — never an error page.
+// empty — never an error page (a failed pools engine degrades the same way:
+// never stub cards). The board keeps the static deadline text inside the
+// card, as the homepage standard does; the old per-card hydration-safe
+// DaysLeft chip belonged to MediaCard and cannot ride the pool-cycling
+// UnifiedCard (the chip would keep the base card's days while the ▲▼ cycles
+// another member — wrong information), so it is retired here with the note.
 //
 // Streaming law (set by /p/[slug], 2026-11-06): header pass v2 hit the
 // /discover Suspense-hole's dev fill aborting out-of-place (stale shell +
@@ -57,14 +62,18 @@ import { headers } from "next/headers";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { db } from "../../lib/db";
-import { velocityBySlug, followsBySlug , forYou, logSearch } from "../../lib/discover";
+import { velocityBySlug, followsBySlug, forYou, logSearch } from "../../lib/discover";
 import { currentUser } from "../../lib/auth";
 import type { HomeCard, TabId } from "../api/home/route";
 import { CATEGORY_TAXONOMY, normCat, prettyLabel, slugify, categoryBlurb } from "../../lib/categories";
 import { artFor } from "../../lib/art-map";
-// MediaCard = the homepage's v0 photo card (client component, serializable
-// props only): thumb, UNIT strip, pct/vbar, donors/deadline, claim-it chip.
-import { MediaCard, type Cf0Card } from "../../components/home-client";
+// UnifiedCard = THE merged platform card (builder-lane chrome + every bit of
+// media-card furniture: unit/CFQ, claim status, pct/vbar, patrons, deadline,
+// claim-it + '+ stack' chips — serializable props only, powered by cardPools).
+// CfCarousel = the one rail (the FOR YOU band renders through it).
+import { UnifiedCard, type Cf0Card } from "../../components/home-client";
+import CfCarousel from "../components/cf-carousel";
+import { cardPools, type LiteCard } from "../../lib/card-pools";
 
 export const metadata: Metadata = {
   title: "Discover — Compute Fund",
@@ -112,9 +121,6 @@ const TAB_SORTS: Record<TabId, (a: HomeCard, b: HomeCard) => number> = {
     (b.velocity ?? 0) - (a.velocity ?? 0) ||
     a.slug.localeCompare(b.slug),
 };
-
-const money = (n: number) =>
-  n.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
 
 // Template-pagination page size (Gui: "6 cards/page... use 8").
 const PAGE_SIZE = 8;
@@ -192,13 +198,13 @@ async function DiscoverBoard({
          FROM projects p
          LEFT JOIN project_github_meta m ON m.slug = p.slug
          LEFT JOIN (SELECT project_id, SUM(amount_cents) / 100.0 AS usd, COUNT(*) AS n
-                    FROM donations GROUP BY project_id) d ON d.project_id = p.id
+                    FROM donations WHERE demo != 2 GROUP BY project_id) d ON d.project_id = p.id
          LEFT JOIN orgs o ON o.id = p.owner_org_id
          WHERE p.status = 'active'`
       )
       .all() as Array<Record<string, unknown>>;
     // Same card math as /api/home + the homepage board (usd = SUM/100,
-    // pct = funded/budget), enriched with the v0 MediaCard furniture: claimed,
+    // pct = funded/budget), enriched with the unified-card furniture: claimed,
     // per-project receipt count, UNIT placeholder index, themed art. The unit
     // index is stable (board row order), so pagination never re-numbers cards.
     allIn = rows.map((r, i): Cf0Card => {
@@ -290,8 +296,8 @@ async function DiscoverBoard({
   };
   const qExpanded = [...new Set(qTokens.flatMap((t) => SYN[t] ? [t, ...SYN[t]] : [t]))];
   if (qTokens.length) {
-    const hay = (c: Cf0Card & { tagsJson?: string | null }) =>
-      `${c.name} ${c.one_liner} ${c.category ?? ""} ${c.subcategory ?? ""} ${(c as any).tagsJson ?? ""}`.toLowerCase();
+    const hay = (c: Cf0Card) =>
+      `${c.name} ${c.one_liner} ${c.category ?? ""} ${c.subcategory ?? ""} ${c.tagsJson ?? ""}`.toLowerCase();
     const scored = cards
       .map((c) => {
         const h = hay(c);
@@ -313,7 +319,7 @@ async function DiscoverBoard({
   if (tagRaw) {
     const tn = tagRaw.replace(/-/g, " ");
     cards = cards.filter((c) => {
-      try { return JSON.parse((c as any).tagsJson ?? "[]").some((t: string) => String(t).toLowerCase().replace(/-/g, " ") === tn); }
+      try { return JSON.parse(c.tagsJson ?? "[]").some((t: string) => String(t).toLowerCase().replace(/-/g, " ") === tn); }
       catch { return false; }
     });
   }
@@ -341,30 +347,51 @@ async function DiscoverBoard({
   // D5.2 "FOR YOU" (Gui 11/18): logged-in personal band — the affinity ladder,
   // already-interacted removed, active-only. Private: sourced from the user's
   // own events; renders only for that user. Degrades to nothing when signed out.
-  const fuRows: Cf0Card[] = [];
+  // Unified-card pass: the band now carries SLUGS only — the cards fetch the
+  // real funded/pct/deadline data through cardPools, so the band can never
+  // show the fabricated zeros (budget 0 · pct 0 · no deadline) stubbed here
+  // before. The user's own follows ride along for the "you follow this" badge.
+  const fuSlugs: string[] = [];
   let fuUser: string | null = null;
+  let followedSlugs = new Set<string>();
   try {
     const cu = await currentUser();
     if (cu) {
       fuUser = (cu as { id: string }).id;
-      const slugs = forYou(fuUser, 4);
-      for (const s of slugs) {
-        const r = db.prepare(
-          `SELECT p.slug, p.name, p.one_liner, p.cfq_id, p.logo_path, p.claimed,
-                  COALESCE(m.stars, 0) AS stars
-           FROM projects p LEFT JOIN project_github_meta m ON m.slug = p.slug
-           WHERE p.slug = ? AND p.status = 'active'`).get(s) as Record<string, any> | undefined;
-        if (r) fuRows.push({
-          slug: String(r.slug), name: String(r.name), one_liner: String(r.one_liner),
-          cfq_id: String(r.cfq_id ?? ""), budget_credits: 0, funded_usd: 0, donors: 0,
-          pct: 0, fraction: 0, deadline: "", logo_path: (r.logo_path as string) ?? null,
-          repo_url: null, created_at: "", org_slug: null, org_name: null,
-          velocity: 0, follows: 0, claimed: (r.claimed as number) ?? 0,
-        } as unknown as Cf0Card);
-      }
+      fuSlugs.push(...forYou(fuUser, 4).filter((s) => allIn.some((c) => c.slug === s)));
+      try {
+        followedSlugs = new Set(
+          (db
+            .prepare(
+              `SELECT p.slug FROM follows f JOIN projects p ON p.id = f.project_id
+               WHERE f.user_id = ?`
+            )
+            .all(fuUser) as Array<{ slug: string }>).map((r) => r.slug)
+        );
+      } catch { /* follows unavailable -> cards just skip the follow badge */ }
     }
   } catch {}
   const pageCards = dbFailed ? [] : cards.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+
+  // GUI 12/18 — the card POOLS for every unified card's ▲▼ category browsing
+  // (itself + same subcategory, then same category, cap 12; forks ride in via
+  // the shared category). The engine serves it — never handwritten. One call
+  // covers the rendered board page AND the FOR YOU band. A pools failure
+  // degrades to the honest empty board (same law as a failed board read) —
+  // never stub cards, never an error page.
+  let cardPoolMap: Record<string, string[]> = {};
+  let cardPoolInfo: Record<string, LiteCard> = {};
+  let poolsOk = !dbFailed;
+  if (!dbFailed) {
+    try {
+      const r = cardPools([...pageCards, ...fuSlugs.map((s) => ({ slug: s }))]);
+      cardPoolMap = r.pools;
+      cardPoolInfo = r.info;
+    } catch (err) {
+      console.error("discover card pools failed:", err);
+      poolsOk = false;
+    }
+  }
 
   const activeTab = hasCat
     ? TABS.find((t) => t.id === "newest") ?? TABS[1] // honest: the render IS newest-first
@@ -536,7 +563,7 @@ async function DiscoverBoard({
         {totalPages > 1 ? ` · page ${page} of ${totalPages}` : ""}
       </div>
 
-      {dbFailed ? (
+      {dbFailed || !poolsOk ? (
         <div className="cf0-warm" role="status">
           <p>
             The catalog could not be read right now — refresh in a moment. The reader answers again
@@ -545,18 +572,52 @@ async function DiscoverBoard({
         </div>
       ) : total ? (
         <>
-          {/* the v0 MediaCard grid — the homepage's card anatomy (funded /
-              pct / vbar / claim-it), full honest board (demo exclusion is a
-              homepage curation law, never applied here) */}
+          {/* the unified-card surfaces — the homepage's THE merged platform card
+              (cf-sb chrome, claim status, pct/vbar, claim-it, '+ stack'), full
+              honest board (demo exclusion is a homepage curation law, never
+              applied here). The board keeps a paginated GRID; the FOR YOU band
+              renders through the ONE CfCarousel rail like every homepage row. */}
 
-          {fuRows.length > 0 && (
-            <div className="cf0-mechrow" id="foryou-band" style={{ marginTop: 12 }}>
-              <p className="ptitle" style={{ marginBottom: 8 }}>FOR YOU{fuUser ? "" : ""}</p>
-              <div className="cf0-cards">
-                {fuRows.map((r) => (
-                  <MediaCard key={r.slug} p={r} idx={0} claimedMap={claimedMap} />
-                ))}
+          {/* D5.2 FOR YOU band: CfCarousel + UnifiedCard, the homepage row
+              pattern verbatim (rowhead => rail). Slugs the user has already
+              interacted with never appear (forYou removes them), so the
+              "you follow this" badge stays off here by construction. */}
+          {fuSlugs.some((s) => cardPoolInfo[s]) && (
+            <section className="cf0-section" id="foryou-band" aria-label="for you">
+              <div className="cf0-rowhead">
+                <h2 className="cf0-h2 cf0-display">For you</h2>
+                <span className="mono" style={{ opacity: 0.7, fontSize: "0.8rem" }}>
+                  tuned to your follows, funding and views — private to you
+                </span>
               </div>
+              <CfCarousel label="for you">
+                {fuSlugs.map((slug) =>
+                  cardPoolInfo[slug] ? (
+                    <UnifiedCard
+                      key={slug}
+                      slug={slug}
+                      pool={cardPoolMap[slug] ?? [slug]}
+                      info={cardPoolInfo}
+                      claimedMap={claimedMap}
+                      followedSlugs={followedSlugs}
+                    />
+                  ) : null
+                )}
+              </CfCarousel>
+            </section>
+          )}
+
+          {/* The board stays a paginated GRID (never a rail — the catalog is
+              meant to be read page by page), but its cards are the shared
+              UnifiedCard, whose chrome ships inside the CfCarousel module's
+              injected <style>. One headless carrier mounts that chrome
+              page-wide for grid pages with no rail of their own — no CSS copy,
+              the blueprint stays the only definition. */}
+          {pageCards.length > 0 && (
+            <div aria-hidden="true" style={{ display: "none" }}>
+              <CfCarousel label="unified card chrome carrier">
+                <span />
+              </CfCarousel>
             </div>
           )}
           <div
@@ -566,7 +627,14 @@ async function DiscoverBoard({
             aria-labelledby={`dtab-${activeTab.id}`}
           >
             {pageCards.map((p) => (
-              <MediaCard key={p.slug} p={p} idx={0} claimedMap={claimedMap} deadlineLive />
+              <UnifiedCard
+                key={p.slug}
+                slug={p.slug}
+                pool={cardPoolMap[p.slug] ?? [p.slug]}
+                info={cardPoolInfo}
+                claimedMap={claimedMap}
+                followedSlugs={followedSlugs}
+              />
             ))}
           </div>
           {totalPages > 1 && (

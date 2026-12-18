@@ -124,7 +124,7 @@ export async function GET(req: Request) {
                 o.slug AS org_slug, o.name AS org_name
          FROM projects p
          LEFT JOIN (SELECT project_id, SUM(amount_cents) / 100.0 AS usd, COUNT(*) AS n
-                    FROM donations GROUP BY project_id) d ON d.project_id = p.id
+                    FROM donations WHERE demo != 2 GROUP BY project_id) d ON d.project_id = p.id
          LEFT JOIN orgs o ON o.id = p.owner_org_id
          WHERE p.status = 'active'`
       )
@@ -194,7 +194,7 @@ export async function GET(req: Request) {
                WHERE p.owner_org_id = o.id AND p.status = 'active') AS created_count,
              (SELECT COALESCE(SUM(d.amount_cents), 0) / 100.0 FROM donations d
                 JOIN projects p ON p.id = d.project_id
-                WHERE p.owner_org_id = o.id AND p.status = 'active') AS funded_usd
+                WHERE p.owner_org_id = o.id AND p.status = 'active' AND d.demo != 2) AS funded_usd
            FROM orgs o
            ORDER BY created_count DESC, o.created_at ASC
            LIMIT 3`

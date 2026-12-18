@@ -11,6 +11,12 @@ function daysLeft(deadline: string) {
   return d;
 }
 
+// repo_url is free-text user data: a malformed URL must degrade the hostname
+// label, never crash the page render.
+function repoHost(url: string) {
+  try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return "upstream"; }
+}
+
 function ProjectPageInner() {
   const { slug } = useParams<{ slug: string }>();
   const [live, setLive] = useState<Project | null>(null);
@@ -26,7 +32,7 @@ function ProjectPageInner() {
           one: d.one_liner ?? "",
           tags: [d.status ?? "active"].map((s: string) => (s === "active" ? "LIVE" : s)),
           raised_usd: d.funded_usd ?? 0,
-          goal_usd: d.goal_usd ?? 500,
+          goal_usd: Number(d.budget_credits) || 500,
           tiers: [25, 100, 500],
           receipts: (d.receipts ?? []).map((r: { id: string; ts: string; model?: string; kind?: string; tokens_in?: number; tokens_out?: number; cost_usd?: number; outcome?: string }) => ({ id: r.id ?? "", ts: r.ts, project: String(slug), model: r.model ?? "", kind: (r.kind ?? "ops") as never, tokens_in: r.tokens_in ?? 0, tokens_out: r.tokens_out ?? 0, cost_usd: r.cost_usd ?? 0, outcome: (r.outcome ?? "success") as never })),
           org: "commons",
@@ -129,7 +135,7 @@ function ProjectPageInner() {
                 {p.repo_url && (
                   <div>
                     <span style={{ opacity: 0.72 }}>
-                      Upstream {new URL(p.repo_url).hostname.replace("www.", "")}:
+                      Upstream {repoHost(p.repo_url)}:
                     </span>{" "}
                     <a href={p.repo_url} target="_blank" rel="noreferrer noopener" style={{ color: "inherit" }}>
                       {p.repo_url}
@@ -209,11 +215,9 @@ function OrgChip({ org }: { org?: Org }) {
             <div><b>{org.name}</b><div className="popmeta">{org.location} · joined {org.joined.slice(0, 7)}</div></div>
           </div>
           <p className="popbio">{org.bio}</p>
-          <div className="popstats">
-            <span><b>5</b> projects</span>
-            <span><b>100%</b> receipts public</span>
-          </div>
-          <a className="popcta" href={org.links.github} target="_blank" rel="noopener noreferrer">GitHub profile →</a>
+          {org.links?.github && (
+            <a className="popcta" href={org.links.github} target="_blank" rel="noopener noreferrer">GitHub profile →</a>
+          )}
         </div>
       )}
     </span>

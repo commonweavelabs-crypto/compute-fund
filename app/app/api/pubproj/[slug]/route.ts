@@ -6,7 +6,7 @@ import { currentUser } from "../../../../lib/auth";
 // DRAFT projects are private: they 404 here unless the caller is the owner.
 export async function GET(_req: Request, ctx: { params: Promise<{ slug: string }> }) {
   const { slug } = await ctx.params;
-  const project = db.prepare("SELECT id, cfq_id, slug, name, one_liner, question, deliverable, done_criteria, falsified_by, deadline, status, logo_path, repo_url, links, owner_org_id, story, roadmap, cfr_seed, cfr_community, cfr_receipts, hidden_at, hidden_receipt_id FROM projects WHERE slug = ?")
+  const project = db.prepare("SELECT id, cfq_id, slug, name, one_liner, question, deliverable, done_criteria, falsified_by, deadline, status, logo_path, repo_url, links, owner_org_id, story, roadmap, budget_credits, cfr_seed, cfr_community, cfr_receipts, hidden_at, hidden_receipt_id FROM projects WHERE slug = ?")
     .get(slug) as Record<string, string | null> | undefined;
   if (!project) return NextResponse.json({ error: "Unknown project." }, { status: 404 });
   // D-TAKEDOWN: hidden imports serve ONLY the hidden notice + the takedown
@@ -25,7 +25,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ slug: string }
     }
   }
   const pid = String(project.id ?? "");
-  const fundedRow = db.prepare("SELECT COALESCE(SUM(amount_cents),0)/100.0 AS usd, COUNT(*) AS n FROM donations WHERE project_id = ?")
+  const fundedRow = db.prepare("SELECT COALESCE(SUM(amount_cents),0)/100.0 AS usd, COUNT(*) AS n FROM donations WHERE project_id = ? AND demo != 2")
     .get(pid) as { usd: number; n: number };
   const receipts = receiptsForProject(pid).map(r => ({
     id: r.id, ts: r.ts, model: r.model, kind: r.kind,
@@ -38,8 +38,20 @@ export async function GET(_req: Request, ctx: { params: Promise<{ slug: string }
     falsified_by: project.falsified_by, deadline: project.deadline,
     funded_usd: fundedRow.usd, donors: fundedRow.n, receipts,
     status: project.status ?? "active", logo_path: project.logo_path,
-    repo_url: project.repo_url, links: project.links ? JSON.parse(project.links as string) : [],
+    repo_url: project.repo_url,
+    links: safeLinks(project.links),
+    budget_credits: Number(project.budget_credits) || 0,
     one_liner: project.one_liner, story: project.story, roadmap: project.roadmap,
     cfr: { seed: project.cfr_seed ?? 0, community: project.cfr_community ?? 0, receipts: project.cfr_receipts ?? 0 },
   });
+}
+
+// links is TEXT holding JSON; a hand-edited/garbled cell must 404-to-empty the
+// links row, never 500 the whole project page.
+function safeLinks(raw: unknown): Array<{ label: string; url: string }> {
+  if (!raw) return [];
+  try {
+    const v = JSON.parse(String(raw));
+    return Array.isArray(v) ? v.filter(l => l && typeof l.url === "string") : [];
+  } catch { return []; }
 }

@@ -35,7 +35,7 @@ function liteFor(slugs: string[]): Record<string, LiteCard> {
               (SELECT COUNT(*) FROM receipts r WHERE r.project_id = p.id) AS receipts
        FROM projects p
        LEFT JOIN (SELECT project_id, SUM(amount_cents) / 100.0 AS usd, COUNT(*) AS n
-                  FROM donations GROUP BY project_id) d ON d.project_id = p.id
+                  FROM donations WHERE demo != 2 GROUP BY project_id) d ON d.project_id = p.id
        WHERE p.slug IN (${ph}) AND p.status != 'hidden'`
     )
     .all(...slugs) as Array<Record<string, unknown>>;

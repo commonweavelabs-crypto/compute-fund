@@ -1,7 +1,7 @@
 // The served Content Policy page (Kickstarter-style rules page, Gui 11/9).
 // Text = lib/policy POLICY_MARKDOWN (single source); rendered as styled mono
 // sections, no client JS. Linked from the /start/project agreement gate.
-import { POLICY_MARKDOWN, POLICY_VERSION } from "../../../lib/policy";
+import { POLICY_MARKDOWN } from "../../../lib/policy";
 
 export const metadata = {
   title: "Content Policy — Compute Fund",
@@ -11,8 +11,11 @@ export const metadata = {
 const lines = POLICY_MARKDOWN.split("\n");
 
 function style(line: string): { cls: string; text: string } {
-  if (line.startsWith("COMPUTE FUND — CONTENT POLICY") || /^=+$/.test(line.trim())) {
-    return { cls: "pl-title", text: line.startsWith("COMPUTE") ? line : "" };
+  // dash/equals rule rows are the ascii-art underlines of the source text -
+  // they styled as h2 "heading dashes" before; drop them, the heading stands alone.
+  if (/^[-=_]+$/.test(line.trim())) return { cls: "pl-p", text: "" };
+  if (line.startsWith("COMPUTE FUND — CONTENT POLICY")) {
+    return { cls: "pl-title", text: line };
   }
   if (line.startsWith("version:")) return { cls: "pl-version mono", text: line };
   if (/^[A-Z0-9' \-]+$/.test(line.trim()) && line.trim().length > 3) {

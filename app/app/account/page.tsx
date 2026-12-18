@@ -32,12 +32,11 @@ export default function AccountPage() {
     fetch("/api/account").then(r => r.json()).then(d => {
       if (d.user) {
         setMe(d.user); setDonations(d.donations ?? []); setProjects(d.projects ?? []); setOrgs(d.orgs ?? []);
-        fetch("/api/account").then(r => r.json()).then(() => {});
-        // pull bio/avatar from the profile row
-        fetch("/api/account").then(r => r.json()).then(x => { setBio(String(x.user.bio ?? "")); setAvatar(String(x.user.avatar_path ?? "")); });
+        // pull bio/avatar from the profile row (one fetch used to fire three times)
+        setBio(String(d.user.bio ?? "")); setAvatar(String(d.user.avatar_path ?? ""));
       }
       setLoading(false);
-    });
+    }).catch(() => setLoading(false));
   }, []);
 
   async function uploadAvatar(f: File | undefined) {
@@ -76,7 +75,7 @@ export default function AccountPage() {
       <main className="wrap" style={{ maxWidth: 720, minHeight: "80vh", display: "flex", alignItems: "stretch", justifyContent: "center" }}>
         <section style={{
           width: "100%", alignSelf: "center",
-          border: "1px solid rgba(255,255,255,0.14)", borderRadius: 18,
+          border: "1px solid rgba(255,255,255,0.14)", borderRadius: 12,
           padding: "34px 34px 28px", background: "rgba(255,255,255,0.03)",
         }}>
           <h1 style={{"fontSize": "clamp(1.6rem, 4vw, 2.2rem)", margin: "0 0 6px", letterSpacing: "-0.02em"}}>Your data. Your rules.</h1>
@@ -115,7 +114,7 @@ export default function AccountPage() {
               } finally { setConsentBusy(false); }
             }}
             style={{
-              width: "100%", padding: "12px 0", borderRadius: 10, cursor: ck ? "pointer" : "not-allowed",
+              width: "100%", padding: "12px 0", borderRadius: 12, cursor: ck ? "pointer" : "not-allowed",
               fontSize: "1rem", opacity: ck ? 1 : 0.45,
             }}
           >
@@ -142,7 +141,7 @@ export default function AccountPage() {
       </section>
       <section className="account-grid">
         <div>
-          <h2 className="row-head">Your projects</h2>
+          <h2 className="cf0-h2 cf0-display" style={{ marginBottom: 8, fontSize: "1.05rem" }}>Your projects</h2>
           {projects.length === 0 && <p className="onedim">None yet. Start with a question: <Link href="/start/project">open a project</Link>.</p>}
           {projects.map(p => (
             <div className="card" key={String(p.slug)}>
@@ -153,7 +152,7 @@ export default function AccountPage() {
           ))}
         </div>
         <div>
-          <h2 className="row-head">Your donations</h2>
+          <h2 className="cf0-h2 cf0-display" style={{ marginBottom: 8, fontSize: "1.05rem" }}>Your donations</h2>
           {donations.length === 0 && <p className="onedim">None yet. The <Link href="/">fund</Link> is live.</p>}
           {donations.map(d => (
             <p className="receipt-line" key={String(d.id)}>
@@ -164,7 +163,7 @@ export default function AccountPage() {
       </section>
       <section className="account-grid" aria-label="Profile and organizations">
         <div>
-          <h2 className="row-head">Profile</h2>
+          <h2 className="cf0-h2 cf0-display" style={{ marginBottom: 8, fontSize: "1.05rem" }}>Profile</h2>
           <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
             {avatar ? <img src={avatar} alt="your avatar" style={{ width: 48, borderRadius: 24 }} /> : <div className="popavatar big">&#9619;</div>}
             <label className="lbl" style={{ flex: 1 }}>avatar
@@ -178,7 +177,7 @@ export default function AccountPage() {
           {savedNote && <p className="pmeta">{savedNote}</p>}
         </div>
         <div>
-          <h2 className="row-head">Organizations</h2>
+          <h2 className="cf0-h2 cf0-display" style={{ marginBottom: 8, fontSize: "1.05rem" }}>Organizations</h2>
           {orgs.length === 0 && <p className="onedim">No org yet — projects default to you, orgs are the recommended home.</p>}
           {orgs.map(o => (
             <p className="receipt-line" key={String(o.slug)}><Link href={`/org/${o.slug}`}>{String(o.name)}</Link></p>

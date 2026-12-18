@@ -193,7 +193,7 @@ export function stoneWeight(userId: string, slug: string): number {
     .prepare(
       `SELECT COALESCE(SUM(d.amount_cents), 0) AS cents
        FROM donations d JOIN projects p ON p.id = d.project_id
-       WHERE d.user_id = ? AND p.slug = ?`
+       WHERE d.user_id = ? AND p.slug = ? AND d.demo != 2`
     )
     .get(userId, slug) as { cents: number };
   return Math.round((row.cents || 0) / 100.0);
@@ -274,7 +274,7 @@ export function myFundedProjects(userId: string, like: string): Array<{ slug: st
     .prepare(
       `SELECT p.slug AS slug, SUM(d.amount_cents) / 100.0 AS weight
        FROM donations d JOIN projects p ON p.id = d.project_id
-       WHERE d.user_id = ? AND p.slug LIKE ?
+       WHERE d.user_id = ? AND p.slug LIKE ? AND d.demo != 2
        GROUP BY p.slug ORDER BY weight DESC LIMIT 12`
     )
     .all(userId, q) as Array<{ slug: string; weight: number }>;

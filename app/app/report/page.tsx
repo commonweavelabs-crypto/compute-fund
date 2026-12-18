@@ -74,7 +74,7 @@ export default function ReportPage() {
       ) : (
         <section>
           <button onClick={() => { setKind(null); setErr(""); }} style={{ border: "none", background: "none", cursor: "pointer", opacity: 0.6, padding: 0, marginBottom: 12, fontSize: "0.9rem" }}>
-            ← {KINDS.map(k => k.id).includes(active.id) ? "Pick a different door" : ""}
+            ← Pick a different door
           </button>
           <h1 style={{ fontSize: "clamp(1.5rem, 4vw, 2rem)", letterSpacing: "-0.02em", margin: "0 0 4px" }}>{active.label}</h1>
           <p style={{ opacity: 0.7, margin: "0 0 18px", lineHeight: 1.55 }}>{active.hint}</p>
@@ -86,16 +86,16 @@ export default function ReportPage() {
             </label>
             <label style={{ display: "block" }}>
               <span className="mono" style={{ opacity: 0.7, fontSize: "0.82rem" }}>DETAILS</span>
-              <textarea value={text} onChange={e => setText(e.target.value)} maxLength={4000} rows={7} placeholder={active.id === "bug" ? "What did you do, what did you expect, what happened instead? (the URL helps)" : "The more concrete, the faster it lands. If it's a feature: what would you use it for?"} style={{ width: "100%", marginTop: 6, padding: "10px 12px", borderRadius: 10, border: "1px solid rgba(255,255,255,0.16)", background: "transparent", color: "inherit", fontFamily: "inherit", resize: "vertical" }} />
+              <textarea value={text} onChange={e => setText(e.target.value)} maxLength={4000} rows={7} placeholder={active.id === "bug" ? "What did you do, what did you expect, what happened instead? (the URL helps)" : "The more concrete, the faster it lands. If it's a feature: what would you use it for?"} style={{ width: "100%", marginTop: 6, padding: "10px 12px", borderRadius: 12, border: "1px solid rgba(255,255,255,0.16)", background: "transparent", color: "inherit", fontFamily: "inherit", resize: "vertical" }} />
             </label>
             <label style={{ display: "block" }}>
               <span className="mono" style={{ opacity: 0.7, fontSize: "0.82rem" }}>EMAIL (optional — for a reply)</span>
               <input value={email} onChange={e => setEmail(e.target.value)} type="email" placeholder="you@somewhere.dev" style={{ width: "100%", marginTop: 6, padding: "10px 12px", borderRadius: 10, border: "1px solid rgba(255,255,255,0.16)", background: "transparent", color: "inherit" }} />
             </label>
             <input type="text" value={hp} onChange={e => setHp(e.target.value)} style={{ position: "absolute", left: -9999, opacity: 0, height: 0 }} tabIndex={-1} autoComplete="off" aria-hidden="true" />
-            {err && <p style={{ color: "#ff8d7a", margin: 0, fontSize: "0.9rem" }}>{err}</p>}
+            {err && <p style={{ color: "#ff6b57", margin: 0, fontSize: "0.9rem" }}>{err}</p>}
             <button onClick={submit} disabled={busy || subject.trim().length < 4 || text.trim().length < 10} style={{
-              padding: "12px 0", borderRadius: 10, fontSize: "1rem", cursor: busy ? "wait" : "pointer",
+              padding: "12px 0", borderRadius: 12, fontSize: "1rem", cursor: busy ? "wait" : "pointer",
               opacity: busy || subject.trim().length < 4 || text.trim().length < 10 ? 0.45 : 1,
             }}>
               {busy ? "filing receipt…" : "Submit"}

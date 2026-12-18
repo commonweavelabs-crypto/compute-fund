@@ -142,7 +142,9 @@ export default function StackBar() {
     };
     const onSeed = (e: Event) => {
       const s = (e as CustomEvent<{ name: string; claim: string; slugs: string[] }>).detail;
-      if (!s?.name || !me || me === "loading") { return; } // the gate covers signed-out users
+      if (!s?.name) return;
+      // Signed-out edit attempt = the honest gate opens (not a silent ignore).
+      if (!me || me === "loading") { setOpen(true); return; }
       const id = me.id;
       const d = loadDrafts(id);
       if (!d[s.name]) d[s.name] = { slugs: s.slugs ?? [] };

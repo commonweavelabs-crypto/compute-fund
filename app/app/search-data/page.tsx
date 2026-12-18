@@ -4,10 +4,16 @@
 // identity anywhere (D5.3 law). The monthly pattern report reads this same
 // dataset.
 import { db } from "../../lib/db";
+import { headers } from "next/headers";
 
 export const metadata = { title: "Search Signals — Compute Fund", description: "What the community is looking for, in the open." };
 
-export default function SearchSignalsPage() {
+// cacheComponents opt-out (same blocking-route law as the homepage): the
+// board queries are live request-time reads, never prerendered.
+export const instant = false;
+
+export default async function SearchSignalsPage() {
+  await headers();
   let top: Array<Record<string, unknown>> = [];
   let zero: Array<Record<string, unknown>> = [];
   let totals: Record<string, number> = { n30: 0, nall: 0 };

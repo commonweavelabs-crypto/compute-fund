@@ -15,7 +15,7 @@ export async function POST(req: Request) {
   if ((project as { owner_id: string }).owner_id !== (user as { id: string }).id) {
     return NextResponse.json({ error: "Only the project owner can issue its key." }, { status: 403 });
   }
-  const fundedRow = db.prepare("SELECT COALESCE(SUM(amount_cents),0)/100.0 AS usd FROM donations WHERE project_id = ?")
+  const fundedRow = db.prepare("SELECT COALESCE(SUM(amount_cents),0)/100.0 AS usd FROM donations WHERE project_id = ? AND demo != 2")
     .get(project.id) as { usd: number };
   if (fundedRow.usd <= 0) {
     return NextResponse.json({ error: "No funding yet; the cap would be zero." }, { status: 400 });
