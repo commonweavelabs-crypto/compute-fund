@@ -50,6 +50,7 @@ import { currentUser } from "../lib/auth";
 import StackBuilder, { type BuilderCategory } from "./components/stack-builder";
 import CfCarousel from "./components/cf-carousel";
 import { UnifiedCard } from "../components/home-client";
+import { CuratedStackActions } from "../components/curated-stack-actions";
 import { cardPools } from "../lib/card-pools";
 import type { LiteCard } from "../lib/card-pools";
 import SpatialNav from "./components/spatial-nav";
@@ -505,6 +506,11 @@ export default async function Home() {
         <section key={row.id} className="cf0-section" aria-label={row.id}>
           <div className="cf0-rowhead">
             <h2 className="cf0-h2 cf0-display">{row.title}</h2>
+            {(row as unknown as { id?: string }).id?.startsWith("curated-") ? (
+              <CuratedStackActions mode="save-edit" title={row.title}
+                claim={(row as unknown as { claim?: string }).claim ?? ""}
+                slugs={(row as unknown as { cards: Array<{ slug: string }> }).cards.map(c => c.slug)} />
+            ) : null}
             {(row as unknown as { claim?: string }).claim ? (
               <p className="mono" style={{ width: "100%", opacity: 0.7, fontSize: "0.85rem", margin: "6px 0 0" }}>
                 claim: {(row as unknown as { claim: string }).claim}
@@ -522,12 +528,18 @@ export default async function Home() {
             {row.cards.map((p, i) => (
               <UnifiedCard slug={p.slug} pool={cardPoolMap[p.slug] ?? [p.slug]} info={cardPoolInfo}
                        claimedMap={claimedMap}
-                       vote={(row as unknown as { netBySlug?: Record<string, number>; id?: string }).netBySlug && (row as unknown as { id?: string }).id?.startsWith("curated-") ? { list: "build-your-first-aaa-game-with-ai", slug: p.slug, net: (row as unknown as { netBySlug: Record<string, number> }).netBySlug[p.slug] ?? 0 } : undefined}
                        followedSlugs={followedSlugs} />
             ))}
-            <Link href={row.tab ? `/discover?tab=${row.tab}` : (row as any).href ?? "/discover"} className="cf-cc-browse">
-              browse all the {row.title.toLowerCase()} projects →
-            </Link>
+            {!((row as unknown as { id?: string }).id ?? "").startsWith("curated-") ? (
+              <Link href={row.tab ? `/discover?tab=${row.tab}` : (row as any).href ?? "/discover"} className="cf-cc-browse">
+                browse all the {row.title.toLowerCase()} projects →
+              </Link>
+            ) : null}
+                      {(row as unknown as { id?: string }).id?.startsWith("curated-") ? (
+              <CuratedStackActions mode="browse-all" title={row.title}
+                claim={(row as unknown as { claim?: string }).claim ?? ""}
+                slugs={(row as unknown as { cards: Array<{ slug: string }> }).cards.map(c => c.slug)} />
+            ) : null}
           </CfCarousel>
         </section>
       ))}

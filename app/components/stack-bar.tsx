@@ -101,7 +101,16 @@ export default function StackBar() {
       const name = localStorage.getItem(activeKey(id)) || Object.keys(d)[0] || "";
       if (!name) { setNaming(detail.slug); return; } // no stack name yet → naming flow with this slug waiting
       const cur = d[name]?.slugs ?? [];
-      if (!cur.includes(detail.slug)) d[name] = { slugs: [...cur, detail.slug] };
+      // GUI 12/18 — the chips TOGGLE: adding a slug the bin already holds is the
+      // "off" vote (remove it); the pills never needed to exist on the cards.
+      if (cur.includes(detail.slug)) {
+        d[name] = { slugs: cur.filter(s => s !== detail.slug) };
+        saveDrafts(id, d);
+        setDrafts(d); setActive(name); setSlugs(d[name].slugs);
+        setNote("removed from the stack");
+        return;
+      }
+      d[name] = { slugs: [...cur, detail.slug] };
       saveDrafts(id, d);
       setDrafts(d);
       setActive(name);
@@ -122,11 +131,27 @@ export default function StackBar() {
       });
       setNote("");
     };
+    const onSeed = (e: Event) => {
+      const s = (e as CustomEvent<{ name: string; claim: string; slugs: string[] }>).detail;
+      if (!s?.name || !me || me === "loading") { return; } // the gate covers signed-out users
+      const id = me.id;
+      const d = loadDrafts(id);
+      if (!d[s.name]) d[s.name] = { slugs: s.slugs ?? [] };
+      saveDrafts(id, d);
+      const c = loadClaims(id);
+      c[s.name] = s.claim ?? c[s.name] ?? "";
+      saveClaims(id, c);
+      localStorage.setItem(activeKey(id), s.name);
+      refreshSession();
+      setOpen(true);
+    };
+    window.addEventListener("cf-stack-seed", onSeed as EventListener);
     window.addEventListener(EVENT_ADD, add as EventListener);
     window.addEventListener("cf-stack-remove", removePick as EventListener);
     window.addEventListener(EVENT_TOGGLE, toggle as EventListener);
     window.addEventListener(EVENT_TOGGLE + "-refresh", refresh as EventListener);
     return () => {
+      window.removeEventListener("cf-stack-seed", onSeed as EventListener);
       window.removeEventListener(EVENT_ADD, add as EventListener);
       window.removeEventListener("cf-stack-remove", removePick as EventListener);
       window.removeEventListener(EVENT_TOGGLE, toggle as EventListener);

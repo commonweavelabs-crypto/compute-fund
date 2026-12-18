@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { db } from "../../../lib/db";
+import { cardPools } from "../../../lib/card-pools";
 
 // cacheComponents (Next 16): route segment configs (force-dynamic) are Illegal
 // — the opt-out is running the DB read behind a request read (headers touched
@@ -211,7 +212,10 @@ export async function GET(req: Request) {
       })
     );
 
-    return NextResponse.json({ tab, featured, recommended, home_stretch, creators }, {
+    // GUI 12/18 — pools + lite info for the UnifiedCard's ▲▼ browsing (the
+    // recommended set only; the client already holds its data for the rest).
+    const poolPack = cardPools(recommended as Array<{ slug: string }>);
+    return NextResponse.json({ tab, featured, recommended, home_stretch, creators, ...poolPack }, {
       headers: { "Cache-Control": "no-store" },
     });
   } catch (err) {

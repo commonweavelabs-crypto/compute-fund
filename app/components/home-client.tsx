@@ -19,6 +19,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import CfCarousel from "../app/components/cf-carousel";
 import AddToStack from "./add-to-stack";
+import type { LiteCard as PoolLite } from "../lib/card-pools";
 import type { HomeCard, TabId } from "../app/api/home/route";
 // Prebuilt art thumbs (800px jpgs, ~30-75KB) + intrinsic dims for the img
 // width/height attributes — the ~1.2MB pngs stay only for print-time swaps.
@@ -502,6 +503,8 @@ export function RecommendedTabs({
   // = newest; never tabs[0], which would select "trending" over a newest grid).
   const [tab, setTab] = useState<TabId>(initialTab ?? tabs[0]?.id ?? "newest");
   const [grid, setGrid] = useState<Cf0Card[]>(initial);
+  const [pools, setPools] = useState<Record<string, string[]>>({});
+  const [poolInfo, setPoolInfo] = useState<Record<string, PoolLite>>({});
   // Swap bookkeeping: swapping = a tab re-fetch is in flight (grid keeps its
   // panel slot and goes aria-busy); swapErr = the LAST tab re-fetch failed.
   const [swapping, setSwapping] = useState(false);
@@ -515,6 +518,14 @@ export function RecommendedTabs({
   useEffect(() => {
     if (!mounted.current) {
       mounted.current = true;
+      // GUI 12/18 — the server-painted grid still needs its ▲▼ pools: quiet
+      // fetch on mount (no swap animation), same route as tab clicks.
+      fetch(`/api/home?tab=${encodeURIComponent(tab)}`)
+        .then((r) => r.json().catch(() => ({})))
+        .then((j: { pools?: Record<string, string[]>; info?: Record<string, PoolLite> }) => {
+          if (j.pools) { setPools(j.pools as Record<string, string[]>); setPoolInfo((j.info ?? {}) as Record<string, PoolLite>); }
+        })
+        .catch(() => { /* honest empty bins, retry on the next tab click */ });
       return;
     }
     const seq = ++seqRef.current;
@@ -523,9 +534,11 @@ export function RecommendedTabs({
     fetch(`/api/home?tab=${encodeURIComponent(tab)}`)
       .then((r) => r.json().catch(() => ({})))
       .then(
-        (j: { recommended?: HomeCard[] }) => {
+        (j: { recommended?: HomeCard[]; pools?: Record<string, string[]>; info?: Record<string, PoolLite> }) => {
           if (!alive || seqRef.current !== seq) return;
           setGrid((j.recommended ?? []) as Cf0Card[]);
+          if (j.pools) { setPools(j.pools as Record<string, string[]>); setPoolInfo((j.info ?? {}) as Record<string, PoolLite>); }
+          (window as unknown as Record<string, unknown>).__cfPoolProbe = j.pools ? Object.keys(j.pools).length : "missing";
           setSwapping(false);
           setSwapErr(false);
         },
@@ -602,7 +615,8 @@ export function RecommendedTabs({
         ) : grid.length ? (
           <CfCarousel label="recommended projects">
             {grid.map((p, i) => (
-              <MediaCard key={p.slug} p={p} idx={i} claimedMap={claimedMap} />
+              <UnifiedCard slug={p.slug} pool={pools[p.slug] ?? [p.slug]} info={poolInfo as never}
+                             claimedMap={claimedMap} />
             ))}
             <Link href={`/discover?tab=${tab}`} className="cf-cc-browse">
               browse all the recommended projects →
