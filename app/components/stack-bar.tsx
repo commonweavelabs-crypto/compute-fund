@@ -52,6 +52,19 @@ function slugFromDrag(e: { dataTransfer: DataTransfer | null }): string {
 }
 
 export default function StackBar() {
+  // GUI 12/18 — the DROP sound: a project just landed in the bin (drag-drop or
+  // chip add). A user-gesture-triggered chime; silent-safe everywhere else.
+  let dropAudio: HTMLAudioElement | null = null;
+  const dropSound = () => {
+    try {
+      dropAudio ??= new Audio("/sfx/stack-drop.mp3");
+      dropAudio.volume = 0.5;
+      dropAudio.currentTime = 0;
+      dropAudio.play().catch(() => { /* autoplay/decoding — silent */ });
+    } catch { /* audio unavailable — silent */ }
+  };
+
+
   const [open, setOpen] = useState(false);
   const [me, setMe] = useState<MeInfo["user"] | "loading">("loading");
   const [drafts, setDrafts] = useState<Drafts>({});
@@ -121,6 +134,7 @@ export default function StackBar() {
       }
       d[name] = { slugs: [...cur, detail.slug], dirty: true };
       saveDrafts(id, d);
+      dropSound();
       setDrafts(d);
       setActive(name);
       setSlugs(d[name]?.slugs ?? cur);
@@ -258,6 +272,7 @@ export default function StackBar() {
     setActive(n);
     localStorage.setItem(activeKey(userId), n);
     setDrafts(d => { const x = { ...d, [n]: { slugs: naming ? [naming] : [], dirty: true } }; saveDrafts(userId, x); return x; });
+    if (naming) dropSound();
     setSlugs(naming ? [naming] : []);
     setClaim("");
     setNewName("");
@@ -278,7 +293,7 @@ export default function StackBar() {
     if (!slug) return;
     if (!hasName) { setNaming(slug); return; }
     if (slugs.includes(slug)) { setNote("already in the stack"); return; }
-    setSlugs(s => { const x = [...s, slug]; setDrafts(d => { const y = { ...d, [active]: { slugs: x, dirty: true } }; saveDrafts(userId, y); return y; }); return x; });
+    setSlugs(s => { const x = [...s, slug]; setDrafts(d => { const y = { ...d, [active]: { slugs: x, dirty: true } }; saveDrafts(userId, y); return y; }); dropSound(); return x; });
     setNote("");
   };
   const save = async () => {
