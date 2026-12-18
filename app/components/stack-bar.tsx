@@ -308,8 +308,8 @@ export default function StackBar() {
     if (r.ok) {
       saveSound();
       const wasEdit = (loadDrafts(userId)[active] as Draft | undefined)?.editOf;
-      setNote(r.alreadySaved ? "already in My stacks ✓ — nothing changed"
-        : "✓ Your stack has been saved — view your stacks here: /account/stacks");
+      setNote(r.alreadySaved ? "Already in your stack list ✓ — nothing changed"
+        : ""); // the feedback row below carries the single message
       const claims = loadClaims(userId); delete claims[active]; saveClaims(userId, claims);
       setDrafts(d => { const { [active]: _drop, ...rest } = d; saveDrafts(userId, rest as Drafts); return rest as Drafts; });
       setSlugs([]);
@@ -445,10 +445,11 @@ export default function StackBar() {
         {slots}
       </CfCarousel>
       {savedStamp && (
-        <div style={{ display: "flex", gap: 10, alignItems: "center", justifyContent: "center", marginTop: 6 }}>
-          <span className="mono" style={{ fontSize: "0.78rem" }}>✓ Your stack has been saved</span>
+        <div style={{ display: "flex", gap: 12, alignItems: "center", justifyContent: "center", flexWrap: "wrap", marginTop: 6 }}>
+          <span className="mono" style={{ fontSize: "0.78rem", color: "#5CFE9D" }}>✓ Your stack has been successfully saved to your stack list</span>
+          <span className="mono" style={{ fontSize: "0.78rem", opacity: 0.8 }}>view your stacks here:</span>
           <a href="/account/stacks" className="mono" style={{ padding: "6px 12px", borderRadius: 8, background: "#5CFE9D", color: "#060E17", textDecoration: "none", fontWeight: 700, fontSize: "0.78rem" }}>
-            my stacks →
+            My stacks →
           </a>
         </div>
       )}
