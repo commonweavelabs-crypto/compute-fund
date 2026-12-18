@@ -51,6 +51,22 @@ function uid(prefix: string): string {
 // (same owner + same title + identical item set, order-insensitive) returns the
 // existing stack instead of minting twins. Same title + different items saves
 // fine (versions are allowed; every stack is its own row).
+
+// GUI 12/18 — owner-only hard delete (Gui's ask: permanently removed from the
+// user's stacks). Cascades the stack's items/stones/matches/notes; the event
+// log keeps one 'stack_deleted' receipt of the removal (append-only history).
+export function deleteStack(stackId: string, userId: string): boolean {
+  const s = getStack(stackId);
+  if (!s || s.owner_id !== userId) return false;
+  db.prepare("DELETE FROM stack_items WHERE stack_id = ?").run(stackId);
+  db.prepare("DELETE FROM stack_stones WHERE stack_id = ?").run(stackId);
+  db.prepare("DELETE FROM stack_matches WHERE stack_id = ?").run(stackId);
+  db.prepare("DELETE FROM stack_notes WHERE stack_id = ?").run(stackId);
+  db.prepare("DELETE FROM stacks WHERE id = ?").run(stackId);
+  logStackEvent("stack_deleted", stackId, s.slug);
+  return true;
+}
+
 export function findIdenticalStack(owner: string, title: string, items: string[]): Stack | null {
   const wanted = [...items].sort().join("|");
   const rows = db

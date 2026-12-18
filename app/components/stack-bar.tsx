@@ -17,7 +17,7 @@
 
 import { useEffect, useState, useCallback } from "react";
 
-type Draft = { slugs: string[] };
+type Draft = { slugs: string[]; dirty?: boolean; editOf?: string };
 type Drafts = Record<string, Draft>;
 
 interface MeInfo { user: { id: string; name?: string; username?: string } | null }
@@ -63,12 +63,21 @@ export default function StackBar() {
   const [busy, setBusy] = useState(false);
   const [newName, setNewName] = useState("");
   const [naming, setNaming] = useState<string | null>(null); // a pending slug waiting for a stack name
+  const [mySaved, setMySaved] = useState<Array<{ id: string; slug: string; title: string; items: number }>>([]);
   const [pendingPick, setPendingPick] = useState<string | null>(null); // signed-out hold
 
   const refreshSession = useCallback(() => {
     return fetch("/api/account").then(r => r.json()).then((d: MeInfo) => {
       const u = d?.user ?? null;
       setMe(u);
+      if (u) {
+        // GUI 12/18 — the builder dropdown lists the user's PUBLISHED stacks too
+        fetch("/api/stacks").then(r => r.json().catch(() => ({}))).then((j: { mine?: Array<{ id: string; slug: string; title: string; items: number }> }) => {
+          if (j?.mine) setMySaved(j.mine);
+        }).catch(() => { /* ignore */ });
+      } else {
+        setMySaved([]);
+      }
       const id = u?.id ?? "ANON";
       const d2 = loadDrafts(id);
       setDrafts(d2);
@@ -110,7 +119,7 @@ export default function StackBar() {
         setNote("removed from the stack");
         return;
       }
-      d[name] = { slugs: [...cur, detail.slug] };
+      d[name] = { slugs: [...cur, detail.slug], dirty: true };
       saveDrafts(id, d);
       setDrafts(d);
       setActive(name);
@@ -125,7 +134,7 @@ export default function StackBar() {
         const next = slugs.filter(x => x !== detail.slug);
         const u = me;
         if (u && u !== "loading") {
-          setDrafts(d => { const x = { ...d, [active]: { slugs: next } }; saveDrafts(u.id, x); return x; });
+          setDrafts(d => { const x = { ...d, [active]: { slugs: next, dirty: true } }; saveDrafts(u.id, x); return x; });
         }
         return next;
       });
@@ -225,13 +234,28 @@ export default function StackBar() {
     setMenuOpen(false);
     setNote("");
   };
+  const editSaved = (s: { id: string; slug: string; title: string }) => {
+    fetch(`/api/stacks/${s.id}`).then(r => r.json()).then((j: { items?: Array<{ slug: string }> }) => {
+      const slugs = (j.items ?? []).map(x => x.slug);
+      const d = loadDrafts(userId);
+      const cur = d[s.title];
+      if (cur?.dirty) { setDrafts(d); } // keep the user's unsaved edits
+      else { const x = { ...d, [s.title]: { slugs, editOf: s.id } }; saveDrafts(userId, x); setDrafts(x); }
+      setActive(s.title);
+      localStorage.setItem(activeKey(userId), s.title);
+      setSlugs(cur?.dirty ? cur.slugs : slugs);
+      setClaim(loadClaims(userId)[s.title] ?? "");
+      setMenuOpen(false);
+      setNote(cur?.dirty ? "your unsaved edits were kept" : `editing "${s.title}" — add or drop tools, then SAVE STACK`);
+    }).catch(() => { setNote("could not load that stack"); });
+  };
   const createNamed = (name: string) => {
     let n = name.trim().slice(0, 60) || "my stack";
     let i = 2;
     while (drafts[n]) n = `${n} ${i++}`;
     setActive(n);
     localStorage.setItem(activeKey(userId), n);
-    setDrafts(d => { const x = { ...d, [n]: { slugs: naming ? [naming] : [] } }; saveDrafts(userId, x); return x; });
+    setDrafts(d => { const x = { ...d, [n]: { slugs: naming ? [naming] : [], dirty: true } }; saveDrafts(userId, x); return x; });
     setSlugs(naming ? [naming] : []);
     setClaim("");
     setNewName("");
@@ -242,7 +266,7 @@ export default function StackBar() {
   const removeSlug = (slug: string) => {
     setSlugs(s => {
       const next = s.filter(x => x !== slug);
-      setDrafts(d => { const x = { ...d, [active]: { slugs: next } }; saveDrafts(userId, x); return x; });
+      setDrafts(d => { const x = { ...d, [active]: { slugs: next, dirty: true } }; saveDrafts(userId, x); return x; });
       return next;
     });
   };
@@ -252,7 +276,7 @@ export default function StackBar() {
     if (!slug) return;
     if (!hasName) { setNaming(slug); return; }
     if (slugs.includes(slug)) { setNote("already in the stack"); return; }
-    setSlugs(s => { const x = [...s, slug]; setDrafts(d => { const y = { ...d, [active]: { slugs: x } }; saveDrafts(userId, y); return y; }); return x; });
+    setSlugs(s => { const x = [...s, slug]; setDrafts(d => { const y = { ...d, [active]: { slugs: x, dirty: true } }; saveDrafts(userId, y); return y; }); return x; });
     setNote("");
   };
   const save = async () => {
@@ -322,12 +346,27 @@ export default function StackBar() {
             ▾ {active || "name your stack…"}
           </button>
           {menuOpen && (
-            <div className="dropdown" role="menu">
+            <div className="dropdown" role="menu" data-testid="stack-dropdown">
+              {names.length > 0 && <p className="mono" style={{ margin: "0 0 2px", fontSize: "0.68rem", opacity: 0.55 }}>in progress</p>}
               {names.map(n => (
                 <button key={n} onClick={() => pick(n)} role="menuitem" style={n === active ? { color: "#5CFE9D" } : undefined}>
                   {n} <span style={{ opacity: 0.55 }}>({(drafts[n]?.slugs ?? []).length})</span>
                 </button>
               ))}
+              {mySaved.length > 0 && (
+                <>
+                  <p className="mono" style={{ margin: "6px 0 2px", fontSize: "0.68rem", opacity: 0.55 }}>your saved stacks</p>
+                  {mySaved.slice(0, 8).map(s => (
+                    <button key={s.id} onClick={() => editSaved(s)} role="menuitem">
+                      {s.title} <span style={{ opacity: 0.55 }}>({s.items} saved)</span>
+                    </button>
+                  ))}
+                  {mySaved.length > 8 && (
+                    <a href="/account/stacks" role="menuitem" style={{ fontSize: "0.78rem", opacity: 0.7 }}>…{mySaved.length - 8} more — view all my stacks</a>
+                  )}
+                </>
+              )}
+              <a href="/account/stacks" role="menuitem" className="mono" style={{ fontSize: "0.78rem", opacity: 0.8, marginTop: 4 }}>view all my stacks →</a>
               <div style={{ borderTop: "1px solid rgba(255,255,255,0.15)", margin: "4px 0" }} />
               <input value={newName} onChange={e => setNewName(e.target.value)} placeholder="new stack name…" style={{ width: "100%" }}
                      onKeyDown={e => { if (e.key === "Enter" && newName.trim()) createNamed(newName); }} />

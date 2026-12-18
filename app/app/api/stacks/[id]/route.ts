@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { currentUser } from "../../../../lib/auth";
 import { getStack, addItem, removeItem, placeStone, stonesFor, stackItems, detectFamilies,
-         matchStack, matchesFor, forkVariant, addStackNote, stackNotes } from "../../../../lib/stacks";
+         matchStack, matchesFor, forkVariant, addStackNote, stackNotes, deleteStack } from "../../../../lib/stacks";
 
 // Stack mutations: add/remove items (owner-only), place stones (any member,
 // weight = provable stake), read stones + families. Owner writes never touch
@@ -62,4 +62,15 @@ export async function POST(req: Request, ctx: Ctx) {
     return NextResponse.json({ ok: true, weight: res.weight });
   }
   return NextResponse.json({ error: "Unknown action." }, { status: 400 });
+}
+
+// GUI 12/18 — owner-only delete (permanently removed from the user's stacks).
+export async function DELETE(_req: Request, ctx: Ctx) {
+  const user = (await currentUser()) as { id: string } | null;
+  if (!user) return NextResponse.json({ error: "Sign in first." }, { status: 401 });
+  const { id } = await ctx.params;
+  const stack = getStack(id);
+  if (!stack) return NextResponse.json({ error: "Unknown stack." }, { status: 404 });
+  const ok = deleteStack(stack.id, user.id);
+  return NextResponse.json({ ok }, { status: ok ? 200 : 403 });
 }

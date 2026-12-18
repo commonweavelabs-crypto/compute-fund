@@ -8,6 +8,7 @@ import Link from "next/link";
 import CfCarousel from "../../components/cf-carousel";
 import UnifiedCard from "../../../components/stack-card-unified";
 import AccountStacksDrafts from "../../../components/account-stacks-drafts";
+import StackRowActions from "../../../components/stack-row-actions";
 import { currentUser } from "../../../lib/auth";
 import { myStacks, stackItems } from "../../../lib/stacks";
 import { cardPools } from "../../../lib/card-pools";
@@ -53,9 +54,7 @@ export default async function AccountStacksPage() {
         <section aria-label={`stack: ${r.stack.title}`} key={r.stack.id} style={{ marginTop: 30 }}>
           <div className="cf0-rowhead">
             <h2 className="cf0-h2 cf0-display">{r.stack.title}</h2>
-            <Link href={`/stack/${r.stack.slug}`} className="mono" style={{ color: "inherit", opacity: 0.7 }}>
-              open stack page →
-            </Link>
+            <StackRowActions stack={{ id: r.stack.id, slug: r.stack.slug, title: r.stack.title, claim: r.stack.claim }} />
           </div>
           <p style={{ opacity: 0.7, fontSize: "0.9rem", marginTop: -4 }}>{r.stack.claim}</p>
           <CfCarousel label={`my stack: ${r.stack.title}`}>
