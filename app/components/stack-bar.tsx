@@ -59,6 +59,7 @@ export default function StackBar() {
   const [newName, setNewName] = useState("");
   const nameRef = useRef<HTMLInputElement | null>(null);
   const [savedStamp, setSavedStamp] = useState(false); // a save just landed (feedback + My stacks button)
+  const [namelessWarn, setNamelessWarn] = useState(false); // the SAVE button IS the warning until the bin is named
   const [mySaved, setMySaved] = useState<Array<{ id: string; slug: string; title: string; items: number }>>([]);
   const [twins, setTwins] = useState<{ n: number; by: string; title: string; slug: string } | null>(null);
   const [pendingPick, setPendingPick] = useState<string | null>(null);
@@ -221,6 +222,14 @@ export default function StackBar() {
       dropAudio.play().catch(() => { /* silent-safe */ });
     } catch { /* silent */ }
   };
+  let warnAudio: HTMLAudioElement | null = null;
+  const warnSound = () => {
+    try {
+      warnAudio ??= new Audio("/sfx/stack-warn.mp3");
+      warnAudio.currentTime = 0;
+      warnAudio.play().catch(() => { /* silent-safe */ });
+    } catch { /* silent */ }
+  };
   let saveAudio: HTMLAudioElement | null = null;
   const saveSound = () => {
     try {
@@ -298,7 +307,15 @@ export default function StackBar() {
   };
   const save = async () => {
     if (busy) return;
-    if (!hasName) { setNote("name the stack to save"); return; } // the only name request: a WARNING, never a second button
+    if (!hasName) {
+      // the WARNING lives on the button itself: green -> the platform's light
+      // yellow, label flips, the wrong-buzzer plays on EVERY press until named
+      setNamelessWarn(true);
+      warnSound();
+      setNote("name the stack to save");
+      return;
+    }
+    setNamelessWarn(false);
     if (slugs.length === 0) return;
     setBusy(true); setNote("");
     const r = await fetch("/api/stacks", { method: "POST", headers: { "Content-Type": "application/json" },
@@ -356,12 +373,13 @@ export default function StackBar() {
     setNewName("");
     setMenuOpen(false);
     setSavedStamp(false);
+    setNamelessWarn(false); // named: the button reverts to green SAVE STACK
     setNote("");
     if (thenSave) { void save(); }
   };
 
   // the selector + slots + save row
-  const saveLabel = busy ? "saving…" : `SAVE STACK (${slugs.length})`; // one button; the name request = the warning on click
+  const saveLabel = busy ? "saving…" : (namelessWarn ? "name the stack to save" : `SAVE STACK (${slugs.length})`); // the button IS the warning
   const slots: React.ReactNode[] = slugs.map(s => (
     <div key={s} className="cf-sbslot cf-sbslot-filled" title={s}>
       <b onClick={() => removeSlug(s)} title="remove" style={{ position: "absolute", top: 2, right: 6 }}>×</b>
@@ -429,11 +447,25 @@ export default function StackBar() {
             </div>
           )}
         </div>
-        <button className="go" onClick={save} disabled={busy || (!hasName && slugs.length === 0)} style={{ minWidth: hasName ? undefined : 210 }}>
+        <button onClick={save} disabled={busy || (!hasName && slugs.length === 0)}
+          className={namelessWarn ? "" : "go"}
+          style={namelessWarn
+            ? { padding: "6px 12px", borderRadius: 8, border: "1px solid #ffc95c", background: "#ffc95c", color: "#060E17", fontWeight: 700, cursor: busy ? "wait" : "pointer", fontSize: "0.82rem" }
+            : undefined}>
           {saveLabel}
         </button>
       </div>
 
+
+      {/* the claim (optional): what this stack does / what it built — one line */}
+      <div className="row" style={{ paddingRight: 22 }}>
+        <input
+          value={claim}
+          onChange={e => setClaim(e.target.value)}
+          onBlur={() => { if (hasName) { const c = loadClaims(userId); c[active] = claim; saveClaims(userId, c); } }}
+          placeholder="claim — one line: what this stack does (optional)"
+          style={{ width: "100%", fontSize: "0.8rem" }} aria-label="stack claim" />
+      </div>
 
       {/* the mini carousel of radar slots — THE CfCarousel module, droppable */}
       <CfCarousel label="my stack slots" railProps={{
