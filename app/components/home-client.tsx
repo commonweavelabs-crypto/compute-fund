@@ -735,7 +735,20 @@ export function UnifiedCard({ slug, pool, info, claimedMap, vote, followedSlugs 
       cycleAudio.play().catch(() => { /* silent-safe */ });
     } catch { /* silent */ }
   };
-  const cycle = (d: 1 | -1) => { cycleSound(); setI(x => (x + d + bin.length) % bin.length); };
+  // VARIANT A (Gui's try-me pass): the press direction sets the pitch —
+  // up = brighter, down = deeper (native pitch-shift, preservesPitch off).
+  const cycle = (d: 1 | -1) => {
+    try {
+      cycleAudio ??= new Audio("/sfx/cycle-updown.mp3");
+      (cycleAudio as HTMLAudioElement & { webkitPreservesPitch?: boolean }).webkitPreservesPitch = false;
+      cycleAudio.preservesPitch = false;
+      cycleAudio.volume = 0.5;
+      cycleAudio.playbackRate = d === 1 ? 1.15 : 0.87; // the pitch (file's own speed handled by playbackRate)
+      cycleAudio.currentTime = 0;
+      cycleAudio.play().catch(() => { /* silent */ });
+    } catch { /* silent */ }
+    setI(x => (x + d + bin.length) % bin.length);
+  };
   const claimed = (cur as { claimed?: number }).claimed ?? claimedMap?.[cur.slug] ?? 1;
   const status = !claimed ? "UNCLAIMED" : cur.receipts > 0 ? "RUNNING" : "STANDBY";
   const laneLabel = (cur.subcategory || cur.category || "catalog").replace(/[-_]+/g, " ");
