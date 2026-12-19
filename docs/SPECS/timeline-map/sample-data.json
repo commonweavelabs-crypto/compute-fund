@@ -1,0 +1,474 @@
+{
+  "meta": {
+    "title": "COMPUTE FUND — PROJECT TRANSIT MAP",
+    "today": "2026-12-19",
+    "note": "SAMPLE DATA ONLY. All projects, milestones, receipts and figures are illustrative, in the platform's spirit and vocabulary (brainstorm v2 + v2-doc states). Nothing here is live platform data; this module is standalone and unconnected.",
+    "glossary": {
+      "milestone": "the input — the work, how we know it is finished, what comes out, the credit budget",
+      "receipt": "the output — the record of what actually ran, with its checksum",
+      "credits": "money given to a project, held by the platform as compute; claim unlocks (holds) a milestone's budget",
+      "claim": "the owner's act of unlocking one milestone's budget; the stone locks at the claim (D1)",
+      "hold": "claimed budget is held so the same credits cannot be claimed twice; only receipts make it spent (D3)"
+    }
+  },
+  "projects": [
+    {
+      "id": "vidstack",
+      "name": "VIDSTACK",
+      "color": "#4cc9f0",
+      "kind": "original",
+      "oneLiner": "sample modular video stack — player, codec, render paths",
+      "credits": { "given": 120, "spent": 40, "held": 30, "available": 50 },
+      "claimState": "claimed"
+    },
+    {
+      "id": "imageforge",
+      "name": "IMAGEFORGE",
+      "color": "#5cff9d",
+      "kind": "original",
+      "oneLiner": "sample open image pipeline — processing, enhancement, restoration",
+      "credits": { "given": 180, "spent": 65, "held": 40, "available": 75 },
+      "claimState": "claimed"
+    },
+    {
+      "id": "lenskit",
+      "name": "LENSKIT",
+      "color": "#b5ffd9",
+      "kind": "fork",
+      "parentId": "imageforge",
+      "oneLiner": "forked from imageforge — enhancement + colorization focus",
+      "credits": { "given": 30, "spent": 15, "held": 0, "available": 15 },
+      "claimState": "claimed"
+    },
+    {
+      "id": "audiohaus",
+      "name": "AUDIOHAUS",
+      "color": "#b18cff",
+      "kind": "original",
+      "oneLiner": "sample web audio tooling — mixer engine, spatial audio",
+      "credits": { "given": 60, "spent": 35, "held": 0, "available": 25 },
+      "claimState": "claimed"
+    },
+    {
+      "id": "meshnet",
+      "name": "MESHNET",
+      "color": "#ffc95c",
+      "kind": "original",
+      "oneLiner": "sample peer mesh for token routing — early, small history",
+      "credits": { "given": 75, "spent": 30, "held": 0, "available": 45 },
+      "claimState": "claimed"
+    }
+  ],
+  "milestones": [
+    {
+      "id": "if-m1", "projectId": "imageforge",
+      "title": "Core pipeline scaffold",
+      "state": "delivered",
+      "budget": 20,
+      "writtenAt": "2026-10-01",
+      "runDate": "2026-10-12",
+      "deliveredAt": "2026-10-15",
+      "work": "Decode/encode spine, plugin interfaces, CI. The substrate every later stone stands on.",
+      "done": "Round-trip codec suite green; three sample plugins load through the interface.",
+      "setBy": { "by": "maintainer", "at": "2026-10-01" },
+      "versions": 2,
+      "comments": 5,
+      "receipts": [
+        { "at": "2026-10-15", "model": "glm-5.3-flash:cloud", "tokensIn": 18400, "tokensOut": 53100, "cost": 8, "ok": true, "checksum": "sha256:9f2c4b1a77d0", "output": "core-pipeline-v0.1.tar" },
+        { "at": "2026-10-14", "model": "qwen4-35b-a3b", "tokensIn": 22100, "tokensOut": 60400, "cost": 12, "ok": true, "checksum": "sha256:31be88c02efd", "output": "core-pipeline-stage1.tar" }
+      ],
+      "outputs": [ { "file": "core-pipeline-v0.1.tar", "checksum": "sha256:9f2c4b1a77d0", "proof": "https://sample.invalid/if/core-pipeline" } ]
+    },
+    {
+      "id": "if-m2", "projectId": "imageforge",
+      "title": "Image enhancement v1",
+      "state": "delivered",
+      "budget": 30,
+      "writtenAt": "2026-10-16",
+      "runDate": "2026-11-02",
+      "deliveredAt": "2026-11-05",
+      "work": "First enhancement pass: denoise, sharpen, tonal balance. Ships as a plugin over the core.",
+      "done": "PSNR improvement >= 2dB on the sample set; plugin lands in the registry.",
+      "setBy": { "by": "maintainer", "at": "2026-10-16" },
+      "versions": 3,
+      "comments": 11,
+      "receipts": [
+        { "at": "2026-11-05", "model": "glm-5.3-flash:cloud", "tokensIn": 35200, "tokensOut": 88100, "cost": 14, "ok": true, "checksum": "sha256:5a41b7c0912d", "output": "enhance-v1.mp4" },
+        { "at": "2026-11-03", "model": "glm-5.3-flash:cloud", "tokensIn": 30100, "tokensOut": 77500, "cost": 16, "ok": true, "checksum": "sha256:c77d1203b8fa", "output": "enhance-v1-rc2.mp4" }
+      ],
+      "outputs": [ { "file": "enhance-v1.mp4", "checksum": "sha256:5a41b7c0912d", "proof": "https://sample.invalid/if/enhance-v1" } ]
+    },
+    {
+      "id": "if-m3", "projectId": "imageforge",
+      "title": "AI restoration spike",
+      "state": "failed",
+      "budget": 15,
+      "writtenAt": "2026-11-06",
+      "runDate": "2026-11-14",
+      "deliveredAt": "2026-11-16",
+      "work": "Time-boxed spike: restoration weights through the plugin interface.",
+      "done": "Repair score above baseline, or a written reason it cannot be.",
+      "setBy": { "by": "agent", "name": "kronos", "at": "2026-11-06" },
+      "versions": 1,
+      "comments": 9,
+      "receipts": [
+        { "at": "2026-11-16", "model": "glm-5.3-flash:cloud", "tokensIn": 11800, "tokensOut": 24600, "cost": 15, "ok": false, "checksum": "sha256:ff01c4aa2b39", "output": "restoration-run-1.log", "errorNote": "Repair score 0.4dB BELOW baseline — weights do not fit the plugin interface; spike recorded as a failed receipt. Failure analysis receipt follows (A3 rule)." }
+      ],
+      "outputs": [ { "file": "restoration-run-1.log", "checksum": "sha256:ff01c4aa2b39", "proof": "https://sample.invalid/if/restoration-fail" } ]
+    },
+    {
+      "id": "if-m4", "projectId": "imageforge",
+      "title": "Compression module",
+      "state": "cancelled",
+      "budget": 25,
+      "writtenAt": "2026-11-07",
+      "runDate": "2026-11-18",
+      "work": "Lossless recompression of intermediate frames.",
+      "done": "25% smaller intermediates, decode within 10ms/frame.",
+      "setBy": { "by": "maintainer", "at": "2026-11-07" },
+      "versions": 1,
+      "comments": 6,
+      "cancelledReason": "Approach wrong for HDR intermediates — successor milestone (adaptive codec) will be proposed; 25 held credits released to the project.",
+      "cancelledAt": "2026-11-17",
+      "receipts": [],
+      "outputs": []
+    },
+    {
+      "id": "if-m5", "projectId": "imageforge",
+      "title": "AI image restoration v1",
+      "state": "claimed",
+      "budget": 40,
+      "writtenAt": "2026-11-20",
+      "runDate": "2026-12-22",
+      "work": "Restoration weights refactored to fit the plugin interface; regeneration run against the sample set.",
+      "done": "Repair score >= 4dB above baseline; restoration ships as a plugin + report.",
+      "setBy": { "by": "agent", "name": "kronos", "at": "2026-11-20" },
+      "versions": 2,
+      "comments": 8,
+      "frozenChecksum": "stone:3d81ba9e0f44",
+      "receipts": [],
+      "outputs": []
+    },
+    {
+      "id": "if-m6", "projectId": "imageforge",
+      "title": "Batch converter CLI",
+      "state": "planned",
+      "budget": 20,
+      "writtenAt": "2026-12-01",
+      "work": "Headless CLI over the core: directory in, processed directory out.",
+      "done": "1,000-image batch under 10 minutes on sample hardware.",
+      "setBy": { "by": "maintainer", "at": "2026-12-01" },
+      "versions": 1,
+      "comments": 2,
+      "receipts": [],
+      "outputs": []
+    },
+    {
+      "id": "if-m7", "projectId": "imageforge",
+      "title": "Web importer",
+      "state": "proposed",
+      "budget": 25,
+      "writtenAt": "2026-12-10",
+      "work": "Browser-side importer: pull an image set from a URL set into the pipeline.",
+      "done": "Import wizard lands a set into the editor with original metadata preserved.",
+      "setBy": { "by": "community", "name": "3 sample supporters", "at": "2026-12-10" },
+      "supporters": 12,
+      "versions": 1,
+      "comments": 14,
+      "receipts": [],
+      "outputs": []
+    },
+    {
+      "id": "if-m8", "projectId": "imageforge",
+      "title": "Texture pipeline attempt",
+      "state": "abandoned",
+      "budget": 10,
+      "writtenAt": "2026-10-20",
+      "runDate": "2026-10-30",
+      "work": "Texture synthesis over intermediates.",
+      "done": "Texture atlas demo.",
+      "setBy": { "by": "maintainer", "at": "2026-10-20" },
+      "versions": 1,
+      "comments": 3,
+      "cancelledReason": "Owner abandoned after claim — direction changed; unused hold released to the project (A rule).",
+      "cancelledAt": "2026-10-29",
+      "receipts": [],
+      "outputs": []
+    },
+    {
+      "id": "lk-m1", "projectId": "lenskit",
+      "title": "Fork bootstrap + CI",
+      "state": "delivered",
+      "budget": 5,
+      "writtenAt": "2026-11-03",
+      "runDate": "2026-11-06",
+      "deliveredAt": "2026-11-08",
+      "work": "Stood up the fork: rename, CI, roadmap seeded from the parent's horizons.",
+      "done": "CI green; roadmap file in place.",
+      "setBy": { "by": "maintainer", "at": "2026-11-03" },
+      "versions": 1,
+      "comments": 4,
+      "receipts": [
+        { "at": "2026-11-08", "model": "qwen4-35b-a3b", "tokensIn": 6600, "tokensOut": 19800, "cost": 5, "ok": true, "checksum": "sha256:8b40d2911f56", "output": "lenskit-bootstrap.tar" }
+      ],
+      "outputs": [ { "file": "lenskit-bootstrap.tar", "checksum": "sha256:8b40d2911f56" } ]
+    },
+    {
+      "id": "lk-m2", "projectId": "lenskit",
+      "title": "Enhancement profiles",
+      "state": "delivered",
+      "budget": 10,
+      "writtenAt": "2026-11-10",
+      "runDate": "2026-11-25",
+      "deliveredAt": "2026-11-28",
+      "work": "Five named profiles over the inherited enhancement core (portrait, landscape, print, film, raw).",
+      "done": "Profiles ship with before/after sample set.",
+      "setBy": { "by": "maintainer", "at": "2026-11-10" },
+      "versions": 2,
+      "comments": 6,
+      "receipts": [
+        { "at": "2026-11-28", "model": "glm-5.3-flash:cloud", "tokensIn": 14200, "tokensOut": 41100, "cost": 10, "ok": true, "checksum": "sha256:a1c7e2f0405b", "output": "profiles-pack.tar" }
+      ],
+      "outputs": [ { "file": "profiles-pack.tar", "checksum": "sha256:a1c7e2f0405b", "proof": "https://sample.invalid/lk/profiles" } ]
+    },
+    {
+      "id": "lk-m3", "projectId": "lenskit",
+      "title": "Auto-colorization",
+      "state": "planned",
+      "budget": 15,
+      "writtenAt": "2026-12-05",
+      "work": "Palette prior + edge guidance colorization on top of the enhancement core.",
+      "done": "Colorization within 3% of reference palettes on the sample set.",
+      "setBy": { "by": "maintainer", "at": "2026-12-05" },
+      "versions": 1,
+      "comments": 1,
+      "receipts": [],
+      "outputs": []
+    },
+    {
+      "id": "vs-m1", "projectId": "vidstack",
+      "title": "Player shell",
+      "state": "delivered",
+      "budget": 15,
+      "writtenAt": "2026-10-05",
+      "runDate": "2026-10-20",
+      "deliveredAt": "2026-10-22",
+      "work": "Modular player shell: playlist, keyboard control, terminal-styled OSD.",
+      "done": "Shell passes the keyboard-nav walkthrough on three sample playlists.",
+      "setBy": { "by": "maintainer", "at": "2026-10-05" },
+      "versions": 2,
+      "comments": 7,
+      "receipts": [
+        { "at": "2026-10-22", "model": "glm-5.3-flash:cloud", "tokensIn": 9800, "tokensOut": 33500, "cost": 15, "ok": true, "checksum": "sha256:d20a7f9c6e11", "output": "player-shell.tar" }
+      ],
+      "outputs": [ { "file": "player-shell.tar", "checksum": "sha256:d20a7f9c6e11" } ]
+    },
+    {
+      "id": "vs-m2", "projectId": "vidstack",
+      "title": "Frame codec v2",
+      "state": "delivered",
+      "budget": 25,
+      "writtenAt": "2026-10-25",
+      "runDate": "2026-11-12",
+      "deliveredAt": "2026-11-15",
+      "work": "Second-gen frame codec: HDR intermediates, zero-loss paths for grading.",
+      "done": "HDR round-trip lossless; codec consumed through the interchange interface.",
+      "setBy": { "by": "maintainer", "at": "2026-10-25" },
+      "versions": 3,
+      "comments": 13,
+      "receipts": [
+        { "at": "2026-11-15", "model": "glm-5.3-flash:cloud", "tokensIn": 26400, "tokensOut": 79000, "cost": 18, "ok": true, "checksum": "sha256:44ea9110bb73", "output": "framecodec-v2.tar" },
+        { "at": "2026-11-14", "model": "glm-5.3-flash:cloud", "tokensIn": 24700, "tokensOut": 71200, "cost": 7, "ok": true, "checksum": "sha256:71b3d505a2c8", "output": "framecodec-v2-rc.mp4" }
+      ],
+      "outputs": [ { "file": "framecodec-v2.tar", "checksum": "sha256:44ea9110bb73", "proof": "https://sample.invalid/vs/framecodec" } ]
+    },
+    {
+      "id": "vs-m3", "projectId": "vidstack",
+      "title": "HDR path",
+      "state": "claimed",
+      "budget": 30,
+      "writtenAt": "2026-11-28",
+      "runDate": "2026-12-15",
+      "work": "End-to-end HDR display path over codec v2 (p10 pipeline).",
+      "done": "HDR clip renders correct on all three sample displays.",
+      "setBy": { "by": "maintainer", "at": "2026-11-28" },
+      "versions": 2,
+      "comments": 5,
+      "frozenChecksum": "stone:772e0d61aa09",
+      "receipts": [],
+      "outputs": []
+    },
+    {
+      "id": "vs-m4", "projectId": "vidstack",
+      "title": "Live captions module",
+      "state": "cancelled",
+      "budget": 20,
+      "writtenAt": "2026-11-30",
+      "runDate": "2026-12-15",
+      "work": "Live caption overlay wired to a vendor STT feed.",
+      "done": "Captions under 300ms latency in the shell.",
+      "setBy": { "by": "maintainer", "at": "2026-11-30" },
+      "versions": 1,
+      "comments": 4,
+      "cancelledReason": "Vendor dependency died mid-claim — cancelling rather than pretending; 20 held credits released to the project.",
+      "cancelledAt": "2026-12-03",
+      "receipts": [],
+      "outputs": []
+    },
+    {
+      "id": "vs-m5", "projectId": "vidstack",
+      "title": "Renderer plugins",
+      "state": "planned",
+      "budget": 20,
+      "writtenAt": "2026-12-08",
+      "work": "Plugin interface for renderer backends (software first).",
+      "done": "Two renderer plugins run through one interface.",
+      "setBy": { "by": "maintainer", "at": "2026-12-08" },
+      "versions": 1,
+      "comments": 0,
+      "receipts": [],
+      "outputs": []
+    },
+    {
+      "id": "ah-m1", "projectId": "audiohaus",
+      "title": "Mixer engine",
+      "state": "delivered",
+      "budget": 20,
+      "writtenAt": "2026-10-08",
+      "runDate": "2026-10-25",
+      "deliveredAt": "2026-10-27",
+      "work": "Node-graph mixer engine, 32-channel bus, sample-accurate scheduling.",
+      "done": "Glitch-free playback of the 16-node sample graph.",
+      "setBy": { "by": "maintainer", "at": "2026-10-08" },
+      "versions": 2,
+      "comments": 5,
+      "receipts": [
+        { "at": "2026-10-27", "model": "qwen4-35b-a3b", "tokensIn": 11300, "tokensOut": 36700, "cost": 12, "ok": true, "checksum": "sha256:6cc1f83b7a20", "output": "mixer-engine.tar" },
+        { "at": "2026-10-26", "model": "qwen4-35b-a3b", "tokensIn": 10200, "tokensOut": 33900, "cost": 8, "ok": true, "checksum": "sha256:1f9d4027ee63", "output": "mixer-engine-rc.mp3" }
+      ],
+      "outputs": [ { "file": "mixer-engine.tar", "checksum": "sha256:6cc1f83b7a20" } ]
+    },
+    {
+      "id": "ah-m2", "projectId": "audiohaus",
+      "title": "Spatial audio",
+      "state": "planned",
+      "budget": 25,
+      "writtenAt": "2026-11-15",
+      "work": "First-order ambisonics monitoring path in the mixer.",
+      "done": "Spatial mix exports with head-tracked monitoring.",
+      "setBy": { "by": "maintainer", "at": "2026-11-15" },
+      "versions": 1,
+      "comments": 2,
+      "receipts": [],
+      "outputs": []
+    },
+    {
+      "id": "ah-m3", "projectId": "audiohaus",
+      "title": "DAW bridge spike",
+      "state": "failed",
+      "budget": 15,
+      "writtenAt": "2026-11-22",
+      "runDate": "2026-12-05",
+      "deliveredAt": "2026-12-07",
+      "work": "Bridge plugin protocol into a desktop DAW host.",
+      "done": "Round-trip a project file out and back unchanged.",
+      "setBy": { "by": "maintainer", "at": "2026-11-22" },
+      "versions": 1,
+      "comments": 7,
+      "receipts": [
+        { "at": "2026-12-07", "model": "glm-5.3-flash:cloud", "tokensIn": 8700, "tokensOut": 20400, "cost": 15, "ok": false, "checksum": "sha256:e5801cb93f7d", "output": "daw-bridge-spike.log", "errorNote": "Host plugin format is closed — bridge cannot round-trip; spike failed, recorded as a real result." }
+      ],
+      "outputs": [ { "file": "daw-bridge-spike.log", "checksum": "sha256:e5801cb93f7d" } ]
+    },
+    {
+      "id": "ah-m4", "projectId": "audiohaus",
+      "title": "Plugin sandbox",
+      "state": "proposed",
+      "budget": 30,
+      "writtenAt": "2026-12-14",
+      "work": "Sandboxed execution for third-party mixer plugins.",
+      "done": "Sample plugin runs restricted: no network, no file system outside its own.",
+      "setBy": { "by": "community", "name": "2 sample supporters", "at": "2026-12-14" },
+      "supporters": 7,
+      "versions": 1,
+      "comments": 3,
+      "receipts": [],
+      "outputs": []
+    },
+    {
+      "id": "mn-m1", "projectId": "meshnet",
+      "title": "Mesh bootstrap",
+      "state": "delivered",
+      "budget": 10,
+      "writtenAt": "2026-11-03",
+      "runDate": "2026-11-12",
+      "deliveredAt": "2026-11-14",
+      "work": "Peer discovery + handshake over the sample relay.",
+      "done": "Eight peers discover and handshake in the sandbox.",
+      "setBy": { "by": "maintainer", "at": "2026-11-03" },
+      "versions": 1,
+      "comments": 2,
+      "receipts": [
+        { "at": "2026-11-14", "model": "qwen4-35b-a3b", "tokensIn": 5100, "tokensOut": 17400, "cost": 10, "ok": true, "checksum": "sha256:90d3c6f15b28", "output": "mesh-bootstrap.tar" }
+      ],
+      "outputs": [ { "file": "mesh-bootstrap.tar", "checksum": "sha256:90d3c6f15b28" } ]
+    },
+    {
+      "id": "mn-m2", "projectId": "meshnet",
+      "title": "Token routing",
+      "state": "delivered",
+      "budget": 20,
+      "writtenAt": "2026-11-16",
+      "runDate": "2026-11-30",
+      "deliveredAt": "2026-12-02",
+      "work": "Compute-credit token routing across peers with settlement receipts.",
+      "done": "Route a credit exchange between two peers; settlement receipt lands in both ledgers.",
+      "setBy": { "by": "maintainer", "at": "2026-11-16" },
+      "versions": 2,
+      "comments": 9,
+      "receipts": [
+        { "at": "2026-12-02", "model": "glm-5.3-flash:cloud", "tokensIn": 16900, "tokensOut": 48200, "cost": 14, "ok": true, "checksum": "sha256:2b7f5d806a34", "output": "token-routing.tar" },
+        { "at": "2026-12-01", "model": "glm-5.3-flash:cloud", "tokensIn": 15800, "tokensOut": 45100, "cost": 6, "ok": true, "checksum": "sha256:8820cb4e9d15", "output": "token-routing-rc.tar" }
+      ],
+      "outputs": [ { "file": "token-routing.tar", "checksum": "sha256:2b7f5d806a34", "proof": "https://sample.invalid/mn/routing" } ]
+    },
+    {
+      "id": "mn-m3", "projectId": "meshnet",
+      "title": "Trusted-relay design",
+      "state": "abandoned",
+      "budget": 10,
+      "writtenAt": "2026-11-20",
+      "runDate": "2026-12-05",
+      "work": "Trusted-relay tier for regulated compute exchanges.",
+      "done": "Relay tier spec.",
+      "setBy": { "by": "agent", "name": "kronos", "at": "2026-11-20" },
+      "versions": 1,
+      "comments": 4,
+      "cancelledReason": "Owner abandoned after claim — regulatory reading changed the approach; unused hold released to the project (A rule).",
+      "cancelledAt": "2026-11-29",
+      "receipts": [],
+      "outputs": []
+    },
+    {
+      "id": "mn-m4", "projectId": "meshnet",
+      "title": "Economic layer",
+      "state": "planned",
+      "budget": 30,
+      "writtenAt": "2026-12-10",
+      "work": "Stake/fee model for relay routing — the fork-window clock and settlement rules.",
+      "done": "Model paper + simulator over the routing table.",
+      "setBy": { "by": "maintainer", "at": "2026-12-10" },
+      "versions": 1,
+      "comments": 1,
+      "receipts": [],
+      "outputs": []
+    }
+  ],
+  "forks": [
+    { "parent": "imageforge", "child": "lenskit", "forkedAt": "2026-11-02", "note": "enhancement specialization forked out of imageforge" }
+  ],
+  "interchanges": [
+    { "type": "integration", "label": "frame codec v2", "a": { "project": "imageforge", "milestone": "if-m2" }, "b": { "project": "vidstack", "milestone": "vs-m2" } },
+    { "type": "dependency", "label": "enhancement core", "a": { "project": "lenskit", "milestone": "lk-m2" }, "b": { "project": "imageforge", "milestone": "if-m1" } }
+  ]
+}
