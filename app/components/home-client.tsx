@@ -725,7 +725,17 @@ export function UnifiedCard({ slug, pool, info, claimedMap, vote, followedSlugs 
     budget_credits: 0, funded_usd: 0, donors: 0, pct: 0, deadline: "", category: "",
     subcategory: "", receipts: 0, repo_url: null };
   const isBase = cur.slug === slug;
-  const cycle = (d: 1 | -1) => setI(x => (x + d + bin.length) % bin.length);
+  // GUI 12/18 — the cycle sound (Gui's up-and-down file): plays on every
+  // ▲/▼ category-bin cycling press, on every project's card.
+  let cycleAudio: HTMLAudioElement | null = null;
+  const cycleSound = () => {
+    try {
+      cycleAudio ??= new Audio("/sfx/cycle-updown.mp3");
+      cycleAudio.currentTime = 0;
+      cycleAudio.play().catch(() => { /* silent-safe */ });
+    } catch { /* silent */ }
+  };
+  const cycle = (d: 1 | -1) => { cycleSound(); setI(x => (x + d + bin.length) % bin.length); };
   const claimed = (cur as { claimed?: number }).claimed ?? claimedMap?.[cur.slug] ?? 1;
   const status = !claimed ? "UNCLAIMED" : cur.receipts > 0 ? "RUNNING" : "STANDBY";
   const laneLabel = (cur.subcategory || cur.category || "catalog").replace(/[-_]+/g, " ");
