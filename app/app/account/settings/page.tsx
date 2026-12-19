@@ -1,4 +1,28 @@
 "use client";
+import { soundsOn, setSoundsOn } from "../../../components/sfx";
+
+function SoundsRow() {
+  const [on, setOn] = useState(true);
+  useEffect(() => {
+    setOn(soundsOn());
+    const sync = () => setOn(soundsOn());
+    window.addEventListener("cf-sounds", sync as EventListener);
+    window.addEventListener("storage", sync as EventListener);
+    return () => {
+      window.removeEventListener("cf-sounds", sync as EventListener);
+      window.removeEventListener("storage", sync as EventListener);
+    };
+  }, []);
+  return (
+    <Row
+      label="Sounds"
+      desc="Every platform sound (drops, saves, warnings, cycling). The header's speaker icon controls the same switch. On by default; your pick persists until you change it."
+      on={on}
+      onClick={() => setSoundsOn(!on)}
+    />
+  );
+}
+
 // D1.4 USER SETTINGS (Gui 11/19): the honest control room. Chrome-style toggle
 // switches, categorized. REAL (wired to users.prefs): personalization.
 // PLACEHOLDERS (styled, inert, honestly labeled - the milestone follows);
@@ -96,6 +120,7 @@ export default function SettingsPage() {
             on={real("personalization")}
             onClick={() => persist({ ...prefs, personalization: !real("personalization") })}
           />
+          <SoundsRow />
           <Row
             label="Weekly digest"
             desc="A Monday email: new projects in your categories, milestones that posted since your last visit."

@@ -8,6 +8,7 @@
 // rail with drawers + REAL counts from /api/categories.
 import Link from "next/link";
 import StackBarToggle from "./stack-bar-toggle";
+import SoundsToggle from "./sounds-toggle";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { orgs } from "../lib/data";
@@ -304,6 +305,7 @@ export function AppHeader() {
             />
           </form>
           <div className="actions">
+            <SoundsToggle />
             <StackBarToggle label="create stack" />
             <Link className="ghost" href="/stacks">Browse stacks</Link>
             <Link className="ghost" href="/start">Start a project</Link>

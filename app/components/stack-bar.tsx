@@ -17,6 +17,7 @@
 
 import { useEffect, useState, useCallback, useRef } from "react";
 import Link from "next/link";
+import { playSfx } from "./sfx";
 import CfCarousel from "../app/components/cf-carousel";
 import { artThumb, artFor } from "../lib/art-map";
 
@@ -222,23 +223,8 @@ export default function StackBar() {
       dropAudio.play().catch(() => { /* silent-safe */ });
     } catch { /* silent */ }
   };
-  let warnAudio: HTMLAudioElement | null = null;
-  const warnSound = () => {
-    try {
-      warnAudio ??= new Audio("/sfx/stack-warn.mp3");
-      warnAudio.currentTime = 0;
-      warnAudio.play().catch(() => { /* silent-safe */ });
-    } catch { /* silent */ }
-  };
-  let saveAudio: HTMLAudioElement | null = null;
-  const saveSound = () => {
-    try {
-      saveAudio ??= new Audio("/sfx/stack-save.mp3");
-      saveAudio.volume = 0.5;
-      saveAudio.currentTime = 0;
-      saveAudio.play().catch(() => { /* silent-safe */ });
-    } catch { /* silent */ }
-  };
+  const warnSound = () => playSfx("/sfx/stack-warn.mp3", 0.6);
+  const saveSound = () => playSfx("/sfx/stack-save.mp3", 0.5);
 
   if (!open) {
     // The quiet bubble: the bin holds tools (named or the nameless session bin).
