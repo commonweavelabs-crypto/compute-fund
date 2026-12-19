@@ -4,6 +4,10 @@
 > shipped behavior (v3.1, 12/18). Use it for the explainer video, onboarding
 > copy, and future changes.
 
+> STATUS 12/18: **v3.1 closed.** 15 commits a3d74ec..8cd380b, all pushed and
+> deployed (prod :8873). The era ledger lives in docs/OPS-MANAGER.md
+> ("STACK-BAR ERA"); the explainer = docs/video-scripts/CF-STK01-STACK-BAR-EXPLAINER.md.
+
 ## What a stack is
 
 A **stack** is a *playlist* — for tools instead of songs. Inside Compute Fund,
@@ -46,9 +50,13 @@ discoverability layer**:
    earns its own version row.
 7. **The claim.** An optional one-liner — "what this stack does" — with the
    stack in the save and edited via the bar.
-8. **Sounds (one meaning each):** nav click (roster), drop chime (a project
-   landed in the bin), save chime (the playlist is live), wrong-buzzer (save
-   pressed before naming). All user-gesture triggered, all silent-safe.
+8. **Sounds (one meaning each):** nav click (roster + card hover), drop chime
+   (a project landed in the bin), save chime (the playlist is live),
+   wrong-buzzer (save pressed before naming — the button itself flips yellow
+   until named), cycle chime (the card's ▲▼ category-bin arrows). All routed
+   through `components/sfx.ts` — ONE gate; the header's sliding speaker-switch
+   (icon inside the knob) + the Sounds row in platform settings control it;
+   ON by default, persisted per browser. No raw `Audio()` outside sfx.ts.
 
 ## Surfaces
 

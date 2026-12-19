@@ -135,3 +135,29 @@ Supabase auto-pause mystery solved (NOT deletion) + restored + guardian deployed
 - 2026-11-07 SESSION-SECRET HARDENING: CF_AUTH_SECRET was unset = sessions HMAC'd with the repo-documented dev default (forgery risk). Rotated to a strong 96-char hex secret in .env.local (git-ignored). All pre-rotation cookies invalidated (user:null on old cookies = by design). The claim-proof law (github_handle binding) = also live: misdirected claims 403 with the maintainer named.
 - 2026-11-07 530 OUTAGE: stuck cloudflared (edge conns dead, process alive) = HTTP 530 despite origin 200. Restart law: kill by CommandLine, relaunch with GLOBAL-flag order (`cloudflared tunnel --config <path> run <id>` — `--config` AFTER `run` prints help and dies), exe at C:/Users/Guilherme/bin/cloudflared.exe, detached, log scratch/tunnel.log; verify 4 "Registered tunnel connection" lines + 200.
 - ACCOUNTS CHARTER written (docs/ACCOUNTS-CHARTER.md): Personal=root auto-provisioned on first GitHub login; Organization optional inside a personal account, transferable (standing law); real names always optional; handle immutable from OAuth; claim CTA for signed-out visitors = friendly Connect-GitHub card with maintainer-match fine print (verified live on /p/rea-video).
+
+
+## STACK-BAR ERA — 2026-12-18 (v3.1, closed)
+Commits (order): a3d74ec → d7e1d7b → 9b3c9a9 → 76872e9 → 15f3bd3 → 595c3ad → 77b0473 → cba4ceb → 0b34f5e → cb4b031-ish → a24eca7 → d4e533e → c59f65a → dc06860 → 8cd380b (15 commits, all pushed; every build rc 0, routes probed 200).
+
+SHIPPED
+- Stack-bar v3.1 (the builder workflow): NAMELESS-FIRST (no inherited names, stale names+claims purged); add freely, the name requested ONLY at save (the save button itself flips to the yellow "name the stack to save" + the wrong-buzzer until named); the optional claim line back; post-save reset → "+ create new stack"; the quiet bubble with a count badge; per-user ownership + the honest sign-in gate; the builder dropdown = in-progress bins + saved stacks (top 8, mouse-wheel scroll) + view-all → My stacks; edit-in-builder (unsaved edits protected); the shared-stack CUE (stackTwins: exact-set matches across public stacks + "first named by" = the oldest public stack — live in the builder, on My stacks rows); the save feedback = one line + a My stacks button.
+- Server: findIdenticalStack dedupe (identical re-save = existing stack; changed items = a version row), deleteStack (owner-only, cascade + the stack_deleted receipt), GET /api/stacks/twins, POST validation = title 2+/claim 3+ with instructive messages, the pending-money law (demo != 2) EVERYWHERE incl. gateway credits + stone weights.
+- My stacks = homepage-style rows (one CfCarousel row per stack, edit-in-builder + delete-with-confirm); /stacks = one row per stack, featured first, newest on top, zero bundled cards; /discover = FOR YOU strip as a real homepage row + the board's unified cards w/ pools; /p + /stack + /account + /report + policy/privacy + search-data polished; project pages honest (real budget, safe links JSON, no fabricated OrgChip stats).
+- SOUNDS (5, one meaning each): drop / save / wrong-buzzer / cycle / nav-click — all through the master gate (components/sfx.ts), an icon-in-knob sliding toggle in the header + a Sounds row in platform settings (persisted, ON by default, site-wide sync). The cycle sound = the file's natural pitch (the pitch experiments = rejected, revert-friendly).
+- Docs: docs/SPECS/STACK-BAR.md (module spec, all laws) + docs/video-scripts/CF-STK01-STACK-BAR-EXPLAINER.md (naming/Leah script, 312 words ≈ 1.8 min) — VO renders to Desktop/CF-STK01-stacks-explainer-leah.wav + .ogg; visual pass pending (GPU-free window).
+
+THE STRUGGLES THAT LED HERE (for whoever inherits this)
+1. The React #310 crash ("the page couldn't load" on any + stack click): the twins useEffect was registered AFTER the bar's early returns = a conditional-hooks violation; signed-in only, so signed-out E2E passed. Law: every hook lives above ANY early return.
+2. The infinite sync loop: the bar's mount effect re-bound on every 'me' identity change; each sync re-fetched + setMe → loop; every iteration PURGED empty drafts + reset the bin = names vanished + drops reverted microseconds after landing (sound played, UI reset). Law: register listeners once ([] deps), read `me` from a ref; purge only dead EMPTY drafts that are not the stored active.
+3. TWO bars mounted at once (the layout's + /stacks's own): every event hit both, states diverged. Law: StackBar mounts ONLY via the layout — no page-level instances.
+4. better-sqlite3 null-prototype rows crossing into client components = the Next 16 "only plain objects" crash — clone before the boundary.
+5. cacheComponents prepasses reach module helpers before page-level opt-outs: currentUser() awaits connection() first (Date.now in the session check = the 500 class).
+6. The harness cannot synthesize React 19 controlled-input state (native setters + synthetic input events do not reach state): use CDP Input for real keys, or make inputs DOM-truth (uncontrolled refs).
+7. Pending money: every donations sum = demo != 2, no exceptions (a checkout session left open minted credit).
+
+OPEN THREADS (future sessions)
+- CF-STK01 visual pass + cut (script + VO ready).
+- Another session's parked /admin + takedown-request routes (uncommitted, in the tree — NOT mine to sweep).
+- Stacks: rename-on-save toggle for versions (v1/v2 naming), stack search rank tuning, share links.
+- The pitch lab variants (B ladder / C jitter) = scratch/cycle-pitch-lab.html if a sound pass ever reopens.
