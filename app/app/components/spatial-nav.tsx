@@ -8,6 +8,7 @@
 // :focus-visible outlines plus the card :focus-within outline.
 
 import { useEffect } from "react";
+import { playSfx } from "../../components/sfx";
 
 export default function SpatialNav() {
   useEffect(() => {
@@ -161,14 +162,7 @@ export default function SpatialNav() {
     };
     // GUI 12/07 — game-menu click on every arrow-key move (user-provided sound).
     let clickAudio: HTMLAudioElement | null = null;
-    const click = () => {
-      try {
-        clickAudio ??= new Audio("/sfx/nav-click-a.mp3");
-        clickAudio.volume = 0.55;
-        clickAudio.currentTime = 0;
-        clickAudio.play().catch(() => {});
-      } catch { /* audio unavailable — silent */ }
-    };
+    const click = () => playSfx("/sfx/nav-click-a.mp3", 0.55);
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
       const t = e.target as HTMLElement | null;

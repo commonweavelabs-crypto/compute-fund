@@ -213,16 +213,8 @@ export default function StackBar() {
     } catch { /* ignore */ }
   }, [me]);
 
-  // ── sounds ──
-  let dropAudio: HTMLAudioElement | null = null;
-  const dropSound = () => {
-    try {
-      dropAudio ??= new Audio("/sfx/stack-drop.mp3");
-      dropAudio.volume = 0.5;
-      dropAudio.currentTime = 0;
-      dropAudio.play().catch(() => { /* silent-safe */ });
-    } catch { /* silent */ }
-  };
+  // ── sounds (all through the master gate) ──
+  const dropSound = () => playSfx("/sfx/stack-drop.mp3", 0.5);
   const warnSound = () => playSfx("/sfx/stack-warn.mp3", 0.6);
   const saveSound = () => playSfx("/sfx/stack-save.mp3", 0.5);
 
