@@ -59,11 +59,15 @@ went and who set the stone. A later Network view shows many projects on one shar
   position rejected).
 - **Lane adjacency**: linked projects (fork pairs, interchange pairs) put no other rail
   between them. The projects-array order is the lane order (data order, not coordinates).
-- **Own-line emphasis for project pages vs network emphasis** — Gui's pick was deferred
-  ("keep going" = proceed). DEFAULT, PENDING-CONFIRMATION: project pages use OWN-LINE
-  emphasis (selected line bright, connected projects dimmed, verified variant B); network
-  emphasis (variant A) becomes the later Network View. Both modules stay in the repo as the
-  acceptance oracle until integration replaces them.
+- **Own-line emphasis for project pages vs network emphasis** — RESOLVED 2026-12-21 (Gui): the
+  lab v1.1 combined map is the pick — `timeline-map-lab/transit-map.html` (local-only lab
+  repo, commit ae1f962). One map, two lenses: ALL (ecosystem, every lane equal) ⇄ single
+  project (isolate/center/highlight) + compare mode + grid/spacing/pan/sound controls.
+  Refinement list pending (v1.2; known: trail-stone labels repeat "Renderer plugins" on
+  every lane). Variants A (network) and B (own-line) and variant-c.html remain in
+  docs/SPECS/timeline-map/ as the lineage; the lab file is the design of record for
+  integration. See lab HANDOFF.md + TIMELINE-BRAINSTORM-3.md (§4 documents the DATA-object
+  seam for live-data wiring).
 - **Interchange vocabulary** per the Fleckner reference sheet (docs/SPECS/transit-map-refs/):
   white capsule with dark outline at the connector; solid stroke = integration, dashed =
   dependency; connectors route under rails, orthogonal elbows, capsule at the crossing.
