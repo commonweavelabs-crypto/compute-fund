@@ -4,6 +4,19 @@ Status: plan written on Gui's order (voice, 2026-12-21): "plan first with every 
 then execute." NOTHING here is built until Gui's go. Both halves below become ledger
 rows CF-S12 / CF-S13 in the same commit as this spec.
 
+## PLACEMENT LAW (Gui, voice 2026-12-21, supersedes the earlier question)
+- The map is PER-PROJECT and lives INSIDE that project's own page (the card
+  click-through). It is NOT a sitewide surface — "every individual project has its
+  own map."
+- Exception, COMPUTE FUND ONLY: an enclosed modular card on the home page — the map
+  in its own windowed card, the Compute Fund logo + name under the map, showing ONLY
+  Compute Fund's milestones. MODULAR LAW: built as a removable module; removing it =
+  deleting the module, nothing else changes.
+- DYNAMIC LAW: the map always reads the project's canonical data at request time —
+  a creator (or agent) adding a milestone, a fork, or closing a row updates the map
+  with NO manual regeneration step. Compute Fund's map obeys the same law (the
+  ledger IS its canonical data; the page re-reads on focus + stale marker).
+
 Sources of law (read before building):
 - docs/SPECS/_existing-milestone-rules-digest.md (the ChatGPT rules digest — every
   mapping decision below cites it; §8 disagreements are resolved at the end).
@@ -48,6 +61,10 @@ Data flow (the bridge, in build order):
    desktop horizontal and mobile vertical layouts (computed layout, no stored coords;
    keyboard-focusable stations; filters ALL/DELIVERED/CLAIMED/HORIZON; proposals rule
    survives).
+   PLACEMENT (Gui 2026-12-21, above): per-project inside the project page only; the
+   ONLY home-page map is the Compute Fund module card (logo + name under the map,
+   removable module). DYNAMIC: the map re-reads canonical data (on request + focus);
+   adding a milestone or closing one updates it with no manual step.
 4. Real-time-ness: the page re-fetches on focus (the map updates when agents commit;
    a "updated <time> ago" line says how fresh). No polling loops, no websockets in v1.
 5. QA: browser E2E on the live map (station opens its panel, filters work, mobile
