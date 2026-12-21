@@ -1,0 +1,26 @@
+{
+ "month": "2026-11",
+ "status": "DRAFT",
+ "gate_min": 40,
+ "total": 3,
+ "unique": 2,
+ "zero_result": 1,
+ "hot": [
+  [
+   "social",
+   2
+  ]
+ ],
+ "zero_gaps": [
+  [
+   "nfth-zqxj-empty2",
+   1
+  ]
+ ],
+ "day_volume": [
+  [
+   "2026-11-18",
+   3
+  ]
+ ]
+}
