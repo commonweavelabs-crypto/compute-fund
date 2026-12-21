@@ -1,0 +1,126 @@
+# SPEC: milestone transit map with LIVE real data + the agent protocol (2026-12-21)
+
+Status: plan written on Gui's order (voice, 2026-12-21): "plan first with every detail,
+then execute." NOTHING here is built until Gui's go. Both halves below become ledger
+rows CF-S12 / CF-S13 in the same commit as this spec.
+
+Sources of law (read before building):
+- docs/SPECS/_existing-milestone-rules-digest.md (the ChatGPT rules digest — every
+  mapping decision below cites it; §8 disagreements are resolved at the end).
+- docs/SPECS/TIMELINE-BRAINSTORM.md (v2 state machine: delivered / failed /
+  cancelled-with-reason / claimed / planned / abandoned / community-proposal; NO
+  'blocked' state exists) and TIMELINE-BRAINSTORM-2.md (visual laws: color = project
+  identity, shape = state glyph, time moves forward, computed layout).
+- docs/SPECS/transit-map-refs/ (interchange-glyph sheet = the rule source Gui ordered).
+- docs/SPECS/TIMELINE-VISUALIZER-SPEC.md + PICK (2026-12-21, Gui): lab v1.1 combined map
+  (two lenses ALL <=> single project) is the chosen design; refinements (v1.2) pending;
+  lab merges to this repo on Gui's word.
+
+## HALF ONE (CF-S12): the transit map renders REAL milestones on project pages
+
+Goal: /p/compute-fund (and later every project with milestones) shows the lab v1.1
+combined transit map fed by the REAL ledger — Gui watches milestones get checked off
+in real time as agents complete them.
+
+Data flow (the bridge, in build order):
+1. `scripts/ledger-to-transit.py` (Python, stdlib, CPU-light — runs in the agent's own
+   turn or on request): parses `docs/MILESTONES.md` rows (the generated table) +
+   `app/lib/milestone-cards` fields and emits the transit-map DATA SHAPE from
+   `docs/SPECS/timeline-map/sample-data.json` (station fields exactly: id, title,
+   state, budget_claimed, opened_at, delivered_at, receipts[], credits{}, record{}).
+   Output: `app/lib/transit-data/compute-fund.json` (committed; regenerable).
+2. Mapping table (the ONLY state translation; cites the digest):
+   - led `done` (with proof) -> `delivered` (receipt line = the proof commit/link;
+     hash = the commit sha; "delivered_at" = the ledger regeneration date).
+   - `in progress` -> `claimed` (work_notes = the row's Note; run window = claimed
+     date from the Note's claim line if present).
+   - `open` -> `planned` (no budget shown until the milestone carries one).
+   - `unverified` -> `planned` + a small `unverified` mark (digest §1: agent-facing
+     statuses are not product words; the mark is honest, not a fake state).
+   - `on hold` -> `abandoned` with reason = the row's Note (law: cancel-never-delete,
+     the stone stays on the line).
+   - Falsified milestones (when they exist) -> `failed` + public failure-analysis link
+     (digest §2; A3). No fabricated failures: the map never invents one.
+3. Serve: extend the EXISTING `/api/milestones/[slug]` (CF-S08) to emit the transit
+   shape alongside the card payload; page component `TransitMap` (ported from the lab
+   module, v1.1 design + v1.2 fixes) renders it for any project whose
+   `roadmap_source` is set (compute-fund first). One data file drives BOTH the
+   desktop horizontal and mobile vertical layouts (computed layout, no stored coords;
+   keyboard-focusable stations; filters ALL/DELIVERED/CLAIMED/HORIZON; proposals rule
+   survives).
+4. Real-time-ness: the page re-fetches on focus (the map updates when agents commit;
+   a "updated <time> ago" line says how fresh). No polling loops, no websockets in v1.
+5. QA: browser E2E on the live map (station opens its panel, filters work, mobile
+   breakpoint vertical, keyboard walk) + the count of stations == the ledger row count.
+6. Scope guard: this is a RENDER of ledger status. It does NOT create a milestones
+   DB table, doesn't move money, and does not contradict SPEC-V2 (the real
+   Milestone object with budgets/lots/veto stays R-series work).
+
+## HALF TWO (CF-S13): the agent-to-platform milestone protocol
+
+Goal: any agent (Quinn, Hermes, Ornith, a creator's own agent) connects to Compute
+Fund and manages a project's milestones — read, propose, claim, close-with-proof —
+and what it does lands on the public map automatically.
+
+Decision (recommendation, Gui confirms): MCP server, HTTP-streamable, hosted at
+https://computefund.dev/mcp. Why MCP: it is the connection standard agents already
+speak (Hermes, Claude, Cursor), one URL — no local install, no per-agent fork of a
+CLI; the thin CLI (`npx compute-fund-cli` or a small `cf` script in the repo) wraps
+the same REST verbs for agents without MCP. CLI ships only if a real agent needs it
+— it is 30 lines over the same routes.
+
+Tool set (MCP tools = REST routes behind them):
+- READ (public, no auth, cache-friendly):
+  - `search_projects(q, category?, limit?)` -> /api/pubproj search equivalents
+  - `get_project(slug)` -> full pubproj payload (incl. roadmap + CFR)
+  - `list_milestones(slug)` -> the transit data shape (CF-S12)
+  - `search_open_data(...)` -> /api/search-data (CC0 signals)
+- WRITE (auth required):
+  - `propose_milestone(slug, {title, intent, question_list, budget_claimed,
+    done_criteria, falsified_by})` -> appends to the project's roadmap source as
+    `unverified` + a `milestone-proposed` receipt (drafted [VOICE], per the digest's
+    input-output law: the agent writes the work order, humans approve on the
+    [VOICE] layer review).
+  - `claim_milestone(slug, milestone_id)` -> sets `in progress` + claimant + date;
+    the milestone budget claim rides the claim-valve laws when money is real
+    (Phase 4 regimes; today = a ledger event + receipt, zero money movement).
+  - `close_milestone(slug, milestone_id, {proof_url, work_notes})` -> requires
+    proof (commit/live page/file path); without proof the tool REFUSES (the ledger's
+    own rule); a correction closes append-only.
+  - `append_note(slug, milestone_id, note)`.
+- Every write = an append-only receipt row + an event row (no UPDATE/DELETE law,
+  digest §3). Status transitions are RECORDED, never overwritten (correction receipts).
+
+Auth shape (agents, not browsers):
+- `/account/agents` page (D1 identity): after GitHub login the user mints a
+  project-scoped AGENT TOKEN (`cfa_...`, one per project per agent, show-once,
+  revocable, rate-limited). The token names: project slug, agent name, scopes
+  (read always; write bits enabled by the user). MCP write tools carry it as a
+  bearer header; MCP read tools need nothing.
+- The server resolves the token -> user -> ownership check (the claim-ownership law,
+  digest §6: only a verified owner's agent claims/closes their project's
+  milestones; everyone may propose on UNCLAIMED projects per the open gates).
+- Honeypot + hourly rate limits ride the same POST rules as the report page.
+
+Order of build (one milestone row per commit, claim-first, Quinn-pattern):
+1. ledger-to-transit.py + the JSON + commit (map data on record).
+2. /api/milestones extension + TransitMap component on /p/compute-fund + E2E.
+3. Agent tokens: schema (agent_tokens), /account/agents page + mint/revoke routes.
+4. MCP read tools (public) at /mcp + CLI shim.
+5. Write tools (propose/claim/close/note) + receipts + ownership gate.
+6. Second project wiring it end to end (a sandbox CFQ stub), then Gui's dogfood.
+
+Open decisions for Gui (numbered, answer when ready — none block this planning):
+1. Map placement: replace the milestone-cards widget with the transit map on
+   /p/compute-fund, or show BOTH (map + cards) at first?
+2. MCP-first agreed? (alternative: API + CLI only, MCP later.)
+3. Should PROPOSALS from public agents (not owners) surface on the map as
+   community-proposal stations, or hold in a review inbox until the owner waves?
+4. The digest's §8-1 unspent-credit contradiction: the map never shows a
+   return-to-fund state until he picks a side.
+
+## What this is NOT
+- No video, no GPU, no model runs (resource law while Quinn builds).
+- No merge of Quinn's sandbox; his rows keep their lanes; the map reads the main
+  ledger only.
+- Nothing ships to the public site without Gui's sign-off law.
