@@ -11,6 +11,10 @@
     --tx:#d7e4dc; --tx-dim:#7e948a; --phos:#5cff9d; --amber:#ffc95c; --red:#ff6b57;
     --mono:ui-monospace,'Cascadia Mono','JetBrains Mono',Menlo,Consolas,monospace;
   }
+  /* P1/P2/P4 — paint-order halo on every map label: a bg-coloured stroke painted
+     behind the fill, so a caption stays readable when it crosses a rail, the fork
+     curve or the TODAY line. */
+  #world text{paint-order:stroke; stroke:#0c1013; stroke-width:3px; stroke-linejoin:round}
   *{box-sizing:border-box; margin:0; padding:0}
   html,body{height:100%}
   body{background:var(--bg); color:var(--tx); font-family:var(--mono); font-size:13px;
@@ -50,7 +54,7 @@
   #mapwrap{flex:1; position:relative; min-width:0; min-height:0}
   svg#map{width:100%; height:100%; display:block; cursor:grab; touch-action:none}
   svg#map.dragging{cursor:grabbing}
-  svg text{font-family:var(--mono); pointer-events:none; user-select:none}
+  svg text{font-family:var(--mono); pointer-events:none; user-select:none; paint-order:stroke; stroke:#0c1013; stroke-width:2.5px; stroke-linejoin:round}
   g.st{cursor:pointer; outline:none}
   g.st:hover circle.base{stroke-width:3}
   g.st:focus-visible circle.base{stroke:#d7e4dc}
@@ -95,7 +99,8 @@
          letter-spacing:.08em; background:var(--panel)}
 
   @media (max-width:820px){
-    main#stage{display:block}
+    main#stage{display:flex; flex-direction:column}
+    #mapwrap{flex:1; min-height:0}
     aside#panel{position:fixed; left:0; right:0; bottom:0; top:auto; width:auto; max-height:52%;
                 border-left:none; border-top:1px solid var(--line); border-radius:14px 14px 0 0; z-index:40;
                 box-shadow:0 -12px 32px rgba(0,0,0,.55)}
@@ -625,7 +630,8 @@ const DATA = {
     { "type": "integration", "label": "frame codec v2", "a": { "project": "imageforge", "milestone": "if-m2" }, "b": { "project": "vidstack", "milestone": "vs-m2" } },
     { "type": "dependency", "label": "enhancement core", "a": { "project": "lenskit", "milestone": "lk-m2" }, "b": { "project": "imageforge", "milestone": "if-m1" } }
   ]
-};
+}
+;
 
 /* ── constants + helpers ── */
 const TODAY = Date.parse(DATA.meta.today);
@@ -803,7 +809,7 @@ function paintStation(s, g, today){
   } else if(m.state === 'claimed'){
     circ(r + .5, '#0c1013', c, 2.2);            /* hollow ring */
     ring(r - 3.4, c, 2.6);                       /* emphasized inner ring */
-    const kx = cx + 9.5, ky = cy - 9.5;          /* small amber clock mark */
+    const kx = cx - 12, ky = cy - 12;            /* amber clock mark, up-left of the marker (P4) */
     el('circle', {cx:kx, cy:ky, r:4.2, fill:'#0c1013', stroke:'var(--amber)', 'stroke-width':1.5}, g);
     el('path', {d:`M${kx},${ky} L${kx},${ky-2.3} M${kx},${ky} L${kx+1.7},${ky}`,
                 stroke:'var(--amber)', 'stroke-width':1.1, 'stroke-linecap':'round'}, g);
@@ -860,7 +866,7 @@ function draw(L){
       : {x:r.start-8, y:r.cross-13, 'font-size':'10.5px', fill:c, 'text-anchor':'end', 'letter-spacing':'.1em', opacity:nameOp}, world);
     name.textContent = r.p.name;
     if(!VERT && r.p.id === sel){
-      const one = el('text', {x:r.start-8, y:r.cross-3, 'font-size':'8px', fill:'var(--tx-dim)',
+      const one = el('text', {x:r.start-8, y:r.cross-30, 'font-size':'8px', fill:'var(--tx-dim)',
                               'text-anchor':'end', 'letter-spacing':'.04em'}, world);
       one.textContent = r.p.oneLiner.slice(0, 34);
     }
@@ -892,11 +898,21 @@ function draw(L){
     el('path', {d:`M${a[0]},${a[1]} L${a[0]},${midY} L${b[0]},${midY} L${b[0]},${b[1]}`, fill:'none',
                 stroke: dep ? 'var(--tx-dim)' : 'var(--tx)', 'stroke-width': dep ? 1.5 : 1.8,
                 'stroke-dasharray': dep ? '4 4' : 'none', opacity: dep ? .7 : .9}, g);
-    const mx = (a[0] + b[0]) / 2, my = midY;
+    /* P3 — the capsule sits where the connector crosses the selected project's rail
+       (the "main rail"); falls back to the connector midpoint when it doesn't.
+       Computed from the live layout, never stored. */
+    const selY = L.laneOf[sel];
+    let mx = (a[0] + b[0]) / 2, my = midY, onRail = false;
+    if(!VERT && selY !== undefined){
+      if(selY > Math.min(a[1], midY) && selY < Math.max(a[1], midY)){ mx = a[0]; my = selY; onRail = true; }
+      else if(selY > Math.min(midY, b[1]) && selY < Math.max(midY, b[1])){ mx = b[0]; my = selY; onRail = true; }
+    }
     el('rect', {x:mx-13, y:my-5.5, width:26, height:11, rx:5.5,
                 fill:'var(--tx)', stroke:'#0c1013', 'stroke-width':1.6}, g);
-    const lt = el('text', {x:mx, y:my-11, 'font-size':'8.5px', fill: dep ? 'var(--tx-dim)' : 'var(--tx)',
-                           'letter-spacing':'.14em', 'text-anchor':'middle'}, g);
+    const lt = el('text', dep ? {x:mx-16, y:my+17, 'font-size':'8.5px', fill:'var(--tx-dim)',
+                            'letter-spacing':'.14em', 'text-anchor':'end'}
+                          : {x:mx, y:onRail ? my+17 : my-11, 'font-size':'8.5px', fill:'var(--tx)',
+                            'letter-spacing':'.14em', 'text-anchor':'middle'}, g);
     lt.textContent = lk.ic.type.toUpperCase() + ' · ' + lk.ic.label.toUpperCase();
   });
 
@@ -905,7 +921,7 @@ function draw(L){
   L.trays.forEach(t => { (trayByP[t.p.id] = trayByP[t.p.id] || []).push(t.m); });
   L.rails.forEach(r => {
     const items = trayByP[r.p.id]; if(!items) return;
-    const g = el('g', {}, world); L.trayEls.push(g);
+    const g = el('g', {}, world); g.setAttribute('data-proj', r.p.id); L.trayEls.push(g);
     g.setAttribute('opacity', r.p.id === sel ? .95 : .5);
     const c = r.p.color;
     items.forEach((m, i) => {
@@ -1111,13 +1127,14 @@ function closePanel(){ document.getElementById('panel').hidden = true; }
 /* ── filters ── */
 function visible(m){
   if(filterMode === 'all') return true;
-  if(filterMode === 'delivered') return m.state === 'delivered';
+  /* mirrors variant-network.html's applyFilter(): horizon = claimed+planned+proposed;
+     delivered/claimed exclude proposed (proposed stones live in the tray) */
+  if(filterMode === 'delivered') return m.state === 'delivered' || m.state === 'failed';
   if(filterMode === 'claimed') return m.state === 'claimed';
-  if(filterMode === 'horizon') return m.state === 'planned' || m.state === 'proposed';
+  if(filterMode === 'horizon') return m.state === 'claimed' || m.state === 'planned' || m.state === 'proposed';
   if(filterMode === 'forks'){
-    const inFork = DATA.forks.some(f => f.parent === m.projectId || f.child === m.projectId);
-    const inLink = DATA.interchanges.some(ic => ic.a.milestone === m.id || ic.b.milestone === m.id);
-    return inFork || inLink;
+    /* FORKS keeps every stone of the fork-family lanes and hides the rest */
+    return DATA.forks.some(f => f.parent === m.projectId || f.child === m.projectId);
   }
   return true;
 }
@@ -1128,8 +1145,17 @@ function applyFilter(L){
   const connOn = filterMode === 'all' || filterMode === 'forks';
   L.linkEls.forEach(e => e.style.display = connOn ? '' : 'none');
   L.forkEls.forEach(e => e.style.display = connOn ? '' : 'none');
+  /* tray: ALL + HORIZON show it, DELIVERED + CLAIMED hide it; FORKS keeps it
+     only for fork-family projects (mirrors variant A's per-lane rule) */
   const trayOn = filterMode === 'all' || filterMode === 'horizon';
-  L.trayEls.forEach(e => e.style.display = trayOn ? '' : 'none');
+  L.trayEls.forEach(e => {
+    let show = trayOn;
+    if(!show && filterMode === 'forks'){
+      const pid = e.getAttribute('data-proj');
+      show = DATA.forks.some(f => f.parent === pid || f.child === pid);
+    }
+    e.style.display = show ? '' : 'none';
+  });
 }
 
 /* ── switcher + credits + summary ── */
