@@ -108,10 +108,17 @@
                 border-left:none; border-top:1px solid var(--line); border-radius:14px 14px 0 0; z-index:40;
                 box-shadow:0 -12px 32px rgba(0,0,0,.55)}
     .summary{font-size:9px}
-    header.bar{padding:8px 10px}
-    .toolbar{padding:7px 10px}
-    .credits{font-size:9.5px}
-    .modeseg button{padding:4px 8px; font-size:9px}
+    header.bar{padding:6px 8px}
+    .toolbar{padding:5px 8px}
+    .switchrow{gap:6px}
+    .switcher{gap:6px}
+    .credits{font-size:9px}
+    .modeseg button{padding:3px 7px; font-size:8.5px}
+    .pill-proj{padding:3px 6px; font-size:8.5px}
+    .filters{gap:6px}
+    .filters button{padding:3px 7px; font-size:8.5px}
+    .variant{display:none}
+    footer{padding:6px 10px; font-size:8px}
   }
 </style>
 </head>
@@ -944,7 +951,9 @@ function draw(L){
            'letter-spacing':'.14em', 'text-anchor':'end'})
       : {x:mx, y:onRail ? my+17 : my-11, 'font-size':'8.5px', fill:'var(--tx)',
          'letter-spacing':'.14em', 'text-anchor':'middle'}, g);
-    lt.textContent = lk.ic.type.toUpperCase() + ' · ' + lk.ic.label.toUpperCase();
+    lt.textContent = (VERT && MODE === 'net')
+      ? lk.ic.type.toUpperCase()                                /* vertical lanes are tight: type only */
+      : lk.ic.type.toUpperCase() + ' · ' + lk.ic.label.toUpperCase();
   });
 
   /* proposals trays — beside their own project's line, half-opacity stones */
@@ -1035,21 +1044,22 @@ function draw(L){
         const y1 = base - 11, y2 = base + 5;
         const w = 12 + Math.min(s.m.title.length, 24) * 5.6;
         const x1 = s.main - w / 2, x2 = s.main + w / 2;
-        for(const b of placed) if(y1 < b[1] + 2 && y2 > b[0] - 2) return false;
+        for(const b of placed) if(y1 < b.y2 + 2 && y2 > b.y1 - 2 && x1 < b.x2 && x2 > b.x1) return false;
         for(const r of reserved) if(y1 < r.y2 + 2 && y2 > r.y1 - 2 && x1 < r.x2 && x2 > r.x1) return false;
         return true;
       };
       byLane[cross].slice().sort((a, b) => a.main - b.main).forEach((s, i) => {
-        if(s.undated) placed.push([s.cross - 25, s.cross - 9]);   /* its NEXT/LATER tag sits above */
+        const w = 12 + Math.min(s.m.title.length, 24) * 5.6;
+        if(s.undated) placed.push({y1: s.cross - 25, y2: s.cross - 9, x1: s.main - 16, x2: s.main + 16});  /* NEXT/LATER tag */
         const cands = s.undated
-          ? [s.cross + 19, s.cross + 33, s.cross + 47, s.cross - 33]
+          ? [s.cross + 19, s.cross + 33, s.cross + 47, s.cross + 61, s.cross - 33]
           : (i === 0
-              ? [s.cross + 19, s.cross + 33, s.cross + 47, s.cross + 61]   /* rail-head name zone above */
-              : [s.cross - 16, s.cross + 19, s.cross + 33, s.cross - 30, s.cross + 47, s.cross - 44]);
+              ? [s.cross + 19, s.cross + 33, s.cross + 47, s.cross + 61, s.cross + 75]   /* rail-head name zone above */
+              : [s.cross - 16, s.cross + 19, s.cross + 33, s.cross - 30, s.cross + 47, s.cross - 44, s.cross + 61, s.cross - 58]);
         let base = s.cross + 19;
         for(const c of cands){ if(fits(s, c)){ base = c; break; } }
         labelY[s.m.id] = base;
-        placed.push([base - 11, base + 5]);
+        placed.push({y1: base - 11, y2: base + 5, x1: s.main - w / 2, x2: s.main + w / 2});
       });
     });
   }
