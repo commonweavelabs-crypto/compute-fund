@@ -91,6 +91,7 @@ OV = [
  ("d1 — github login", ("done", "Verified live.", [])),
  ("live-claim verified", ("done", "Verified live.", [])),
  ("m-auth-refine", ("open", "Not started as far as this ledger knows.", [])),
+ ("(p2-08 landing hero", ("in progress", "SANDBOX BUILT (Quinn 2026-12-22, sandbox quinn/run-2026-12-21, READY for deploy): A1 compressed-promise 3 sentences through the KEPT typed terminal cycle per Gui's call (render gate 1280/768/390 + reduced-motion all pass; zero layout shift via an invisible sizer), CFR badge on the landing cards, beta-safe review only (3115), NOT merged - Gui's sign-off gates the deploy. The live hero still carries the adapted line.", [])),
  ("(gui 12/05 note) effekseer", ("on hold", "Owner: upstream developer.", [])),
 ]
 EXTRA = [
