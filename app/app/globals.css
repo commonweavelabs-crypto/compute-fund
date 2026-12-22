@@ -1126,3 +1126,121 @@ header.top {
 .cf0-page:hover, .cf0-page:focus-visible { border-color: var(--phos); color: var(--tx); outline: none; }
 .cf0-page-off { opacity: 0.4; pointer-events: none; }
 .cf0-pageinfo { font-size: 10px; letter-spacing: 0.12em; color: var(--tx-dim); text-transform: uppercase; }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   CF-S12: MILESTONE TRANSIT MAP (transit-map.tsx, compute-fund-transit-module,
+   beta-banner). Tokens mirror the archived v0 dark set (.cf0 above) as
+   fallbacks; every rule reads a var, never a raw hex.
+   ═══════════════════════════════════════════════════════════════════════════ */
+.cft, .cft-module-card, .cf-beta-banner {
+  --cft-phos: var(--phos, #5cff9d);
+  --cft-amber: var(--amber, #ffc95c);
+  --cft-red: var(--red, #ff6b57);
+  --cft-panel: var(--panel, #121a1f);
+  --cft-panel2: var(--panel2, #171f24);
+  --cft-line: var(--line, #223138);
+  --cft-tx: var(--tx, #d7e4dc);
+  --cft-dim: var(--tx-dim, #7e948a);
+}
+.cft {
+  background: var(--cft-panel);
+  border: 1px solid var(--cft-line);
+  border-radius: 12px;
+  padding: 16px 18px 20px;
+  margin: 0 0 18px;
+  color: var(--cft-tx);
+}
+.cft-head { display: flex; justify-content: space-between; gap: 12px; font-size: 0.72rem; letter-spacing: 0.08em; margin: 0 0 14px; }
+.cft-title { color: var(--cft-dim); }
+.cft-fresh { color: var(--cft-dim); opacity: 0.85; }
+.cft-chips { display: flex; gap: 8px; margin: 0 0 16px; flex-wrap: wrap; }
+.cft-chip {
+  font: inherit; font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase;
+  background: transparent; color: var(--cft-dim);
+  border: 1px solid var(--cft-line); border-radius: 999px; padding: 3px 12px; cursor: pointer;
+}
+.cft-chip.on { color: var(--cft-phos); border-color: var(--cft-phos); }
+.cft-line {
+  list-style: none; margin: 0; padding: 6px 0; display: flex; flex-direction: row;
+  gap: 10px; overflow-x: auto; align-items: stretch;
+  /* the rail: desktop horizontal */
+  background: linear-gradient(to bottom, transparent calc(50% - 1px), var(--cft-line) calc(50% - 1px), var(--cft-line) calc(50% + 1px), transparent calc(50% + 1px)) 0 0 / 100% 100% no-repeat;
+}
+.cft-st { display: flex; }
+.cft-card {
+  font: inherit; text-align: left; font-size: 0.72rem; cursor: pointer; min-width: 168px; max-width: 210px;
+  display: flex; gap: 10px; align-items: flex-start;
+  background: var(--cft-panel2);
+  border: 1px solid var(--cft-line); border-radius: 12px; padding: 10px 12px; color: var(--cft-tx);
+}
+.cft-st.open .cft-card, .cft-card:focus-visible { border-color: var(--cft-phos); outline: none; }
+.cft-glyph { font-size: 0.95rem; line-height: 1; min-width: 1.1em; }
+.cft-delivered .cft-glyph { color: var(--cft-phos); }
+.cft-claimed .cft-glyph { color: var(--cft-amber); }
+.cft-planned .cft-glyph { color: var(--cft-dim); }
+.cft-abandoned .cft-glyph { color: var(--cft-red); }
+.cft-st.cft-abandoned .cft-card { border-style: dashed; border-color: var(--cft-red); color: var(--cft-red); }
+.cft-body { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.cft-stid { color: var(--cft-dim); font-size: 0.62rem; letter-spacing: 0.1em; }
+.cft-sttitle { line-height: 1.25; }
+.cft-st.cft-abandoned .cft-sttitle { color: var(--cft-tx); }
+.cft-mark { font-size: 0.6rem; letter-spacing: 0.08em; color: var(--cft-amber); }
+.cft-panel {
+  margin: 14px 0 0; border: 1px solid var(--cft-line); border-radius: 12px;
+  background: var(--cft-panel2); padding: 14px 16px; font-size: 0.78rem;
+}
+.cft-panelhead { display: flex; align-items: center; gap: 10px; }
+.cft-stateword { letter-spacing: 0.08em; text-transform: uppercase; }
+.cft-close { margin-left: auto; background: none; border: 0; color: var(--cft-tx); font-size: 1rem; cursor: pointer; padding: 2px 6px; }
+.cft-panelt { font-size: 0.95rem; margin: 6px 0 8px; }
+.cft-k { letter-spacing: 0.1em; color: var(--cft-dim); font-size: 0.66rem; margin-right: 6px; }
+.cft-note { color: var(--cft-tx); opacity: 0.9; margin: 6px 0; line-height: 1.5; }
+.cft-proof { list-style: none; margin: 6px 0; padding: 0; }
+.cft-proof a { color: var(--cft-phos); word-break: break-all; }
+.cft-meta { color: var(--cft-dim); font-size: 0.66rem; letter-spacing: 0.08em; margin: 8px 0 0; }
+/* compute-fund home module card (windowed, like the sibling carousel modules) */
+.cft-module-card {
+  background: var(--cft-panel);
+  border: 1px solid var(--cft-line);
+  border-radius: 12px;
+  padding: 18px 18px 16px;
+  max-width: 1120px;
+  margin: 0 auto 18px;
+}
+.cft-module-map .cft { background: none; border: 0; padding: 0; margin: 0; }
+.cft-module-mark { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--cft-line); text-align: center; }
+.cft-wordmark { display: inline-flex; gap: 8px; align-items: baseline; color: var(--cft-tx); text-decoration: none; letter-spacing: 0.18em; font-size: 0.95rem; }
+.cft-wordmark-sig { color: var(--cft-phos); }
+.cft-wordmark-sub { color: var(--cft-dim); font-size: 0.66rem; letter-spacing: 0.08em; margin: 6px 0 0; }
+/* beta banner: header-top ribbon; the CALLER mounts it and passes the label */
+.cf-beta-banner {
+  width: 100%; padding: 7px 20px; font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase;
+  color: var(--cft-tx);
+  background: color-mix(in srgb, var(--cft-red) 16%, var(--cft-panel));
+  border-bottom: 1px solid var(--cft-red);
+}
+/* mobile law: <=768px the SAME data lays out vertically, single line, detail
+   panel docks as a bottom sheet */
+@media (max-width: 768px) {
+  .cft-line {
+    flex-direction: column;
+    max-height: 340px; overflow-y: auto;
+    background: linear-gradient(to right, transparent calc(18px - 1px), var(--cft-line) calc(18px - 1px), var(--cft-line) calc(18px + 1px), transparent calc(18px + 1px)) 0 0 / 100% 100% no-repeat;
+  }
+  .cft-st { padding-left: 44px; }
+  .cft-st .cft-card { position: relative; min-width: 0; width: 100%; max-width: none; }
+  .cft-st .cft-card::before {
+    content: ""; position: absolute; left: -38px; top: 16px; width: 9px; height: 9px;
+    border-radius: 50%; background: var(--cft-panel2); border: 2px solid var(--cft-line);
+  }
+  .cft-panel { position: sticky; bottom: 0; box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.4); }
+}
+/* reduced motion: no animations; motion-tolerant browsers get the calm version */
+@media (prefers-reduced-motion: reduce) {
+  .cft *, .cft-module-card *, .cf-beta-banner { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cft-card { transition: border-color 120ms ease; }
+  .cft-panel { animation: cft-in 140ms ease; }
+  @keyframes cft-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+}

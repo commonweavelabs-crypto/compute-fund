@@ -2,6 +2,7 @@
 // Project page (v1.5): hero, CFQ panel, roadmap, funding, receipts, org record
 import { useParams } from "next/navigation";
 import MilestoneCards from "./milestone-cards";
+import TransitMap from "../../components/transit-map";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { projects, orgs, ledgerSummary, type Project, type Org } from "../../../lib/data";
@@ -165,6 +166,14 @@ function ProjectPageInner() {
             </ul>
           </div>
         </section>
+
+        {/* milestone transit map (CF-S12): Compute Fund only; TransitMap
+            renders nothing itself unless roadmap_source is set + rows exist */}
+        {slug === "compute-fund" && (
+          <section className="transit full" aria-label="milestone transit map">
+            <TransitMap slug={String(slug)} />
+          </section>
+        )}
 
         {/* receipts */}
         <section className="receipts full">

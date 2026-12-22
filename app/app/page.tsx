@@ -49,6 +49,7 @@ import { listStacks, stackStats, featuredStack } from "../lib/stacks";
 import { currentUser } from "../lib/auth";
 import StackBuilder, { type BuilderCategory } from "./components/stack-builder";
 import CfCarousel from "./components/cf-carousel";
+import ComputeFundTransitModule from "./components/compute-fund-transit-module";
 import { UnifiedCard } from "../components/home-client";
 import { CuratedStackActions } from "../components/curated-stack-actions";
 import { cardPools } from "../lib/card-pools";
@@ -463,6 +464,11 @@ export default async function Home() {
       {board.pool.length > 0 && (
         <FeaturedRotator pool={board.pool} receipts={receipts} claimedMap={claimedMap} />
       )}
+
+      {/* CF-S12 COMPUTE FUND transit module (the ONLY home-page map):
+          enclosed windowed card, removable by deleting
+          components/compute-fund-transit-module.tsx + this one mount line */}
+      <ComputeFundTransitModule />
 
       {/* ── recommended for you (tabs + photo grid; the section + heading live
           inside RecommendedTabs — page-level wrapper removed C-9: the heading

@@ -2149,17 +2149,58 @@
   {
    "id": "CF-S13",
    "title": "Agent-to-platform milestone protocol (MCP server + agent tokens)",
-   "state": "planned",
-   "color": "dim",
+   "state": "claimed",
+   "color": "amber",
    "budget_claimed": null,
    "opened_at": null,
    "delivered_at": null,
    "receipts": [
     {
      "label": "ledger proof",
-     "ref": "https://github.com/commonweavelabs-crypto/compute-fund/blob/main/docs/SPECS/MILESTONE-TRANSIT-AGENT-SPEC.md"
+     "ref": "https://github.com/commonweavelabs-crypto/compute-fund/blob/main/docs/SPECS/MCP-SPEC-COMPUTE-FUND.md"
     }
    ],
+   "credits": null,
+   "record": {
+    "source": "docs/MILESTONES.md",
+    "section": "Rows",
+    "ledger_status": "in progress",
+    "set_by": "ledger agent commit"
+   },
+   "note": "Gui CONFIRMED MCP-first 2026-12-22. Design of record: docs/SPECS/MCP-SPEC-COMPUTE-FUND.md (hosted MCP at /mcp + agent tokens cfa_ + REST verbs app/app/api/agent/* shared by MCP and a later thin CLI; every write = append-only receipt + event; ownership per the claim law; manual ledger editing stays documented alongside). Build order inside; build step 1 = agent_tokens + /account/agents."
+  },
+  {
+   "id": "CF-S14",
+   "title": "The dev space: Quinn's sandbox as a private beta instance of the platform",
+   "state": "claimed",
+   "color": "amber",
+   "budget_claimed": null,
+   "opened_at": null,
+   "delivered_at": null,
+   "receipts": [
+    {
+     "label": "ledger proof",
+     "ref": "https://github.com/commonweavelabs-crypto/compute-fund/blob/main/docs/SPECS/DEV-SPACE-AND-ADMIN-DASHBOARD-SPEC.md"
+    }
+   ],
+   "credits": null,
+   "record": {
+    "source": "docs/MILESTONES.md",
+    "section": "Rows",
+    "ledger_status": "in progress",
+    "set_by": "ledger agent commit"
+   },
+   "note": "Gui order 2026-12-22. Operating today: review instance at 127.0.0.1:3115 inside compute-fund-quinn (prod DB snapshot, rebuilt after every closed milestone, THIS-MACHINE-ONLY). Spec of record: docs/SPECS/DEV-SPACE-AND-ADMIN-DASHBOARD-SPEC.md - the future remote route = quinn.computefund.dev behind Cloudflare Access (Gui's email OTP only) + banner 'BETA - not the public site' + never checkout-bearin"
+  },
+  {
+   "id": "CF-S15",
+   "title": "Platform-administrator dashboard (Gui = admin of record)",
+   "state": "planned",
+   "color": "dim",
+   "budget_claimed": null,
+   "opened_at": null,
+   "delivered_at": null,
+   "receipts": [],
    "credits": null,
    "record": {
     "source": "docs/MILESTONES.md",
@@ -2167,13 +2208,13 @@
     "ledger_status": "open",
     "set_by": "ledger agent commit"
    },
-   "note": "Gui order 2026-12-21 (same spec, HALF TWO): hosted MCP at /mcp (read tools public: search/get/list/search-open-data; write tools: propose/claim/close/note, proof-required close under the ledger law), project-scoped agent tokens minted at /account/agents, every write = append-only receipt + event, ownership per the claim law. Build order + 4 open decisions in the spec; NOT started until Gui's go."
+   "note": "Gui order 2026-12-22 ('we need this - milestones keep the record'). Spec of record: docs/SPECS/DEV-SPACE-AND-ADMIN-DASHBOARD-SPEC.md: is_admin flag (no new account type), /admin 404-for-others, panels = pulse / reports inbox / agent tokens / feature-flags view + the dev-space link card; every admin action receipted; merges WITH Quinn's existing admin module. Build after the sandbox merge wave sett"
   }
  ],
  "counts": {
   "delivered": 32,
   "planned": 48,
-  "claimed": 11,
+  "claimed": 13,
   "abandoned": 14
  }
 }

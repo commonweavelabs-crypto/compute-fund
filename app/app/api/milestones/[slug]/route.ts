@@ -1,10 +1,82 @@
 import { NextResponse } from "next/server";
-import { milestonesFor } from "../../../../lib/milestones";
+import { milestonesFor, type MilestoneRow } from "../../../../lib/milestones";
 
-// Public, read-only: a project's milestone cards, read from its ledger file.
+// CF-S12 step 2: this route now serves TWO additive payloads over one ledger read:
+//   1. the milestone-CARDS payload (unchanged, CF-S08): { source, rows }
+//   2. the TRANSIT-MAP shape: { stations, counts, updated_at } — derived at
+//      REQUEST time from the project's roadmap-source ledger (dynamic law: a
+//      ledger commit updates the map with no manual regeneration step).
+//
+// State mapping (MILESTONE-TRANSIT-AGENT-SPEC, the ONLY translation; same table
+// scripts/ledger-to-transit.py uses). Rows are never invented; an unknown
+// status cannot be translated, so it parks at planned without a mark.
+const STATE_MAP: Record<string, { state: Station["state"]; mark?: string }> = {
+  "done": { state: "delivered" },
+  "in progress": { state: "claimed" },
+  "open": { state: "planned" },
+  "unverified": { state: "planned", mark: "unverified" },
+  "on hold": { state: "abandoned" },
+};
+
+// SHORT in-process cache (<60s): the map is dynamic but a station burst on
+// focus should not re-parse the ledger mid-second. Bounded TTL, per slug.
+type Station = {
+  id: string;
+  title: string;
+  state: "delivered" | "claimed" | "planned" | "abandoned";
+  mark?: string;
+  budget_claimed: number | null;
+  opened_at: string | null;
+  delivered_at: string | boolean | null;
+  receipts: Array<{ label: string; ref: string }>;
+  credits: null;
+  note: string;
+  record: { ledger_status: string; source: string };
+};
+type TransitPayload = { stations: Station[]; counts: Record<string, number>; updated_at: string };
+
+const CACHE_MS = 55_000;
+const transitCache = new Map<string, { at: number; payload: TransitPayload }>();
+
+function rowToStation(r: MilestoneRow, source: string): Station {
+  // ledger statuses are lowercased by the parser; unknown -> planned, no mark
+  const map = STATE_MAP[r.status.trim()] ?? { state: "planned" as const };
+  return {
+    id: r.id,
+    title: r.title,
+    state: map.state,
+    ...(map.mark ? { mark: map.mark } : {}),
+    budget_claimed: null,
+    opened_at: null,
+    delivered_at: map.state === "delivered",
+    receipts: r.proof.map(p => ({ label: p.label, ref: p.url })),
+    credits: null,
+    note: r.note,
+    record: { ledger_status: r.status, source },
+  };
+}
+
+function transitFor(slug: string): TransitPayload {
+  const cached = transitCache.get(slug);
+  const now = Date.now();
+  if (cached && now - cached.at < CACHE_MS) return cached.payload;
+  const m = milestonesFor(slug);
+  const empty: TransitPayload = { stations: [], counts: {}, updated_at: new Date(now).toISOString() };
+  if (!m) return empty;
+  const stations = m.rows.map(r => rowToStation(r, m.source));
+  const counts: Record<string, number> = {};
+  for (const s of stations) counts[s.state] = (counts[s.state] ?? 0) + 1;
+  const payload: TransitPayload = { stations, counts, updated_at: new Date(now).toISOString() };
+  transitCache.set(slug, { at: now, payload });
+  return payload;
+}
+
+// Public, read-only: a project's milestone cards AND its transit map, read from
+// its ledger file. Existing fields are untouched; the transit shape is additive.
 export async function GET(_req: Request, ctx: { params: Promise<{ slug: string }> }) {
   const { slug } = await ctx.params;
   const m = milestonesFor(slug);
-  if (!m) return NextResponse.json({ source: null, rows: [] });
-  return NextResponse.json({ source: m.source, rows: m.rows });
+  const transit = transitFor(slug);
+  if (!m) return NextResponse.json({ source: null, rows: [], ...transit, transit_source: null });
+  return NextResponse.json({ source: m.source, rows: m.rows, ...transit });
 }
