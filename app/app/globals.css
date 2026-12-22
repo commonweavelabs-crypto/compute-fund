@@ -1244,3 +1244,30 @@ header.top {
   .cft-panel { animation: cft-in 140ms ease; }
   @keyframes cft-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 }
+
+/* ---- CF-S12 home module: the inset GRAPHIC map square (Gui 2026-12-22:
+   "another square inside of that card with the actual map" - above the bar) ---- */
+.cft-module-inset {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel2, #171f24);
+  padding: 8px 12px 6px;
+  margin-bottom: 12px;
+}
+.cft-map-svg { display: block; width: 100%; height: 96px; }
+.cft-map-rail { stroke: var(--line); stroke-width: 2; }
+.cft-dot { fill: var(--tx-dim); stroke: none; }
+.cft-dot-delivered { fill: var(--phos); }
+.cft-dot-claimed { fill: var(--amber); stroke: var(--amber); stroke-width: 1.5; }
+.cft-dot-planned { fill: none; stroke: var(--tx-dim); stroke-width: 1.5; }
+.cft-dot-abandoned { fill: none; stroke: var(--red); stroke-width: 1.5; }
+.cft-map-today { stroke: var(--tx-dim); stroke-width: 1.5; stroke-dasharray: 3 3; }
+.cft-map-today-txt, .cft-map-legend { font-family: inherit; font-size: 10px; fill: var(--tx-dim); letter-spacing: 0.08em; }
+.cft-map-today-txt, .cft-map-legend { text-transform: uppercase; }
+.cft-map-legend { display: flex; gap: 14px; margin: 6px 2px 2px; color: var(--tx-dim); }
+.cft-map-legend .cft-lg-green { color: var(--phos); }
+.cft-map-legend .cft-lg-amber { color: var(--amber); }
+.cft-map-legend .cft-lg-dim { color: var(--tx-dim); }
+.cft-map-legend .cft-lg-red { color: var(--red); }
+.cft-map-legend .cft-lg-count { margin-left: auto; }
+@media (prefers-reduced-motion: reduce) { .cft-module-inset, .cft-map-svg, .cft-dot { transition: none; } }
