@@ -88,8 +88,11 @@ export function toLabData(stations: Station[]): unknown {
 // Cache-buster: bump this integer whenever the copy at
 // public/transit-lab/index.html changes (v2 = script-splice repair + LOCK/
 // center-zoom + single-lens search hide + 620px frame; v3 = v1.5 state-color
-// schema + ranked ledger layout/TODAY + clock badge + lock-to-axis V3-2).
-const VERSION = 3;
+// schema + ranked ledger layout/TODAY + clock badge + lock-to-axis V3-2;
+// v4 = S18 moving dotted-WHITE TODAY line + running claimed arc + S17
+// milestone search — the search now works in single-lens, so the old
+// body.single-lens search-hide rule is gone).
+const VERSION = 4;
 
 export default function TransitLabEmbed({ stations }: { stations: Station[] }) {
   const frameRef = useRef<HTMLIFrameElement | null>(null);
