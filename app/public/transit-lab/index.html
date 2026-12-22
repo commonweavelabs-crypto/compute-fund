@@ -47,17 +47,19 @@
   .pill-proj .dot{display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:7px; vertical-align:-1px}
   .credits{font-size:10.5px; letter-spacing:.08em; color:var(--tx-dim)}
   .credits b{font-weight:normal}
-  .filterrow{display:flex; align-items:center; gap:10px; flex-wrap:wrap}
+  .filterrow{display:flex; align-items:center; gap:12px; flex-wrap:wrap}
   .filters{display:flex; gap:8px; flex-wrap:wrap}
   .spacer{flex:1}
-  .actions{display:flex; gap:8px; flex-wrap:wrap; align-items:center}
-.actions input#search{font-family:var(--mono); font-size:11px; letter-spacing:.06em; color:var(--tx);
-       background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:6px 10px; width:110px}
-.actions input#search:focus-visible{outline:2px solid var(--phos); outline-offset:1px; border-color:var(--phos)}
-.actions select{font-family:var(--mono); font-size:11px; letter-spacing:.06em; color:var(--tx-dim);
+  .ctl-group{display:flex; align-items:center; gap:6px}
+.ctl-label{font-family:var(--mono); font-size:9px; letter-spacing:.12em; text-transform:uppercase; color:var(--tx-dim)}
+.ctl-tools{margin-left:auto}
+#search{font-family:var(--mono); font-size:11px; letter-spacing:.06em; color:var(--tx);
+       background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:6px 10px; width:260px; max-width:none; min-width:250px}
+#search:focus-visible{outline:2px solid var(--phos); outline-offset:1px; border-color:var(--phos)}
+.ctl-group select{font-family:var(--mono); font-size:11px; letter-spacing:.06em; color:var(--tx-dim);
        background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:6px 8px; cursor:pointer}
-.actions select:disabled{opacity:.45; cursor:default}
-.actions select:focus-visible{outline:2px solid var(--phos); outline-offset:1px}
+.ctl-group select:disabled{opacity:.45; cursor:default}
+.ctl-group select:focus-visible{outline:2px solid var(--phos); outline-offset:1px}
 .pill-all{letter-spacing:.08em}
 
   main#stage{flex:1; display:flex; min-height:0}
@@ -152,16 +154,32 @@
     <div id="credits" class="credits"></div>
   </div>
   <div class="filterrow">
-    <div class="filters" id="filters" role="group" aria-label="map filters">
-      <button data-f="all" aria-pressed="true">ALL</button>
-      <button data-f="delivered" aria-pressed="false">DELIVERED</button>
-      <button data-f="claimed" aria-pressed="false">CLAIMED</button>
-      <button data-f="horizon" aria-pressed="false">HORIZON</button>
-      <button data-f="forks" aria-pressed="false">FORKS</button>
+    <div class="ctl-group"><span class="ctl-label">VIEW</span>
+      <div class="filters" id="filters" role="group" aria-label="map filters">
+        <button data-f="all" aria-pressed="true">ALL</button>
+        <button data-f="delivered" aria-pressed="false">DELIVERED</button>
+        <button data-f="claimed" aria-pressed="false">CLAIMED</button>
+        <button data-f="horizon" aria-pressed="false">HORIZON</button>
+        <button data-f="forks" aria-pressed="false">FORKS</button>
+      </div>
     </div>
-    <div class="spacer"></div>
-    <div class="actions">
-      <input id="search" type="search" placeholder="SEARCH MILESTONES" aria-label="search milestones" autocomplete="off">
+    <div class="ctl-group"><span class="ctl-label">TIME</span>
+      <button id="btn-grid" aria-pressed="false" title="time-grid overlay (needs time-accurate spacing)">GRID</button>
+      <select id="grid-unit" aria-label="grid cell unit" disabled title="GRID LEVELS OF DETAIL SHIPS IN THE NEXT MAP WAVE">
+        <option value="day">DAY</option>
+        <option value="week" selected>WEEK</option>
+        <option value="month">MONTH</option>
+        <option value="year">YEAR</option>
+      </select>
+      <button id="btn-spacing" aria-pressed="false" title="stone spacing: time-accurate vs condensed (the viewer chooses what spacing means)">TIME</button>
+    </div>
+    <div class="ctl-group"><span class="ctl-label">MAP</span>
+      <button id="btn-pan" aria-pressed="true" title="pan lock: metro-style axis-locked vs free roam">LOCKED</button>
+      <button id="btn-fit">FIT</button>
+      <button id="btn-reset">RESET</button>
+    </div>
+    <div class="ctl-group"><span class="ctl-label">DATA</span>
+      <input id="search" type="search" placeholder="SEARCH MILESTONES BY KEYWORDS" aria-label="search milestones" autocomplete="off">
       <button id="btn-find" title="condense the map to matching milestones (Enter does the same)" aria-label="run milestone search">
         <svg width="11" height="11" viewBox="0 0 11 11" aria-hidden="true" style="display:block">
           <circle cx="4.4" cy="4.4" r="3" fill="none" stroke="currentColor" stroke-width="1.4"/>
@@ -169,20 +187,11 @@
         </svg>
       </button>
       <button id="btn-search-x" title="clear the search and restore the full rail" aria-label="clear milestone search" hidden>X</button>
+    </div>
+    <div class="ctl-group ctl-tools">
       <button id="btn-compare" aria-pressed="false" title="multi-select compare: click project pills to add or remove">COMPARE</button>
-      <button id="btn-grid" aria-pressed="false" title="time-grid overlay (needs time-accurate spacing)">GRID</button>
-      <select id="grid-unit" aria-label="grid cell unit" title="grid cell unit" disabled>
-        <option value="day">DAY</option>
-        <option value="week" selected>WEEK</option>
-        <option value="month">MONTH</option>
-        <option value="year">YEAR</option>
-      </select>
-      <button id="btn-spacing" aria-pressed="false" title="stone spacing: time-accurate vs condensed (the viewer chooses what spacing means)">TIME</button>
-      <button id="btn-pan" aria-pressed="true" title="pan lock: metro-style axis-locked vs free roam">LOCKED</button>
       <button id="btn-sound" aria-pressed="true" title="hover tick sound">SOUND</button>
       <button id="btn-legend" aria-pressed="false">LEGEND</button>
-      <button id="btn-fit">FIT</button>
-      <button id="btn-reset">RESET</button>
     </div>
   </div>
 </div>
@@ -707,6 +716,13 @@ function applyData(d){
        Convert the parent's __ord into the engine's main-axis time (__t) and pin
        TODAY one slot past the last stone so layout/paint stay well-defined. */
     MS.forEach((m, i) => { delete m.__t; if(m.__ord == null) m.__ord = i; m.__t = m.__ord + 1; });
+    /* peak halo mark (V3-6): per project, the LAST DELIVERED stone = the newest
+       receipt moment — highest __ord among delivered — carries a static halo. */
+    P.forEach(p => {
+      const del = MS.filter(m => m.projectId === p.id && m.state === 'delivered' && m.__ord != null);
+      MS.forEach(m => { if(m.projectId === p.id) delete m.__peak; });
+      if(del.length) del.reduce((a, b) => (b.__ord > a.__ord ? b : a)).__peak = true;
+    });
     TODAY = MS.length + 1;
     document.body.classList.toggle('single-lens', P.length < 2);
     buildSwitcher();
@@ -1003,6 +1019,12 @@ function paintStation(s, g, today){
   const ring = (rad, stroke, sw) => el('circle', {cx, cy, r:rad, fill:'none', stroke, 'stroke-width':sw}, g);
 
   if(m.state === 'delivered'){
+    /* peak halo (V3-6): the LAST DELIVERED stone = the newest receipt moment —
+       a subtle static ring, no animation (reduced-motion safe). */
+    if(m.__peak){
+      el('circle', {cx, cy, r:r + 6.5, fill:'none', stroke:'var(--phos)', 'stroke-width':1.2, opacity:.22}, g);
+      el('circle', {cx, cy, r:r + 3.4, fill:'none', stroke:'var(--phos)', 'stroke-width':1.6, opacity:.38}, g);
+    }
     circ(r, 'var(--phos)', '#0c1013', 1.5);
     el('path', {d:`M${cx-3.4},${cy} L${cx-1},${cy+2.6} L${cx+3.6},${cy-2.6}`, fill:'none',
                 stroke:'#0c1013', 'stroke-width':2.2, 'stroke-linecap':'round', 'stroke-linejoin':'round'}, g);

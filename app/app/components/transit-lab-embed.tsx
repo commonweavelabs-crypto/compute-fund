@@ -92,7 +92,10 @@ export function toLabData(stations: Station[]): unknown {
 // v4 = S18 moving dotted-WHITE TODAY line + running claimed arc + S17
 // milestone search — the search now works in single-lens, so the old
 // body.single-lens search-hide rule is gone).
-const VERSION = 4;
+// v5 = S19: controls regroup (VIEW/TIME/MAP/DATA/tools group bar), 260px
+// milestone search, grid-unit LOD tooltip (V3-3 is a later build), V3-6 peak
+// halo on the LAST DELIVERED stone.
+const VERSION = 5;
 
 export default function TransitLabEmbed({ stations }: { stations: Station[] }) {
   const frameRef = useRef<HTMLIFrameElement | null>(null);
