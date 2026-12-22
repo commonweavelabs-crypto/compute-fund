@@ -87,8 +87,9 @@ export function toLabData(stations: Station[]): unknown {
 
 // Cache-buster: bump this integer whenever the copy at
 // public/transit-lab/index.html changes (v2 = script-splice repair + LOCK/
-// center-zoom + single-lens search hide + 620px frame).
-const VERSION = 2;
+// center-zoom + single-lens search hide + 620px frame; v3 = v1.5 state-color
+// schema + ranked ledger layout/TODAY + clock badge + lock-to-axis V3-2).
+const VERSION = 3;
 
 export default function TransitLabEmbed({ stations }: { stations: Station[] }) {
   const frameRef = useRef<HTMLIFrameElement | null>(null);

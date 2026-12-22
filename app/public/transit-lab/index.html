@@ -1,3 +1,4 @@
+<!-- LIVE MODULE v1.5 (2026-12-22, Gui-approved): state-color schema everywhere. Revert artifact: v1.1-backup.html -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -5,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Cache-Control" content="no-store, max-age=0">
 <meta name="color-scheme" content="dark">
-<title>COMPUTE FUND — LIVE PROJECT TRANSIT MAP (v1.1)</title>
+<title>COMPUTE FUND — LIVE PROJECT TRANSIT MAP (v1.5)</title>
 <style>
   :root{
     --bg:#0c1013; --panel:#121a1f; --panel2:#171f24; --line:#223138;
@@ -136,7 +137,7 @@
 </head>
 <body>
 <header class="bar">
-  <div class="brand"><span class="mark">▚</span> COMPUTE FUND <span class="sub">/ PROJECT TRANSIT MAP</span><span class="pill" id="cf-dataset-pill" hidden>LIVE · LEDGER</span><span class="variant">V1.1 · TWO LENSES + COMPARE</span></div>
+  <div class="brand"><span class="mark">▚</span> COMPUTE FUND <span class="sub">/ PROJECT TRANSIT MAP</span><span class="pill" id="cf-dataset-pill" hidden>LIVE · LEDGER</span><span class="variant">V1.5 · STATE COLORS</span></div>
   <div id="summary" class="summary"></div>
 </header>
 <div class="toolbar">
@@ -723,8 +724,13 @@ const el = (tag, attrs, parent) => {
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt = n => Number(n).toLocaleString('en-US');
 const STATE_WORD = {delivered:'DELIVERED',failed:'FAILED',claimed:'CLAIMED',planned:'PLANNED',cancelled:'CANCELLED',abandoned:'ABANDONED',proposed:'PROPOSED'};
-const stateColor = (m, p) => m.state === 'failed' ? 'var(--red)'
-  : (m.state === 'cancelled' || m.state === 'abandoned') ? 'var(--tx-dim)' : p.color;
+/* v1.5 — Gui-approved STATE-COLOR SCHEMA: the LINE keeps the project color;
+   every STone is painted by its STATE in every lens (one schema, never flips). */
+const STATE_COLOR = {delivered:'var(--phos)', failed:'var(--red)', claimed:'var(--tx)',
+                     planned:'var(--tx)', cancelled:'var(--red)', abandoned:'var(--red)',
+                     proposed:'var(--amber)'};
+const stateColor = (m, p) => STATE_COLOR[m && m.state] || 'var(--tx)';
+const STATE_RANK = {delivered:0, failed:1, cancelled:2, abandoned:3, claimed:4, planned:5, proposed:6};
 
 let sel = P[0].id;            /* default: first project in the data */
 let filterMode = 'all';
@@ -801,10 +807,43 @@ function layout(){
     : above.slice().reverse().concat([sel]).concat(below);
   lanesTopDown.forEach((id, i) => L.laneOf[id] = cross0 + i * gap);
 
-  /* stations on each line + rail extents */
+  /* stations on each line + rail extents.
+     v1.5 LIVEORD (ledger-order rank layout): the live ledger carries no dates,
+     so station order is STATE RANK (delivered 0, failed 1, cancelled 2,
+     abandoned 3, claimed 4, planned 5, proposed 6), stable-sorted by __ord
+     (ledger file order) within each rank — time moves forward within a rank.
+     TODAY sits between the last rank<4 row (everything that RAN) and the
+     claimed in-flight row; the bright rail runs through the in-flight cluster
+     and the dashed horizon starts strictly after it, holding only
+     planned/proposed stones. */
+  const LIVEORD = MS.some(m => m.__ord != null);
+  L.ranked = LIVEORD;
   P.forEach(p => {
     const cross = L.laneOf[p.id];
     const mine = MS.filter(m => m.projectId === p.id);
+    if(LIVEORD){
+      const ranked = mine.slice().sort((a,b) =>
+        (STATE_RANK[a.state] - STATE_RANK[b.state]) ||
+        ((a.__ord != null ? a.__ord : 0) - (b.__ord != null ? b.__ord : 0)));
+      ranked.forEach((m,i) => { m.__seq = i + 1; });
+      const pre = ranked.filter(m => (STATE_RANK[m.state] || 0) < 4);
+      const inFlight = ranked.filter(m => m.state === 'claimed');
+      const later = ranked.filter(m => m.state === 'planned');
+      ranked.filter(m => m.state === 'proposed').forEach(m => L.trays.push({p, m}));
+      const pitch = 34;
+      pre.forEach((m, i) => L.stations.push({m, p, cross, main: pad + i*pitch, fut:false, ranked:true}));
+      const todayX = pad + Math.max(pre.length - 1, 0)*pitch + 46;
+      inFlight.forEach((m, j) => L.stations.push({m, p, cross, main: todayX + 10 + j*26, fut:false, ranked:true}));
+      const late0 = todayX + 10 + Math.max(inFlight.length - 1, 0)*26 + 96;
+      later.forEach((m, j) => L.stations.push({m, p, cross, main: late0 + j*76, fut:true, ranked:true}));
+      const brightTo = inFlight.length ? todayX + 10 + (inFlight.length - 1)*26 : todayX;
+      const lastX = Math.max(brightTo, later.length ? late0 + Math.max(later.length - 1, 0)*76 : 0);
+      L.rails.push({p, cross, start: pad - 30,
+                    end: lastX + 54, brightTo});
+      (L.todayMarks = L.todayMarks || []).push({x:todayX, cross});
+      L.today = todayX;
+      return;
+    }
     const dated = [], undated = [];
     mine.forEach(m => {
       if(m.state === 'proposed'){ L.trays.push({p, m}); return; }
@@ -870,11 +909,17 @@ function layout(){
     L.w = pad + SPAN + 330;
     L.h = cross0 + (P.length - 1) * gap + 90;
   }
-  L.today = mainOf(TODAY);
-  /* axis mapping exposed for the grid overlay (§8 D2) */
+  if(!L.ranked) L.today = mainOf(TODAY);   /* ranked layout already set L.today per lane */
+  else {
+    /* widen the canvas to the ranked extent (pad, pitch × 108 stones + trail) */
+    const maxX = L.stations.reduce((a, s) => Math.max(a, s.main), 0);
+    if(VERT) L.h = Math.max(L.h, maxX + 260); else L.w = Math.max(L.w, maxX + 330);
+    L.w = L.w || 1; L.h = L.h || 1;
+  }
   L.t0 = t0; L.t1 = t1; L.K = K;
   /* condensed: per-lane TODAY boundary — the slot where the date crosses TODAY */
-  L.todayMarks = [];
+  if(L.ranked){ L.t0 = 0; L.t1 = Math.max(MS.length, 10); }   /* seq-space axis; no date grid */
+  else L.todayMarks = [];
   if(spacingMode === 'condensed'){
     const PITCH = 64, laneStart = pad + 30;
     P.forEach(p => {
@@ -925,15 +970,16 @@ function styleOf(id){
   return STYLE_OTHER;
 }
 
-/* ── glyph painter: SHAPE carries state, COLOR stays the project's ── */
+/* ── glyph painter: v1.5 STATE-COLOR SCHEMA — COLOR = STATE on every stone
+   (line color stays the project's); shape reinforces the state ── */
 function paintStation(s, g, today){
-  const m = s.m, p = s.p, c = p.color;
+  const m = s.m, p = s.p;
   const r = VERT ? 6.2 : 7;
   const cx = s.x, cy = s.y;
   if(m.state !== 'proposed'){
-    /* future stones slightly dimmed — compare the stone's own date so this stays
-       true in condensed mode, where position is no longer time-accurate */
-    const fut = (s.t != null) ? s.t > TODAY : s.main > today;
+    /* future stones slightly dimmed — ranked layout flags fut per stone;
+       compare the stone's own date so this stays true in condensed mode */
+    const fut = s.fut != null ? s.fut : ((s.t != null) ? s.t > TODAY : s.main > today);
     g.setAttribute('opacity', (p.id === sel ? 1 : styleOf(p.id).stOp) * (fut ? .85 : 1));
   }
   const circ = (rad, fill, stroke, sw, dash) =>
@@ -941,7 +987,7 @@ function paintStation(s, g, today){
   const ring = (rad, stroke, sw) => el('circle', {cx, cy, r:rad, fill:'none', stroke, 'stroke-width':sw}, g);
 
   if(m.state === 'delivered'){
-    circ(r, c, '#0c1013', 1.5);
+    circ(r, 'var(--phos)', '#0c1013', 1.5);
     el('path', {d:`M${cx-3.4},${cy} L${cx-1},${cy+2.6} L${cx+3.6},${cy-2.6}`, fill:'none',
                 stroke:'#0c1013', 'stroke-width':2.2, 'stroke-linecap':'round', 'stroke-linejoin':'round'}, g);
   } else if(m.state === 'failed'){
@@ -952,28 +998,25 @@ function paintStation(s, g, today){
     el('path', {d:`M${cx-2.6},${cy-2.6} L${cx+2.6},${cy+2.6} M${cx+2.6},${cy-2.6} L${cx-2.6},${cy+2.6}`,
                 stroke:'#0c1013', 'stroke-width':2, 'stroke-linecap':'round'}, g);
   } else if(m.state === 'claimed'){
-    circ(r + .5, '#0c1013', c, 2.2);            /* hollow ring */
-    ring(r - 3.4, c, 2.6);                       /* emphasized inner ring */
-    const kx = cx - 12, ky = cy - 12;            /* amber clock mark, up-left of the marker (P4) */
+    circ(r + .5, 'var(--bg)', 'var(--tx)', 2.2);     /* neutral fill, off-white ring */
+    ring(r - 3.4, 'var(--tx)', 2.2);                  /* ring-in-ring */
+    /* amber clock badge: pinned to the circle's TOP-RIGHT edge, overlapping it
+       (centre sits inside the stroke, so it touches its stone — never floats) */
+    const off = (r - 1) * Math.SQRT1_2;
+    const kx = cx + off, ky = cy - off;
     el('circle', {cx:kx, cy:ky, r:4.2, fill:'#0c1013', stroke:'var(--amber)', 'stroke-width':1.5}, g);
     el('path', {d:`M${kx},${ky} L${kx},${ky-2.3} M${kx},${ky} L${kx+1.7},${ky}`,
                 stroke:'var(--amber)', 'stroke-width':1.1, 'stroke-linecap':'round'}, g);
-    if(Date.parse(m.runDate) < TODAY){
-      const t = el('text', {x:cx, y:VERT ? cy+15 : cy+31, 'font-size':'8.5px', fill:'var(--amber)',
-                            'letter-spacing':'.12em', 'text-anchor': VERT ? 'start' : 'middle'}, g);
-      if(VERT) t.setAttribute('x', cx + 11);
-      t.textContent = 'PAST ITS DATE';
-    }
   } else if(m.state === 'planned'){
-    circ(r - .5, '#0c1013', c, 1.8);
+    circ(r - .5, 'var(--bg)', 'var(--tx)', 1.8);      /* hollow off-white ring, dark fill */
   } else if(m.state === 'cancelled'){
-    circ(r, '#0c1013', c, 1.6, '5 3');
-    el('path', {d:`M${cx-4.8},${cy+4.8} L${cx+4.8},${cy-4.8}`, stroke:c, 'stroke-width':1.6, opacity:.9}, g);
+    circ(r, 'var(--bg)', 'var(--red)', 1.6, '5 3');
+    el('path', {d:`M${cx-4.8},${cy+4.8} L${cx+4.8},${cy-4.8}`, stroke:'var(--red)', 'stroke-width':1.6, opacity:.9}, g);
   } else if(m.state === 'abandoned'){
-    circ(r, '#0c1013', c, 1.6, '5 3');
-    ring(2, c, 1.3);
+    circ(r, 'var(--bg)', 'var(--red)', 1.6, '5 3');
+    ring(2, 'var(--red)', 1.3);
   } else if(m.state === 'proposed'){
-    circ(r - 1, 'none', c, 1.5, '4 3');
+    circ(r - 1, 'none', 'var(--amber)', 1.5, '4 3');
     g.setAttribute('opacity', .5);               /* half-opacity in the tray */
   }
 }
@@ -997,7 +1040,7 @@ function maybeRescaleGrid(){
   }
 }
 function drawGridLayer(L, world){
-  if(!gridOn || spacingMode !== 'time') return;
+  if(!gridOn || spacingMode !== 'time' || L.ranked) return;  /* ranked: ordinal axis, no date grid */
   const g = el('g', {id:'gridlayer'}, world);
   const d = new Date(L.t0);
   if(gridUnit === 'month') d.setUTCDate(1);
@@ -1041,13 +1084,17 @@ function draw(L){
   /* rails: bright behind today (delivered era), dimmed dashed ahead (horizon) */
   L.rails.forEach(r => {
     const st = styleOf(r.p.id), c = r.p.color;
-    const brightEnd = Math.min(today, r.end);
+    /* v1.5 ranked: bright runs through the in-flight (claimed) cluster at TODAY;
+       time mode: bright ends at the TODAY line */
+    const brightEnd = L.ranked ? Math.min(r.brightTo != null ? r.brightTo : r.end, r.end)
+                               : Math.min(today, r.end);
+    const dashStart = L.ranked ? brightEnd : today;
     const p0 = px(r.start, r.cross), p1 = px(brightEnd, r.cross), p2 = px(r.end, r.cross);
     if(brightEnd > r.start){
       el('path', {d:`M${p0[0]},${p0[1]} L${p1[0]},${p1[1]}`, stroke:c, 'stroke-width':st.w,
                   'stroke-linecap':'round', opacity:st.op, fill:'none'}, world);
     }
-    if(r.end > today){
+    if(r.end > dashStart){
       el('path', {d:`M${p1[0]},${p1[1]} L${p2[0]},${p2[1]}`, stroke:c, 'stroke-width':st.wDim,
                   'stroke-dasharray':'7 6', 'stroke-linecap':'round', opacity:st.opDim, fill:'none'}, world);
       const tip = VERT
@@ -1160,8 +1207,9 @@ function draw(L){
   });
 
   /* TODAY marker across the lines. Condensed spacing: one amber boundary tick
-     per lane (the slot where the date crosses TODAY) instead of a single line. */
-  if(spacingMode === 'condensed' && L.todayMarks && L.todayMarks.length){
+     per lane (the slot where the date crosses TODAY) instead of a single line.
+     v1.5 ranked layout: same per-lane marks, keyed on L.ranked. */
+  if(L.ranked && (L.todayMarks || []).length){
     L.todayMarks.forEach(tm => {
       if(VERT) el('path', {d:`M${tm.cross-5},${tm.x-5} L${tm.cross},${tm.x} L${tm.cross+5},${tm.x-5}`, stroke:'var(--amber)', 'stroke-width':1.5, fill:'none', opacity:.85}, world);
       else     el('path', {d:`M${tm.x-5},${tm.cross-5} L${tm.x},${tm.cross} L${tm.x+5},${tm.cross-5}`, stroke:'var(--amber)', 'stroke-width':1.5, fill:'none', opacity:.85}, world);
@@ -1172,7 +1220,7 @@ function draw(L){
     const tl0 = el('text', VERT
       ? {x:tm0.cross + 8, y:tm0.x - 8, 'font-size':'9px', fill:'var(--amber)', 'letter-spacing':'.12em'}
       : {x:tm0.x + 6, y:52, 'font-size':'9px', fill:'var(--amber)', 'letter-spacing':'.12em'}, world);
-    tl0.textContent = 'TODAY · ' + DATA.meta.today;
+    tl0.textContent = 'TODAY' + (DATA.meta.today ? ' · ' + DATA.meta.today : '');
   } else if(VERT){
     el('line', {x1:30, y1:today, x2:L.w-30, y2:today, stroke:'var(--amber)',
                 'stroke-width':1.5, 'stroke-dasharray':'5 5', opacity:.75}, world);
@@ -1601,9 +1649,17 @@ svg.addEventListener('pointermove', e => {
     maybeRescaleGrid();
     applyView();
   } else if(drag){
-    view.tx = drag.tx + (e.clientX - drag.x);
-    view.ty = drag.ty + (e.clientY - drag.y);
-    clampView();
+    /* v1.5 LOCK-TO-AXIS (build V3-2): locked = vertical pan DISABLED, the rail
+       pin stays put on the cross axis; horizontal scroll free. Unlock restores
+       free two-axis pan. */
+    if(panLock){
+      if(!VERT) view.tx = drag.tx + (e.clientX - drag.x);
+      else      view.ty = drag.ty + (e.clientY - drag.y);
+    } else {
+      view.tx = drag.tx + (e.clientX - drag.x);
+      view.ty = drag.ty + (e.clientY - drag.y);
+      clampView();
+    }
     applyView();
   }
 });
@@ -1620,32 +1676,33 @@ document.addEventListener('keydown', e => {
 
 /* ── legend ── */
 function buildLegend(){
-  const c = '#5cff9d';
+  /* v1.5 — legend mirrors EXACTLY what renders: stones obey the state-color
+     schema (color = state, shape = state); the LINE keeps the project color. */
   const rows = [
-    [`<svg width="22" height="16"><circle cx="11" cy="8" r="6" fill="${c}" stroke="#0c1013" stroke-width="1.5"/><path d="M7.6,8 L10,10.6 L14.6,5.4" fill="none" stroke="#0c1013" stroke-width="2" stroke-linecap="round"/></svg>`,
-     `<span class="c">DELIVERED</span> — filled station, project color, dark check; receipt is the stamp`],
-    [`<svg width="22" height="16"><circle cx="11" cy="8" r="8.4" fill="none" stroke="#ff6b57" stroke-width="1.6"/><circle cx="11" cy="8" r="5.8" fill="#ff6b57"/><path d="M8.6,5.6 L13.4,10.4 M13.4,5.6 L8.6,10.4" stroke="#0c1013" stroke-width="1.8" stroke-linecap="round"/></svg>`,
-     `<span class="c">FAILED</span> — red-ringed station, dark x; still a real result, stays on the line`],
-    [`<svg width="22" height="16"><circle cx="11" cy="8" r="7" fill="#0c1013" stroke="${c}" stroke-width="2"/><circle cx="11" cy="8" r="3.6" fill="none" stroke="${c}" stroke-width="2.4"/><circle cx="18.5" cy="3" r="3" fill="#0c1013" stroke="#ffc95c" stroke-width="1.3"/><path d="M18.5,3 L18.5,1.4 M18.5,3 L19.8,3" stroke="#ffc95c" stroke-width="1" stroke-linecap="round"/></svg>`,
-     `<span class="c">CLAIMED</span> — ring within ring + amber clock; amber PAST ITS DATE label when run date has passed`],
-    [`<svg width="22" height="16"><circle cx="11" cy="8" r="6.4" fill="#0c1013" stroke="${c}" stroke-width="1.8"/></svg>`,
-     `<span class="c">PLANNED</span> — hollow ring on the horizon side`],
-    [`<svg width="22" height="16"><circle cx="11" cy="8" r="6.4" fill="#0c1013" stroke="${c}" stroke-width="1.6" stroke-dasharray="4 3"/><path d="M6.8,12.2 L15.2,3.8" stroke="${c}" stroke-width="1.6"/></svg>`,
-     `<span class="c">CANCELLED</span> — dashed, slashed; stays on the line, one-line reason on click`],
-    [`<svg width="22" height="16"><circle cx="11" cy="8" r="6.4" fill="#0c1013" stroke="${c}" stroke-width="1.6" stroke-dasharray="4 3"/><circle cx="11" cy="8" r="2" fill="none" stroke="${c}" stroke-width="1.3"/></svg>`,
-     `<span class="c">ABANDONED</span> — dashed, hollow dot; stays on the line`],
-    [`<svg width="22" height="16"><circle cx="11" cy="8" r="5.4" fill="none" stroke="${c}" stroke-width="1.5" stroke-dasharray="3.5 3" opacity=".55"/></svg>`,
-     `<span class="c">PROPOSED</span> — half-opacity dashed stone in its own project's tray, with supporter count`],
+    [`<svg width="22" height="16"><circle cx="11" cy="8" r="6" fill="var(--phos)" stroke="#0c1013" stroke-width="1.5"/><path d="M7.6,8 L10,10.6 L14.6,5.4" fill="none" stroke="#0c1013" stroke-width="2" stroke-linecap="round"/></svg>`,
+     `<span class="c">DELIVERED</span> — stone filled green, dark check; receipt is the stamp`],
+    [`<svg width="22" height="16"><circle cx="11" cy="8" r="8.4" fill="none" stroke="var(--red)" stroke-width="1.6"/><circle cx="11" cy="8" r="5.8" fill="var(--red)"/><path d="M8.6,5.6 L13.4,10.4 M13.4,5.6 L8.6,10.4" stroke="#0c1013" stroke-width="1.8" stroke-linecap="round"/></svg>`,
+     `<span class="c">FAILED</span> — solid red station, dark x; still a real result, stays on the line`],
+    [`<svg width="22" height="16"><circle cx="9" cy="9" r="6.5" fill="var(--bg)" stroke="var(--tx)" stroke-width="2"/><circle cx="9" cy="9" r="3.2" fill="none" stroke="var(--tx)" stroke-width="2"/><circle cx="13.5" cy="4.5" r="3" fill="#0c1013" stroke="var(--amber)" stroke-width="1.3"/><path d="M13.5,4.5 L13.5,3 M13.5,4.5 L14.8,4.5" stroke="var(--amber)" stroke-width="1" stroke-linecap="round"/></svg>`,
+     `<span class="c">CLAIMED</span> — neutral fill, off-white ring-in-ring + amber clock badge on the stone; in-flight at today`],
+    [`<svg width="22" height="16"><circle cx="11" cy="8" r="6.4" fill="var(--bg)" stroke="var(--tx)" stroke-width="1.8"/></svg>`,
+     `<span class="c">PLANNED</span> — hollow off-white ring on the dashed horizon side`],
+    [`<svg width="22" height="16"><circle cx="11" cy="8" r="5.4" fill="none" stroke="var(--amber)" stroke-width="1.5" stroke-dasharray="3.5 3" opacity=".55"/></svg>`,
+     `<span class="c">PROPOSED</span> — amber dashed, half-opacity, in its own project's tray with supporter count`],
+    [`<svg width="22" height="16"><circle cx="11" cy="8" r="6.4" fill="var(--bg)" stroke="var(--red)" stroke-width="1.6" stroke-dasharray="4 3"/><path d="M6.8,12.2 L15.2,3.8" stroke="var(--red)" stroke-width="1.6"/></svg>`,
+     `<span class="c">CANCELLED</span> — red dashed, slashed; stays on the line, one-line reason on click`],
+    [`<svg width="22" height="16"><circle cx="11" cy="8" r="6.4" fill="var(--bg)" stroke="var(--red)" stroke-width="1.6" stroke-dasharray="4 3"/><circle cx="11" cy="8" r="2" fill="none" stroke="var(--red)" stroke-width="1.3"/></svg>`,
+     `<span class="c">ABANDONED</span> — red dashed, hollow dot; stays on the line`],
     [`<svg width="22" height="16"><rect x="2" y="5" width="18" height="7" rx="3.5" fill="#d7e4dc" stroke="#0c1013" stroke-width="1.4"/></svg>`,
      `<span class="c">INTERCHANGE</span> — white capsule at the connector midpoint; solid = integration, dashed = dependency`],
-    [`<svg width="22" height="16"><path d="M2,13 C10,13 12,4 20,4" fill="none" stroke="${c}" stroke-width="2"/><circle cx="2" cy="13" r="2.4" fill="#5cff9d"/></svg>`,
+    [`<svg width="22" height="16"><path d="M2,13 C10,13 12,4 20,4" fill="none" stroke="var(--phos)" stroke-width="2"/><circle cx="2" cy="13" r="2.4" fill="var(--phos)"/></svg>`,
      `<span class="c">FORK</span> — child line branches off the parent at the fork date, inherits the color family`],
-    [`<svg width="22" height="16"><path d="M1,8 L12,8" stroke="${c}" stroke-width="4" stroke-linecap="round"/><path d="M14,8 L21,8" stroke="${c}" stroke-width="2.4" stroke-dasharray="4 3" opacity=".4" stroke-linecap="round"/></svg>`,
-     `<span class="c">RAIL</span> — bright = delivered era; dimmed dashed = horizon. Selected line thick, connected lines thinner/dimmed`],
-    [`<svg width="22" height="16"><path d="M11,1 L11,15" stroke="#ffc95c" stroke-width="1.6" stroke-dasharray="4 3"/></svg>`,
-     `<span class="c">TODAY</span> — marker across the lines at meta.today`]
+    [`<svg width="22" height="16"><path d="M1,8 L12,8" stroke="var(--phos)" stroke-width="4" stroke-linecap="round"/><path d="M14,8 L21,8" stroke="var(--phos)" stroke-width="2.4" stroke-dasharray="4 3" opacity=".4" stroke-linecap="round"/></svg>`,
+     `<span class="c">LINE / RAIL</span> — color = project. Bright solid = pre-today (through in-flight claims); dimmed dashed = horizon after today`],
+    [`<svg width="22" height="16"><path d="M11,1 L11,15" stroke="var(--amber)" stroke-width="1.6" stroke-dasharray="4 3"/></svg>`,
+     `<span class="c">TODAY</span> — marker between the last finished row and the first in-flight/claimed row`]
   ];
-  let h = '<h3>LEGEND — COLOR = PROJECT · SHAPE = STATE</h3>';
+  let h = '<h3>LEGEND — STONES: COLOR = STATE, SHAPE = STATE · LINE: COLOR = PROJECT</h3>';
   rows.forEach(r => { h += `<div class="row">${r[0]}<span>${r[1]}</span></div>`; });
   const gl = DATA.meta.glossary || {};
   const keys = Object.keys(gl);
