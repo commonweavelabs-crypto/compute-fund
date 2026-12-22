@@ -197,6 +197,11 @@ Like a trading chart (Gui's analogy): the grid measures TIME and follows zoom:
 - DEFAULT LOD: auto per project — pick the unit so the whole timeline fills the
   view without crowding (an auto-fit heuristic), user choice overrides and
   persists per session.
-STATUS: spec written; build gated on Gui's V3-1 decision; the LOD ladder is
+- UI REFERENCE (Gui, screenshot 2026-12-22: the Google Finance BTC chart): the
+  LOD control renders as the trading-terminal RANGE TABS the screenshot shows
+  (1D · 5D · 1M · 6M · YTD · custom), not a bare dropdown — green line on a
+  dark panel, one marked peak, axis ticks in the chosen unit. The map's tab
+  set becomes the ledger-time equivalents (ALL · DAYS · HOURS · ... per
+  project), with the auto-default highlighted. STATUS: spec written; build gated on Gui's V3-1 decision; the LOD ladder is
 estimated as the largest map work item so far (schema + cluster engine +
 grid-unit controller).
