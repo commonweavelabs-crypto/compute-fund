@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Cache-Control" content="no-store, max-age=0">
 <meta name="color-scheme" content="dark">
 <title>COMPUTE FUND — LIVE PROJECT TRANSIT MAP (v1.1)</title>
 <style>
@@ -111,6 +112,8 @@
      hidden; reversible (class removed when the data has >= 2 projects) */
   body.single-lens .pill-proj:not(.pill-all),
   body.single-lens #btn-compare{display:none}
+  /* single-lens law: no other projects exist, so the SEARCH control has no job */
+  body.single-lens .actions input#search{display:none}
 
   @media (max-width:820px){
     main#stage{display:flex; flex-direction:column}
@@ -133,7 +136,7 @@
 </head>
 <body>
 <header class="bar">
-  <div class="brand"><span class="mark">▚</span> COMPUTE FUND <span class="sub">/ PROJECT TRANSIT MAP</span><span class="pill" id="cf-dataset-pill" hidden>SAMPLE DATA</span><span class="variant">V1.1 · TWO LENSES + COMPARE</span></div>
+  <div class="brand"><span class="mark">▚</span> COMPUTE FUND <span class="sub">/ PROJECT TRANSIT MAP</span><span class="pill" id="cf-dataset-pill" hidden>LIVE · LEDGER</span><span class="variant">V1.1 · TWO LENSES + COMPARE</span></div>
   <div id="summary" class="summary"></div>
 </header>
 <div class="toolbar">
@@ -193,7 +196,7 @@ let DATA = {
   "meta": {
     "title": "COMPUTE FUND — PROJECT TRANSIT MAP",
     "today": "2026-12-19",
-    "note": "SAMPLE DATA ONLY. All projects, milestones, receipts and figures are illustrative, in the platform's spirit and vocabulary (brainstorm v2 + v2-doc states). Nothing here is live platform data; this module is standalone and unconnected.",
+    "note": "FALLBACK DATA (pre-injection). The host replaces this wholesale on load with the live ledger via /api/milestones/compute-fund.",
     "glossary": {
       "milestone": "the input — the work, how we know it is finished, what comes out, the credit budget",
       "receipt": "the output — the record of what actually ran, with its checksum",
@@ -686,14 +689,635 @@ function applyData(d){
     for(const k in projById) delete projById[k];
     P.forEach(p => projById[p.id] = p);
     sel = P[0].id;
+    /* cf bridge: the live ledger carries no dates — position is ledger order.
+       Convert the parent's __ord into the engine's main-axis time (__t) and pin
+       TODAY one slot past the last stone so layout/paint stay well-defined. */
+    MS.forEach((m, i) => { delete m.__t; if(m.__ord == null) m.__ord = i; m.__t = m.__ord + 1; });
+    TODAY = MS.length + 1;
     document.body.classList.toggle('single-lens', P.length < 2);
     buildSwitcher();
     buildLegend();
     render();
-    requestAnimationFrame(fit);
+    requestAnimationFrame(() => {
+      fit();
+      /* LOCK law: with the lock engaged the selected project's rail starts centered */
+      if(panLock && sel != null) centerOnSel();
+    });
   }catch(e){ console.error('cf-transit: data injection failed', e); }
 }
-window.addEventListener('message', function(ev){ its date' : '') : (m.state==='planned' ? 'no run date set — sits on the horizon' : '—')}</span></div>` +
+window.addEventListener('message', function(ev){
+  var msg = ev.data || {};
+  if(msg && msg.type === 'cf-transit-data' && msg.data) applyData(msg.data);
+});
+/* ── constants + helpers ── */
+let TODAY = Date.parse(DATA.meta.today);
+let P = DATA.projects, MS = DATA.milestones;
+const projById = {}; P.forEach(p => projById[p.id] = p);
+const SVGNS = 'http://www.w3.org/2000/svg';
+const el = (tag, attrs, parent) => {
+  const e = document.createElementNS(SVGNS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+};
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = n => Number(n).toLocaleString('en-US');
+const STATE_WORD = {delivered:'DELIVERED',failed:'FAILED',claimed:'CLAIMED',planned:'PLANNED',cancelled:'CANCELLED',abandoned:'ABANDONED',proposed:'PROPOSED'};
+const stateColor = (m, p) => m.state === 'failed' ? 'var(--red)'
+  : (m.state === 'cancelled' || m.state === 'abandoned') ? 'var(--tx-dim)' : p.color;
+
+let sel = P[0].id;            /* default: first project in the data */
+let filterMode = 'all';
+let VERT = false;
+let view = {k:1, tx:0, ty:0};
+let CURRENT = null;           /* current layout */
+
+/* ── v1.1 state (spec §8) ── */
+let mode = 'single';          /* 'single' project lens | 'all' ecosystem lens */
+let compareOn = false;        /* multi-select compare */
+let cmpSet = new Set();       /* compare members */
+let spacingMode = 'time';     /* 'time' | 'condensed' */
+let gridOn = false;           /* time-grid overlay */
+let gridUnit = 'week';        /* 'day'|'week'|'month'|'year' */
+let panLock = true;           /* metro-style axis-locked pan */
+let soundOn = true;           /* hover tick */
+
+/* state → main-axis timestamp (computed, NEVER stored) */
+function mainTime(m){
+  if(m && typeof m.__t === 'number') return m.__t;  /* cf bridge: live ledger position = ordinal */
+  switch(m.state){
+    case 'delivered': case 'failed':     return Date.parse(m.deliveredAt || m.runDate);
+    case 'cancelled': case 'abandoned':  return Date.parse(m.cancelledAt || m.runDate);
+    case 'claimed':                      return Date.parse(m.runDate);
+    case 'planned':                      return m.runDate ? Date.parse(m.runDate) : null; /* undated → trail slot */
+    default:                             return null;  /* proposed → tray */
+  }
+}
+function dateTxt(m){
+  if((m.state==='delivered'||m.state==='failed') && m.deliveredAt) return m.deliveredAt;
+  if((m.state==='cancelled'||m.state==='abandoned') && m.cancelledAt) return m.cancelledAt;
+  if(m.state==='claimed') return 'run ' + m.runDate + (Date.parse(m.runDate) < TODAY ? ' — past its date' : '');
+  if(m.state==='planned') return m.runDate ? 'run ' + m.runDate : 'no run date — horizon';
+  return 'in the proposals tray';
+}
+
+/* ── layout engine (computed positions) ── */
+function layout(){
+  VERT = window.matchMedia('(max-width: 820px)').matches;
+  const L = {stations:[], rails:[], forks:[], links:[], trays:[],
+             laneOf:{}, today:0, w:0, h:0, linkEls:[], forkEls:[], trayEls:[]};
+
+  /* lane order: selected project in the MIDDLE lane; connected projects
+     (fork family + interchange partners) placed beside it first, then the
+     rest in data order. */
+  const related = [];
+  DATA.forks.forEach(f => {
+    if(f.parent === sel) related.push(f.child);
+    if(f.child === sel) related.push(f.parent);
+  });
+  DATA.interchanges.forEach(ic => {
+    const other = ic.a.project === sel ? ic.b.project : (ic.b.project === sel ? ic.a.project : null);
+    if(other && related.indexOf(other) < 0) related.push(other);
+  });
+  const rest = P.map(p => p.id).filter(id => id !== sel && related.indexOf(id) < 0);
+  const below = [], above = [];
+  related.concat(rest).forEach((id, i) => (i % 2 === 0 ? below : above).push(id));
+
+  /* shared date → axis mapping for every line */
+  let t0 = Infinity, t1 = -Infinity;
+  MS.forEach(m => { const t = mainTime(m); if(t != null){ t0 = Math.min(t0, t); t1 = Math.max(t1, t); } });
+  t0 = Math.min(t0, TODAY) - 18*864e5;
+  t1 = Math.max(t1, TODAY) + 34*864e5;
+  const SPAN = VERT ? 1150 : 980, pad = VERT ? 130 : 170;
+  const K = SPAN / (t1 - t0);
+  const mainOf = t => pad + (t - t0) * K;
+  L.mainOf = mainOf;
+
+  /* lanes evenly spaced; selected in the middle.
+     ALL lens (§8 D1): data order (linked-adjacent), no sel centering. */
+  const gap = VERT ? 92 : 118, cross0 = VERT ? 64 : 120;
+  const lanesTopDown = mode === 'all'
+    ? P.map(p => p.id)
+    : above.slice().reverse().concat([sel]).concat(below);
+  lanesTopDown.forEach((id, i) => L.laneOf[id] = cross0 + i * gap);
+
+  /* stations on each line + rail extents */
+  P.forEach(p => {
+    const cross = L.laneOf[p.id];
+    const mine = MS.filter(m => m.projectId === p.id);
+    const dated = [], undated = [];
+    mine.forEach(m => {
+      if(m.state === 'proposed'){ L.trays.push({p, m}); return; }
+      const t = mainTime(m);
+      if(t != null) dated.push({m, t});
+      else undated.push(m);
+    });
+    dated.sort((a, b) => a.t - b.t);
+    /* undated stones sit on the horizon side: after the last dated stone,
+       but never left of TODAY (they are horizon items, "next"/"later") */
+    let trail = Math.max(dated.length ? mainOf(dated[dated.length-1].t) : -Infinity, mainOf(TODAY)) + 92;
+    undated.forEach(m => { L.stations.push({m, p, cross, main:trail, undated:true}); trail += 86; });
+    dated.forEach(d => L.stations.push({m:d.m, p, cross, main:mainOf(d.t), t:d.t}));
+    /* collision nudge (ported from variant A, A:251-256): consecutive same-lane
+       stones stay >= 24px apart — visual only; dates still rule the order.
+       Trail stays pre-nudge (matches A:248). */
+    const laneDs = L.stations.filter(s => s.p === p && !s.undated).sort((a,b) => a.main - b.main);
+    for(let i = 1; i < laneDs.length; i++){
+      const need = laneDs[i-1].main + 24;
+      if(laneDs[i].main < need) laneDs[i].main = need;
+    }
+    /* condensed spacing (§8 D3): equal slots per lane in date order; the trail
+       follows the last slot. Time-accuracy intentionally dropped (viewer chooses). */
+    if(spacingMode === 'condensed'){
+      const PITCH = 64, laneStart = pad + 30;
+      laneDs.forEach((s, i) => { s.main = laneStart + i * PITCH; });
+      const slotEnd = laneStart + Math.max(laneDs.length - 1, 0) * PITCH;
+      L.stations.filter(s => s.p === p && s.undated).forEach((s, k) => { s.main = slotEnd + 46 + k * 86; });
+    }
+    const onLine = L.stations.filter(s => s.p === p).map(s => s.main);
+    L.rails.push({p, cross, start:Math.min.apply(null, onLine) - 30,
+                  end:Math.max.apply(null, onLine) + (undated.length ? 26 : 54)});
+  });
+
+  /* forks: child line branches off the parent's line at the fork date */
+  DATA.forks.forEach(f => {
+    let fx = mainOf(Date.parse(f.forkedAt));
+    if(spacingMode === 'condensed'){
+      /* fork point = parent lane's slot boundary at the fork date */
+      const PITCH = 64, laneStart = pad + 30;
+      const ds = L.stations.filter(s => s.p === projById[f.parent] && !s.undated);
+      const n = ds.filter(s => s.t <= Date.parse(f.forkedAt)).length;
+      fx = n === 0 ? laneStart - 30
+         : (n >= ds.length ? laneStart + (ds.length - 1) * PITCH + 30
+         : laneStart + (n - 0.5) * PITCH);
+    }
+    L.forks.push({f, x:fx,
+                  yP:L.laneOf[f.parent], yC:L.laneOf[f.child],
+                  color:projById[f.parent].color, childColor:projById[f.child].color});
+  });
+
+  /* interchanges: elbow connectors between the linked stations */
+  DATA.interchanges.forEach(ic => {
+    const sa = L.stations.find(s => s.m.id === ic.a.milestone);
+    const sb = L.stations.find(s => s.m.id === ic.b.milestone);
+    if(sa && sb) L.links.push({ic, sa, sb});
+  });
+
+  if(VERT){
+    L.w = cross0 + (P.length - 1) * gap + 230;
+    L.h = pad + SPAN + 130;
+  } else {
+    L.w = pad + SPAN + 330;
+    L.h = cross0 + (P.length - 1) * gap + 90;
+  }
+  L.today = mainOf(TODAY);
+  /* axis mapping exposed for the grid overlay (§8 D2) */
+  L.t0 = t0; L.t1 = t1; L.K = K;
+  /* condensed: per-lane TODAY boundary — the slot where the date crosses TODAY */
+  L.todayMarks = [];
+  if(spacingMode === 'condensed'){
+    const PITCH = 64, laneStart = pad + 30;
+    P.forEach(p => {
+      const ds = L.stations.filter(s => s.p === p && !s.undated);
+      const n = ds.filter(s => s.t <= TODAY).length;
+      const x = n === 0 ? laneStart - 30
+              : (n >= ds.length ? laneStart + (ds.length - 1) * PITCH + 30
+              : laneStart + (n - 0.5) * PITCH);
+      L.todayMarks.push({x, cross:L.laneOf[p.id]});
+    });
+  }
+  return L;
+}
+
+/* keep an interchange's horizontal segment off intermediate lane rails */
+function safeMidY(yA, yB, laneYs){
+  let mid = (yA + yB) / 2;
+  if(VERT) return mid;   /* vertical rails: transverse crossing is fine */
+  for(let i = 0; i < 6; i++){
+    const clash = laneYs.find(y => Math.abs(mid - y) < 16);
+    if(clash === undefined) return mid;
+    mid = clash + (mid > clash ? 24 : -24);
+    const lo = Math.min(yA, yB) - 30, hi = Math.max(yA, yB) + 30;
+    mid = Math.max(lo, Math.min(hi, mid));
+  }
+  return mid;
+}
+
+/* ── emphasis: COLOR = project identity; weight/opacity = relation to sel ── */
+function relSetOf(){
+  const rs = {};
+  DATA.forks.forEach(f => { if(f.parent===sel) rs[f.child]=1; if(f.child===sel) rs[f.parent]=1; });
+  DATA.interchanges.forEach(ic => { if(ic.a.project===sel) rs[ic.b.project]=1; if(ic.b.project===sel) rs[ic.a.project]=1; });
+  return rs;
+}
+const STYLE_EQ    = {w:3,   wDim:2.2, op:.92, opDim:.42, stOp:1};   /* ALL lens: equal rails */
+const STYLE_SEL   = {w:5,   wDim:3.4, op:.95, opDim:.5,  stOp:1};
+const STYLE_REL   = {w:2.6, wDim:2,   op:.6,  opDim:.32, stOp:.68};
+const STYLE_OTHER = {w:2,   wDim:1.8, op:.38, opDim:.22, stOp:.45};
+function styleOf(id){
+  if(mode === 'all') return STYLE_EQ;
+  if(compareOn){
+    if(cmpSet.has(id)) return STYLE_SEL;
+    return STYLE_OTHER;
+  }
+  if(id === sel) return STYLE_SEL;
+  if(relSetOf()[id]) return STYLE_REL;
+  return STYLE_OTHER;
+}
+
+/* ── glyph painter: SHAPE carries state, COLOR stays the project's ── */
+function paintStation(s, g, today){
+  const m = s.m, p = s.p, c = p.color;
+  const r = VERT ? 6.2 : 7;
+  const cx = s.x, cy = s.y;
+  if(m.state !== 'proposed'){
+    /* future stones slightly dimmed — compare the stone's own date so this stays
+       true in condensed mode, where position is no longer time-accurate */
+    const fut = (s.t != null) ? s.t > TODAY : s.main > today;
+    g.setAttribute('opacity', (p.id === sel ? 1 : styleOf(p.id).stOp) * (fut ? .85 : 1));
+  }
+  const circ = (rad, fill, stroke, sw, dash) =>
+    el('circle', {class:'base', cx, cy, r:rad, fill, stroke, 'stroke-width':sw, 'stroke-dasharray':dash||'none'}, g);
+  const ring = (rad, stroke, sw) => el('circle', {cx, cy, r:rad, fill:'none', stroke, 'stroke-width':sw}, g);
+
+  if(m.state === 'delivered'){
+    circ(r, c, '#0c1013', 1.5);
+    el('path', {d:`M${cx-3.4},${cy} L${cx-1},${cy+2.6} L${cx+3.6},${cy-2.6}`, fill:'none',
+                stroke:'#0c1013', 'stroke-width':2.2, 'stroke-linecap':'round', 'stroke-linejoin':'round'}, g);
+  } else if(m.state === 'failed'){
+    /* the visible red ring carries class 'base' so the hover rule
+       (g.st:hover circle.base) thickens it visibly — like every other state (§8 D6) */
+    el('circle', {class:'base', cx, cy, r:r + 2.6, fill:'none', stroke:'var(--red)', 'stroke-width':1.8}, g);
+    circ(r, 'var(--red)', 'none', 0);
+    el('path', {d:`M${cx-2.6},${cy-2.6} L${cx+2.6},${cy+2.6} M${cx+2.6},${cy-2.6} L${cx-2.6},${cy+2.6}`,
+                stroke:'#0c1013', 'stroke-width':2, 'stroke-linecap':'round'}, g);
+  } else if(m.state === 'claimed'){
+    circ(r + .5, '#0c1013', c, 2.2);            /* hollow ring */
+    ring(r - 3.4, c, 2.6);                       /* emphasized inner ring */
+    const kx = cx - 12, ky = cy - 12;            /* amber clock mark, up-left of the marker (P4) */
+    el('circle', {cx:kx, cy:ky, r:4.2, fill:'#0c1013', stroke:'var(--amber)', 'stroke-width':1.5}, g);
+    el('path', {d:`M${kx},${ky} L${kx},${ky-2.3} M${kx},${ky} L${kx+1.7},${ky}`,
+                stroke:'var(--amber)', 'stroke-width':1.1, 'stroke-linecap':'round'}, g);
+    if(Date.parse(m.runDate) < TODAY){
+      const t = el('text', {x:cx, y:VERT ? cy+15 : cy+31, 'font-size':'8.5px', fill:'var(--amber)',
+                            'letter-spacing':'.12em', 'text-anchor': VERT ? 'start' : 'middle'}, g);
+      if(VERT) t.setAttribute('x', cx + 11);
+      t.textContent = 'PAST ITS DATE';
+    }
+  } else if(m.state === 'planned'){
+    circ(r - .5, '#0c1013', c, 1.8);
+  } else if(m.state === 'cancelled'){
+    circ(r, '#0c1013', c, 1.6, '5 3');
+    el('path', {d:`M${cx-4.8},${cy+4.8} L${cx+4.8},${cy-4.8}`, stroke:c, 'stroke-width':1.6, opacity:.9}, g);
+  } else if(m.state === 'abandoned'){
+    circ(r, '#0c1013', c, 1.6, '5 3');
+    ring(2, c, 1.3);
+  } else if(m.state === 'proposed'){
+    circ(r - 1, 'none', c, 1.5, '4 3');
+    g.setAttribute('opacity', .5);               /* half-opacity in the tray */
+  }
+}
+
+/* ── time-grid overlay (§8 D2): unit lines in main-axis space; auto-rescales
+   with zoom (maybeRescaleGrid). Disabled in condensed mode (tension T1). ── */
+const UNIT_DAYS = {day:1, week:7, month:30, year:365};
+function gridUnitFor(k){
+  const K = CURRENT ? CURRENT.K : 4;
+  for(const u of ['day','week','month','year']){
+    if(UNIT_DAYS[u] * K * k >= 14) return u;
+  }
+  return 'year';
+}
+function maybeRescaleGrid(){
+  if(!gridOn || spacingMode !== 'time' || !CURRENT) return;
+  const curPx = UNIT_DAYS[gridUnit] * CURRENT.K * view.k;
+  if(curPx < 10 || curPx > 120){            /* hysteresis band */
+    const u = gridUnitFor(view.k);
+    if(u !== gridUnit){ gridUnit = u; const s = document.getElementById('grid-unit'); if(s) s.value = u; }
+  }
+}
+function drawGridLayer(L, world){
+  if(!gridOn || spacingMode !== 'time') return;
+  const g = el('g', {id:'gridlayer'}, world);
+  const d = new Date(L.t0);
+  if(gridUnit === 'month') d.setUTCDate(1);
+  if(gridUnit === 'year'){ d.setUTCMonth(0, 1); d.setUTCHours(0, 0, 0, 0); }
+  let t = d.getTime();
+  if(t < L.t0){
+    if(gridUnit === 'month') d.setUTCMonth(d.getUTCMonth() + 1);
+    else if(gridUnit === 'year') d.setUTCFullYear(d.getUTCFullYear() + 1);
+    t = d.getTime();
+  }
+  let guard = 0;
+  while(t <= L.t1 && guard++ < 500){
+    const m = L.mainOf(t);
+    if(VERT) el('line', {x1:64, y1:m, x2:L.w - 44, y2:m, stroke:'var(--line)', 'stroke-width':1, 'stroke-dasharray':'2 7', opacity:.5}, g);
+    else     el('line', {x1:m, y1:64, x2:m, y2:L.h - 44, stroke:'var(--line)', 'stroke-width':1, 'stroke-dasharray':'2 7', opacity:.5}, g);
+    if(gridUnit === 'month' || gridUnit === 'year'){
+      const dd = new Date(t);
+      const tl = el('text', VERT
+        ? {x:70, y:m - 4, 'font-size':'8.5px', fill:'var(--tx-dim)', 'letter-spacing':'.1em'}
+        : {x:m + 4, y:56, 'font-size':'8.5px', fill:'var(--tx-dim)', 'letter-spacing':'.1em'}, g);
+      tl.textContent = gridUnit === 'year'
+        ? String(dd.getUTCFullYear())
+        : dd.toLocaleString('en', {month:'short', timeZone:'UTC'}) + " '" + String(dd.getUTCFullYear()).slice(2);
+    }
+    if(gridUnit === 'month'){ d.setUTCMonth(d.getUTCMonth() + 1); t = d.getTime(); }
+    else if(gridUnit === 'year'){ d.setUTCFullYear(d.getUTCFullYear() + 1); t = d.getTime(); }
+    else t += UNIT_DAYS[gridUnit] * 864e5;
+  }
+}
+
+/* ── draw ── */
+function draw(L){
+  const world = document.getElementById('world');
+  world.innerHTML = '';
+  const px = (main, cross) => VERT ? [cross, main] : [main, cross];
+  const today = L.today;
+  const laneYs = Object.keys(L.laneOf).map(k => L.laneOf[k]);
+  drawGridLayer(L, world);
+  L.linkEls = []; L.forkEls = []; L.trayEls = [];
+
+  /* rails: bright behind today (delivered era), dimmed dashed ahead (horizon) */
+  L.rails.forEach(r => {
+    const st = styleOf(r.p.id), c = r.p.color;
+    const brightEnd = Math.min(today, r.end);
+    const p0 = px(r.start, r.cross), p1 = px(brightEnd, r.cross), p2 = px(r.end, r.cross);
+    if(brightEnd > r.start){
+      el('path', {d:`M${p0[0]},${p0[1]} L${p1[0]},${p1[1]}`, stroke:c, 'stroke-width':st.w,
+                  'stroke-linecap':'round', opacity:st.op, fill:'none'}, world);
+    }
+    if(r.end > today){
+      el('path', {d:`M${p1[0]},${p1[1]} L${p2[0]},${p2[1]}`, stroke:c, 'stroke-width':st.wDim,
+                  'stroke-dasharray':'7 6', 'stroke-linecap':'round', opacity:st.opDim, fill:'none'}, world);
+      const tip = VERT
+        ? `M${p2[0]-5},${p2[1]-6} L${p2[0]},${p2[1]} L${p2[0]+5},${p2[1]-6}`
+        : `M${p2[0]-6},${p2[1]-5} L${p2[0]},${p2[1]} L${p2[0]-6},${p2[1]+5}`;
+      el('path', {d:tip, stroke:c, 'stroke-width':1.8, opacity:st.opDim*.8, fill:'none', 'stroke-linecap':'round'}, world);
+    }
+    /* project name at the rail head */
+    const nameOp = (mode === 'all' || r.p.id === sel) ? 1 : Math.min(1, styleOf(r.p.id).stOp + .15);
+    const name = el('text', VERT
+      ? {x:r.cross, y:r.start-16, 'font-size':'9.5px', fill:c, 'text-anchor':'middle', 'letter-spacing':'.1em', opacity:nameOp}
+      : {x:r.start-8, y:r.cross-13, 'font-size':'10.5px', fill:c, 'text-anchor':'end', 'letter-spacing':'.1em', opacity:nameOp}, world);
+    name.textContent = r.p.name;
+    if(!VERT && (mode === 'all' || r.p.id === sel)){
+      const one = el('text', {x:r.start-8, y:r.cross-3, 'font-size':'8px', fill:'var(--tx-dim)',
+                              'text-anchor':'end', 'letter-spacing':'.04em'}, world);
+      one.textContent = r.p.oneLiner.slice(0, 34);
+    }
+  });
+
+  /* forks: smooth elbow curve branching off the parent line at the fork date */
+  L.forks.forEach(fk => {
+    const st = styleOf(projById[fk.f.child].id);
+    const g = el('g', {}, world); L.forkEls.push(g);
+    const a = px(fk.x, fk.yP);
+    const b = VERT ? px(fk.x + 84, fk.yC) : px(fk.x + 88, fk.yC);
+    const c1 = VERT ? [a[0], a[1] + 44] : [a[0] + 44, a[1]];
+    const c2 = VERT ? [b[0], b[1] - 44] : [b[0] - 44, b[1]];
+    el('path', {d:`M${a[0]},${a[1]} C${c1[0]},${c1[1]} ${c2[0]},${c2[1]} ${b[0]},${b[1]}`,
+                stroke:fk.childColor, 'stroke-width':st.w, fill:'none', 'stroke-linecap':'round', opacity:st.op}, g);
+    el('circle', {cx:a[0], cy:a[1], r:3.4, fill:fk.color}, g);   /* fork point on the parent line */
+    const lab = el('text', VERT
+      ? {x:fk.yP-10, y:fk.x+14, 'font-size':'8px', fill:'var(--tx-dim)', 'text-anchor':'end', 'letter-spacing':'.08em'}
+      : {x:fk.x+8, y:fk.yP-16, 'font-size':'8.5px', fill:'var(--tx-dim)', 'text-anchor':'start', 'letter-spacing':'.08em'}, g);
+    lab.textContent = `FORKED ${fk.f.forkedAt} → ${projById[fk.f.child].name}`;
+  });
+
+  /* interchanges: orthogonally-elbowed connector + white capsule at midpoint */
+  L.links.forEach(lk => {
+    const g = el('g', {}, world); L.linkEls.push(g);
+    const a = px(lk.sa.main, lk.sa.cross), b = px(lk.sb.main, lk.sb.cross);
+    const midY = safeMidY(a[1], b[1], laneYs);
+    const dep = lk.ic.type === 'dependency';
+    el('path', {d:`M${a[0]},${a[1]} L${a[0]},${midY} L${b[0]},${midY} L${b[0]},${b[1]}`, fill:'none',
+                stroke: dep ? 'var(--tx-dim)' : 'var(--tx)', 'stroke-width': dep ? 1.5 : 1.8,
+                'stroke-dasharray': dep ? '4 4' : 'none', opacity: dep ? .7 : .9}, g);
+    /* P3 — the capsule sits where the connector crosses the selected project's rail
+       (the "main rail"); falls back to the connector midpoint when it doesn't.
+       Computed from the live layout, never stored. */
+    const selY = L.laneOf[sel];
+    let mx = (a[0] + b[0]) / 2, my = midY, onRail = false;
+    if(!VERT && selY !== undefined){
+      if(selY > Math.min(a[1], midY) && selY < Math.max(a[1], midY)){ mx = a[0]; my = selY; onRail = true; }
+      else if(selY > Math.min(midY, b[1]) && selY < Math.max(midY, b[1])){ mx = b[0]; my = selY; onRail = true; }
+    }
+    el('rect', {x:mx-13, y:my-5.5, width:26, height:11, rx:5.5,
+                fill:'var(--tx)', stroke:'#0c1013', 'stroke-width':1.6}, g);
+    const lt = el('text', {x:mx, y:onRail ? my+17 : my-11, 'font-size':'8.5px', fill: dep ? 'var(--tx-dim)' : 'var(--tx)',
+                           'letter-spacing':'.14em', 'text-anchor':'middle'}, g);
+    lt.textContent = lk.ic.type.toUpperCase() + ' · ' + lk.ic.label.toUpperCase();
+  });
+
+  /* proposals trays — beside their own project's line, half-opacity stones */
+  const trayByP = {};
+  L.trays.forEach(t => { (trayByP[t.p.id] = trayByP[t.p.id] || []).push(t.m); });
+  L.rails.forEach(r => {
+    const items = trayByP[r.p.id]; if(!items) return;
+    const g = el('g', {}, world); g.setAttribute('data-proj', r.p.id); L.trayEls.push(g);
+    g.setAttribute('opacity', (mode === 'all' || r.p.id === sel) ? .95 : .5);
+    const c = r.p.color;
+    items.forEach((m, i) => {
+      let gx, gy, tx2, ty2;
+      if(VERT){
+        const trayY = r.end + 24;
+        if(i === 0){
+          el('line', {x1:r.cross, y1:r.end+4, x2:r.cross, y2:trayY, stroke:c, 'stroke-width':1.6,
+                      'stroke-dasharray':'3 3', opacity:.5}, g);
+          const pl = el('text', {x:r.cross-6, y:trayY-8, 'font-size':'7.5px', fill:'var(--tx-dim)',
+                                 'letter-spacing':'.2em'}, g);
+          pl.textContent = 'PROPOSALS';
+          el('rect', {x:r.cross-6, y:trayY, width:158, height:items.length*46+14, rx:8,
+                      fill:'var(--panel2)', stroke:'var(--line)', 'stroke-width':1}, g);
+        }
+        const cy = trayY + 23 + i*46;
+        gx = r.cross + 10; gy = cy; tx2 = r.cross + 24; ty2 = cy;
+      } else {
+        const trayX = r.end + 34;
+        if(i === 0){
+          el('line', {x1:r.end+4, y1:r.cross, x2:trayX, y2:r.cross, stroke:c, 'stroke-width':1.6,
+                      'stroke-dasharray':'3 3', opacity:.5}, g);
+          const pl = el('text', {x:trayX+2, y:r.cross-38, 'font-size':'7.5px', fill:'var(--tx-dim)',
+                                 'letter-spacing':'.2em'}, g);
+          pl.textContent = 'PROPOSALS';
+          el('rect', {x:trayX, y:r.cross-30, width:items.length*132+10, height:60, rx:8,
+                      fill:'var(--panel2)', stroke:'var(--line)', 'stroke-width':1}, g);
+        }
+        gx = trayX + 16 + i*132; gy = r.cross; tx2 = gx + 14; ty2 = r.cross;
+      }
+      /* tray title + supporters */
+      const t1 = el('text', {x:tx2, y:ty2-3, 'font-size':'8.5px', fill:'var(--tx)'}, g);
+      t1.textContent = m.title.length > 16 ? m.title.slice(0,16) + '…' : m.title;
+      const t2 = el('text', {x:tx2, y:ty2+10, 'font-size':'8px', fill:c}, g);
+      t2.textContent = '+' + m.supporters + ' supporters';
+      /* the stone itself (clickable) */
+      const sg = el('g', {class:'st', tabindex:0, role:'button', 'data-id':m.id,
+                          'aria-label': r.p.name + ' — ' + m.title + ' — PROPOSED'}, g);
+      paintStation({m, p:r.p, x:gx, y:gy, main:0}, sg, L.today);
+      attach(sg, {m, p:r.p});
+    });
+  });
+
+  /* TODAY marker across the lines. Condensed spacing: one amber boundary tick
+     per lane (the slot where the date crosses TODAY) instead of a single line. */
+  if(spacingMode === 'condensed' && L.todayMarks && L.todayMarks.length){
+    L.todayMarks.forEach(tm => {
+      if(VERT) el('path', {d:`M${tm.cross-5},${tm.x-5} L${tm.cross},${tm.x} L${tm.cross+5},${tm.x-5}`, stroke:'var(--amber)', 'stroke-width':1.5, fill:'none', opacity:.85}, world);
+      else     el('path', {d:`M${tm.x-5},${tm.cross-5} L${tm.x},${tm.cross} L${tm.x+5},${tm.cross-5}`, stroke:'var(--amber)', 'stroke-width':1.5, fill:'none', opacity:.85}, world);
+    });
+    const tm0 = L.todayMarks[0];
+    /* label sits in the top margin (same slot as the time-mode TODAY label) so it
+       never collides with NEXT tags or stone labels on the first lane */
+    const tl0 = el('text', VERT
+      ? {x:tm0.cross + 8, y:tm0.x - 8, 'font-size':'9px', fill:'var(--amber)', 'letter-spacing':'.12em'}
+      : {x:tm0.x + 6, y:52, 'font-size':'9px', fill:'var(--amber)', 'letter-spacing':'.12em'}, world);
+    tl0.textContent = 'TODAY · ' + DATA.meta.today;
+  } else if(VERT){
+    el('line', {x1:30, y1:today, x2:L.w-30, y2:today, stroke:'var(--amber)',
+                'stroke-width':1.5, 'stroke-dasharray':'5 5', opacity:.75}, world);
+    const tl = el('text', {x:L.w-36, y:today-8, 'font-size':'9px', fill:'var(--amber)',
+                           'letter-spacing':'.12em', 'text-anchor':'end'}, world);
+    tl.textContent = 'TODAY · ' + DATA.meta.today;
+  } else {
+    el('line', {x1:today, y1:40, x2:today, y2:L.h-30, stroke:'var(--amber)',
+                'stroke-width':1.5, 'stroke-dasharray':'5 5', opacity:.75}, world);
+    const tl = el('text', {x:today+6, y:52, 'font-size':'9px', fill:'var(--amber)',
+                           'letter-spacing':'.12em'}, world);
+    tl.textContent = 'TODAY · ' + DATA.meta.today;
+  }
+
+  /* label planning pass — horizontal only. Runs before the stones loop so labels
+     can be drawn INSIDE each stone's <g> (they then dim/hide with it under
+     applyFilter). Occupied zones registered first: rail name (above each rail
+     head), fork label (above the fork point on the parent line), NEXT/LATER tags
+     (above undated stones), PAST-ITS-DATE badges (below overdue claimed stones).
+     A label that would overlap any zone is skipped — the hover tooltip still
+     carries the full title. */
+  /* keyed by station OBJECT REFERENCE (Map, not {}): a plain object would coerce
+     every key to "[object Object]" and all stones would share one label. */
+  const labelPlan = new Map();
+  if(!VERT){
+    const zones = {};
+    const addZone = (key, a, b) => { (zones[key] = zones[key] || []).push([a, b]); };
+    const hits = (key, a, b) => (zones[key] || []).some(z => a < z[1] + 6 && b > z[0] - 6);
+    const labeled = L.stations
+      .filter(s => mode === 'all' || s.p.id === sel || (compareOn && cmpSet.has(s.p.id)))
+      .slice().sort((a, b) => a.main - b.main);
+    L.rails.forEach(r => addZone(r.p.id + '|u', r.start - 95, r.start - 2));
+    L.forks.forEach(fk => addZone(projById[fk.f.parent].id + '|u', fk.x + 2, fk.x + 152));
+    labeled.forEach(s => {
+      const x = px(s.main, s.cross)[0];
+      if(s.undated) addZone(s.p.id + '|u', x - 20, x + 20);
+      if(s.m.state === 'claimed' && s.m.runDate && Date.parse(s.m.runDate) < TODAY)
+        addZone(s.p.id + '|d', x - 36, x + 36);
+    });
+    labeled.forEach(s => {
+      const maxLen = mode === 'all' ? 20 : 24;
+      const alt = mode === 'all' || compareOn;
+      const idx = MS.filter(m => m.projectId === s.p.id).indexOf(s.m);
+      let above = alt ? idx % 2 === 0 : true;
+      if(s.undated) above = false;                 /* the NEXT tag owns the space above */
+      const rail = L.rails.find(rr => rr.p === s.p);
+      const title = s.m.title.length > maxLen ? s.m.title.slice(0, maxLen) + '…' : s.m.title;
+      const wEst = title.length * 5.6 + 10;
+      const nearName = rail && s.main < rail.start + 78;   /* run right, never into the name */
+      const anchor = nearName ? 'start' : 'middle';
+      const lx = nearName ? px(s.main, s.cross)[0] + 11 : px(s.main, s.cross)[0];
+      const x0 = anchor === 'middle' ? lx - wEst / 2 : lx;
+      const x1 = x0 + wEst;
+      const key = s.p.id + (above ? '|u' : '|d');
+      if(hits(key, x0, x1)){ labelPlan.set(s, null); return; }   /* collision — tooltip covers it */
+      addZone(key, x0, x1);
+      labelPlan.set(s, {above, lx, anchor, title});
+    });
+  }
+
+  /* stations on the lines (drawn last: glyphs sit above connectors) */
+  L.stations.forEach(s => {
+    const xy = px(s.main, s.cross);
+    s.x = xy[0]; s.y = xy[1];
+    const g = el('g', {class:'st', tabindex:0, role:'button', 'data-id':s.m.id,
+                       'aria-label': s.p.name + ' — ' + s.m.title + ' — ' + STATE_WORD[s.m.state]}, world);
+    paintStation(s, g, today);
+    /* labels: drawn inside the stone's <g> so they dim/hide with it.
+       Horizontal: from the planning pass above (collision-aware).
+       Vertical: right of the stone, selected project only (unchanged). */
+    if(VERT){
+      if(s.p.id === sel){
+        const t = el('text', {x:s.x+11, y:s.y+3, 'font-size':'9px', fill:'var(--tx-dim)', 'text-anchor':'start'}, g);
+        t.textContent = s.m.title.length > 14 ? s.m.title.slice(0, 14) + '…' : s.m.title;
+      }
+    } else if(labelPlan && labelPlan.get(s)){
+      const lp = labelPlan.get(s);
+      const t = el('text', {x:lp.lx, y:lp.above ? s.y - 16 : s.y + 19, 'font-size':'9px',
+                            fill:'var(--tx-dim)', 'text-anchor':lp.anchor}, g);
+      t.textContent = lp.title;
+    }
+    if(s.undated){
+      const tag = el('text', VERT
+        ? {x:s.x+11, y:s.y-9, 'font-size':'7.5px', fill:'var(--tx-dim)', 'letter-spacing':'.12em', 'text-anchor':'start'}
+        : {x:s.x, y:s.y-14, 'font-size':'7.5px', fill:'var(--tx-dim)', 'letter-spacing':'.12em', 'text-anchor':'middle'}, g);
+      tag.textContent = L.stations.filter(q => q.undated && q.p === s.p && q.main < s.main).length === 0 ? 'NEXT' : 'LATER';
+    }
+    attach(g, s);
+  });
+}
+
+/* ── tooltip + interaction ── */
+const tooltip = document.getElementById('tooltip');
+const wrap = document.getElementById('mapwrap');
+function attach(g, s){
+  const m = s.m, p = s.p;
+  const tipHTML = () => {
+    let extra = '';
+    if(m.state === 'proposed') extra = `<div class="m">+${m.supporters} supporters — in ${p.name}'s proposals tray</div>`;
+    else if(m.state === 'claimed' && Date.parse(m.runDate) < TODAY)
+      extra = `<div class="m" style="color:var(--amber)">past its date (${m.runDate})</div>`;
+    return `<div class="t">${esc(m.title)}</div>` +
+           `<div class="m">${esc(p.name)} · <span style="color:${stateColor(m,p)}">${STATE_WORD[m.state]}</span></div>` +
+           `<div class="m">${esc(dateTxt(m))} · budget ${m.budget} cr</div>` + extra;
+  };
+  const showAt = (lx, ly) => {
+    tooltip.innerHTML = tipHTML();
+    tooltip.style.display = 'block';
+    const wr = wrap.getBoundingClientRect();
+    let left = lx + 14, top = ly + 12;
+    if(left + tooltip.offsetWidth > wr.width - 8) left = lx - tooltip.offsetWidth - 12;
+    if(top + tooltip.offsetHeight > wr.height - 8) top = ly - tooltip.offsetHeight - 10;
+    tooltip.style.left = Math.max(4, left) + 'px';
+    tooltip.style.top = Math.max(4, top) + 'px';
+  };
+  const hide = () => { tooltip.style.display = 'none'; };
+  g.addEventListener('pointerenter', e => { tick(); const wr = wrap.getBoundingClientRect(); showAt(e.clientX - wr.left, e.clientY - wr.top); });
+  g.addEventListener('pointermove', e => { const wr = wrap.getBoundingClientRect(); showAt(e.clientX - wr.left, e.clientY - wr.top); });
+  g.addEventListener('pointerleave', hide);
+  g.addEventListener('click', () => { hide(); openPanel(m); });
+  g.addEventListener('keydown', e => {
+    if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); openPanel(m); }
+  });
+  g.addEventListener('focus', () => { tick(); showAt(s.x * view.k + view.tx, s.y * view.k + view.ty); });
+  g.addEventListener('blur', hide);
+}
+
+/* ── detail panel ── */
+function openPanel(m){
+  const p = projById[m.projectId];
+  const rs = m.receipts || [];
+  const spent = rs.reduce((a, r) => a + (r.cost || 0), 0);
+  const costN = rs.map(r => r.cost);
+  const past = m.state === 'claimed' && m.runDate && Date.parse(m.runDate) < TODAY;
+  const sc = stateColor(m, p);
+  let h = '';
+  h += `<button class="close" id="panel-close" aria-label="close panel">CLOSE</button>`;
+  h += `<div class="proj"><span class="dot" style="background:${p.color}"></span><span style="color:${p.color}">${esc(p.name)}</span>` +
+       `<span class="stword" style="color:${sc};border-color:${sc}">${STATE_WORD[m.state]}</span>` +
+       (past ? `<span class="stword" style="color:var(--amber);border-color:var(--amber)">PAST ITS DATE</span>` : '') + `</div>`;
+  h += `<h2>${esc(m.title)}</h2>`;
+
+  h += `<section><h4>WHAT IT WAS GOING TO RUN</h4><p>${esc(m.work || 'the ledger carries no further description for this milestone')}</p>` +
+       `<p style="margin-top:6px"><span style="color:var(--tx-dim)">DONE WHEN:</span> ${esc(m.done || '—')}</p>` +
+       `<div class="kv" style="margin-top:8px"><span class="k">RUN DATE</span><span class="v ${past?'amber':''}">${m.runDate ? esc(m.runDate) + (past ? ' — past its date' : '') : (m.state==='planned' ? 'no run date set — sits on the horizon' : '—')}</span></div>` +
        `<div class="kv"><span class="k">BUDGET</span><span class="v">${m.budget == null ? '—' : m.budget + ' cr'}</span></div></section>`;
 
   h += `<section><h4>WHAT ACTUALLY RAN</h4>`;
@@ -822,7 +1446,9 @@ function buildSwitcher(){
     b.addEventListener('click', () => { compareOn ? toggleCmp(p.id) : selectProject(p.id); });
     sw.appendChild(b);
   });
-  sw.addEventListener('keydown', e => {
+  if(!sw.dataset.wired){
+    sw.dataset.wired = '1';
+    sw.addEventListener('keydown', e => {
     const btns = Array.prototype.slice.call(sw.querySelectorAll('button'));
     const i = btns.indexOf(document.activeElement);
     if(i < 0) return;
@@ -833,6 +1459,7 @@ function buildSwitcher(){
     else if(e.key === 'End') j = btns.length - 1;
     if(j != null){ e.preventDefault(); btns[j].focus(); }
   });
+  }
 }
 function syncSwitcher(){
   document.querySelectorAll('#switcher .pill-proj').forEach(b => {
@@ -893,6 +1520,8 @@ function updateSummary(){
 /* pan lock (§8 D4): metro-style — pan constrained to the main axis; zoom stays active */
 function clampView(){
   if(!panLock) return;
+  /* single-lens: the selected line is centered on both axes — don't clamp */
+  if(sel != null && mode === 'single' && !compareOn) return;
   if(!VERT) view.ty = 0; else view.tx = 0;
 }
 
@@ -931,9 +1560,13 @@ svg.addEventListener('wheel', e => {
   e.preventDefault();
   const r = svg.getBoundingClientRect();
   const mx = e.clientX - r.left, my = e.clientY - r.top;
-  const wx = (mx - view.tx) / view.k, wy = (my - view.ty) / view.k;
   const k = Math.max(.35, Math.min(3.5, view.k * (e.deltaY < 0 ? 1.13 : 1/1.13)));
-  view.k = k; view.tx = mx - wx * k; view.ty = my - wy * k;
+  /* LOCK law: zoom scales around the CURRENT VIEW CENTER so the locked rail
+     never wanders off-screen; unlocked stays cursor-anchored */
+  const useCenter = panLock && sel != null && mode === 'single' && !compareOn;
+  const ax = useCenter ? (r.width / 2) : mx, ay = useCenter ? (r.height / 2) : my;
+  const awx = (ax - view.tx) / view.k, awy = (ay - view.ty) / view.k;
+  view.k = k; view.tx = ax - awx * k; view.ty = ay - awy * k;
   clampView();
   maybeRescaleGrid();
   applyView();
@@ -1121,13 +1754,19 @@ document.getElementById('btn-spacing').addEventListener('click', function(){
   this.setAttribute('aria-pressed', String(spacingMode === 'condensed'));
   syncCtlStates();
   render();
-  requestAnimationFrame(fit);
+  requestAnimationFrame(() => {
+    fit();
+    if(panLock && sel != null) centerOnSel();   /* LOCK law: spacing change keeps the rail centered */
+  });
 });
 document.getElementById('btn-pan').addEventListener('click', function(){
   panLock = !panLock;
   this.textContent = panLock ? 'LOCKED' : 'FREE';
   this.setAttribute('aria-pressed', String(panLock));
-  if(panLock) clampView();
+  if(panLock){
+    clampView();
+    if(sel != null) centerOnSel();   /* LOCK law: center the selected line, both axes */
+  }
 });
 document.getElementById('btn-sound').addEventListener('click', function(){
   soundOn = !soundOn;
@@ -1170,6 +1809,7 @@ window.addEventListener('resize', () => {
   rto = setTimeout(() => {
     const v = window.matchMedia('(max-width: 820px)').matches;
     if(v !== VERT) onBreak();
+    if(panLock && sel != null) centerOnSel();   /* LOCK law: keep the rail centered */
   }, 130);
 });
 buildSwitcher();

@@ -1,8 +1,9 @@
 "use client";
 // Transit Lab embed (v1.1 approved design of record): the lab transit map as a
 // toggleable FULL MAP view of Compute Fund's REAL milestone ledger, one project,
-// one line, no forks. The iframe is sandboxed allow-scripts ONLY (no
-// allow-same-origin) and talks to the module purely over postMessage:
+// one line, no forks. The iframe is OUR static same-origin asset (no user
+// input, no cross-page scripts), so it is NOT sandboxed — but it still talks
+// to the module purely over postMessage:
 //   iframe -> {type:'cf-transit-ready'}      (DOM up, parent may inject)
 //   parent -> {type:'cf-transit-data', data} (DATA replaces the sample wholesale)
 // The dynamic law: the payload is re-sent on every window focus so a reloaded
@@ -84,6 +85,11 @@ export function toLabData(stations: Station[]): unknown {
   };
 }
 
+// Cache-buster: bump this integer whenever the copy at
+// public/transit-lab/index.html changes (v2 = script-splice repair + LOCK/
+// center-zoom + single-lens search hide + 620px frame).
+const VERSION = 2;
+
 export default function TransitLabEmbed({ stations }: { stations: Station[] }) {
   const frameRef = useRef<HTMLIFrameElement | null>(null);
   const payload = useMemo(() => JSON.stringify(toLabData(stations)), [stations]);
@@ -133,11 +139,10 @@ export default function TransitLabEmbed({ stations }: { stations: Station[] }) {
   return (
     <iframe
       ref={frameRef}
-      src="/transit-lab/index.html"
+      src={`/transit-lab/index.html?v=${VERSION}`}
       title="Compute Fund full transit map (lab v1.1)"
-      sandbox="allow-scripts"
       className="cft-lab-frame"
-      style={{ width: "100%", height: 440, border: 0, borderRadius: 10, background: "#0c1013", display: "block" }}
+      style={{ width: "100%", maxWidth: "100%", height: 620, border: 0, borderRadius: 10, background: "#0c1013", display: "block" }}
       onLoad={send}
     />
   );
