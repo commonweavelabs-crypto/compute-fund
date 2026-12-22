@@ -207,6 +207,35 @@ Like a trading chart (Gui's analogy): the grid measures TIME and follows zoom:
   the grid line, reading the unit of the current zoom level (months → weeks →
   days → hours → minutes); grid lines stay FAINT (he liked the faint lattice);
   drop any irrelevant trading features (price axes, tabs like YTD that don't
-  map to milestone time). STATUS: spec written; build gated on Gui's V3-1 decision; the LOD ladder is
-estimated as the largest map work item so far (schema + cluster engine +
-grid-unit controller).
+  map to milestone time). ### V3-4 · MILESTONE SEARCH + FILTERED VIEW (pending Gui pick above was YES → build)
+- A SEARCH MILESTONES field inside the map header (single-project mode too):
+  typing HIGHLIGHTS live matching stones (fuzzy, note text included — the
+  ledger's notes carry the work descriptions); no results = honest empty.
+- Pressing enter / the search button CONDENSES the map to the matching stones
+  only (a filtered rail); a clear button restores the full rail. The search
+  operates client-side over the fetched payload (already in the iframe);
+  nothing queries the server per keystroke.
+### V3-5 · THE MOVING TODAY LINE (pending build)
+- The TODAY marker returns as a FAINT dotted WHITE line (Gui reconsidered the
+  amber) that MOVES with real time — its position is the clock, not a static
+  tick. When the line reaches a claimed stone's run window, that stone is
+  "running".
+- RUNNING animation: claimed stones whose window contains today carry a moving
+  dashed arc around the circle (a rotating arc, not a recycling symbol) — the
+  "something is being worked on right now" cue; reduced-motion renders a static
+  arc. The line's motion itself stays slow and honest (sub-pixel per minute —
+  it is a clock, not a ticker).
+### V3-6 · CARD FURNITURE recycled from the chart reference (pending build)
+- FOLLOW button (wired to the platform's existing follows ledger — the real
+  signal, D5 law: one follow event on create) and a SHARE button (copies the
+  project page link; no tracking).
+- The header's big number (screenshot has market cap) = THE PROJECT'S FUNDING
+  BALANCE: given / held / available credits from the platform's own ledger,
+  labeled exactly ("credits available: X") — never a market-cap-style vanity
+  number while none exists.
+- Dropdowns: none beyond compare (CF-S16); avoid duplicate controls.
+- A "marked peak"-style highlight on the map: the LAST DELIVERED stone gets a
+  subtle halo = the project's newest receipt moment (the chart's price-peak
+  dot analog).
+STATUS: V3-4/5/6 spec'd; build order: V3-5 first (today line is the clock everything
+positions against), then V3-4 (search), then V3-6 furniture.
