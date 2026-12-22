@@ -202,6 +202,11 @@ Like a trading chart (Gui's analogy): the grid measures TIME and follows zoom:
   (1D · 5D · 1M · 6M · YTD · custom), not a bare dropdown — green line on a
   dark panel, one marked peak, axis ticks in the chosen unit. The map's tab
   set becomes the ledger-time equivalents (ALL · DAYS · HOURS · ... per
-  project), with the auto-default highlighted. STATUS: spec written; build gated on Gui's V3-1 decision; the LOD ladder is
+  project), with the auto-default highlighted. Gui added 2026-12-22: the GRID
+  LINE LABELS ride the axis tick itself — "12 AM · 6 AM · 12 PM" style text ON
+  the grid line, reading the unit of the current zoom level (months → weeks →
+  days → hours → minutes); grid lines stay FAINT (he liked the faint lattice);
+  drop any irrelevant trading features (price axes, tabs like YTD that don't
+  map to milestone time). STATUS: spec written; build gated on Gui's V3-1 decision; the LOD ladder is
 estimated as the largest map work item so far (schema + cluster engine +
 grid-unit controller).
