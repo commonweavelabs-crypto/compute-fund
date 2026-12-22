@@ -1,0 +1,2179 @@
+{
+ "project": "compute-fund",
+ "generated_from": "docs/MILESTONES.md",
+ "stations": [
+  {
+   "id": "M-01",
+   "title": "STACKS v3.1 + THE STACK BAR SHIPPED (12/18)",
+   "state": "delivered",
+   "color": "green",
+   "budget_claimed": null,
+   "opened_at": null,
+   "delivered_at": true,
+   "receipts": [
+    {
+     "label": "ledger proof",
+     "ref": "https://github.com/commonweavelabs-crypto/compute-fund/blob/main/docs/ROADMAP.md"
+    }
+   ],
+   "credits": null,
+   "record": {
+    "source": "docs/MILESTONES.md",
+    "section": "Rows",
+    "ledger_status": "done",
+    "set_by": "ledger agent commit"
+   },
+   "note": "Evidence is the roadmap entry only; no commit was recorded."
+  },
+  {
+   "id": "M-02",
+   "title": "STACKS follow-ons",
+   "state": "planned",
+   "color": "dim",
+   "mark": "unverified",
+   "budget_claimed": null,
+   "opened_at": null,
+   "delivered_at": null,
+   "receipts": [],
+   "credits": null,
+   "record": {
+    "source": "docs/MILESTONES.md",
+    "section": "Rows",
+    "ledger_status": "unverified",
+    "set_by": "ledger agent commit"
+   },
+   "note": "No proof on record either way."
+  },
+  {
+   "id": "P0-01",
+   "title": "One-page grid",
+   "state": "delivered",
+   "color": "green",
+   "budget_claimed": null,
+   "opened_at": null,
+   "delivered_at": true,
+   "receipts": [
+    {
+     "label": "ledger proof",
+     "ref": "https://github.com/commonweavelabs-crypto/compute-fund/blob/main/docs/ROADMAP.md"
+    }
+   ],
+   "credits": null,
+   "record": {
+    "source": "docs/MILESTONES.md",
+    "section": "Rows",
+    "ledger_status": "done",
+    "set_by": "ledger agent commit"
+   },
+   "note": "Listed as complete in the roadmap (phase 0, static version). Evidence is the roadmap entry only; no commit was recorded."
+  },
+  {
+   "id": "P0-02",
+   "title": "Dual themes (Terminal Commons dark / Carbon Ledger light, one skeleton)",
+   "state": "delivered",
+   "color": "green",
+   "budget_claimed": null,
+   "opened_at": null,
+   "delivered_at": true,
+   "receipts": [
+    {
+     "label": "ledger proof",
+     "ref": "https://github.com/commonweavelabs-crypto/compute-fund/blob/main/docs/ROADMAP.md"
+    }
+   ],
+   "credits": null,
+   "record": {
+    "source": "docs/MILESTONES.md",
+    "section": "Rows",
+    "ledger_status": "done",
+    "set_by": "ledger agent commit"
+   },
+   "note": "Listed as complete in the roadmap (phase 0, static version). Evidence is the roadmap entry only; no commit was recorded."
+  },
+  {
+   "id": "P0-03",
+   "title": "Demo receipts schema = production schema (typed, migration-cheap)",
+   "state": "delivered",
+   "color": "green",
+   "budget_claimed": null,
+   "opened_at": null,
+   "delivered_at": true,
+   "receipts": [
+    {
+     "label": "ledger proof",
+     "ref": "https://github.com/commonweavelabs-crypto/compute-fund/blob/main/docs/ROADMAP.md"
+    }
+   ],
+   "credits": null,
+   "record": {
+    "source": "docs/MILESTONES.md",
+    "section": "Rows",
+    "ledger_status": "done",
+    "set_by": "ledger agent commit"
+   },
+   "note": "Listed as complete in the roadmap (phase 0, static version). Evidence is the roadmap entry only; no commit was recorded."
+  },
+  {
+   "id": "P0-04",
+   "title": "CommonWeave footer + socials + investors:none badge",
+   "state": "delivered",
+   "color": "green",
+   "budget_claimed": null,
+   "opened_at": null,
+   "delivered_at": true,
+   "receipts": [
+    {
+     "label": "ledger proof",
+     "ref": "https://github.com/commonweavelabs-crypto/compute-fund/blob/main/docs/ROADMAP.md"
+    }
+   ],
+   "credits": null,
+   "record": {
+    "source": "docs/MILESTONES.md",
+    "section": "Rows",
+    "ledger_status": "done",
+    "set_by": "ledger agent commit"
+   },
+   "note": "Listed as complete in the roadmap (phase 0, static version). Evidence is the roadmap entry only; no commit was recorded."
+  },
+  {
+   "id": "P0-05",
+   "title": "ORIGIN.md + attribution layer (tierllama, jev-triage, compute-fund)",
+   "state": "delivered",
+   "color": "green",
+   "budget_claimed": null,
+   "opened_at": null,
+   "delivered_at": true,
+   "receipts": [
+    {
+     "label": "ledger proof",
+     "ref": "https://github.com/commonweavelabs-crypto/compute-fund/blob/main/docs/ROADMAP.md"
+    }
+   ],
+   "credits": null,
+   "record": {
+    "source": "docs/MILESTONES.md",
+    "section": "Rows",
+    "ledger_status": "done",
+    "set_by": "ledger agent commit"
+   },
+   "note": "Listed as complete in the roadmap (phase 0, static version). Evidence is the roadmap entry only; no commit was recorded."
+  },
+  {
+   "id": "P0-06",
+   "title": "Spec, Question Standard v0, Token Distribution arch, legacy consolidation",
+   "state": "delivered",
+   "color": "green",
+   "budget_claimed": null,
+   "opened_at": null,
+   "delivered_at": true,
+   "receipts": [
+    {
+     "label": "ledger proof",
+     "ref": "https://github.com/commonweavelabs-crypto/compute-fund/blob/main/docs/ROADMAP.md"
+    }
+   ],
+   "credits": null,
+   "record": {
+    "source": "docs/MILESTONES.md",
+    "section": "Rows",
+    "ledger_status": "done",
+    "set_by": "ledger agent commit"
+   },
+   "note": "Listed as complete in the roadmap (phase 0, static version). Evidence is the roadmap entry only; no commit was recorded."
+  },
+  {
+   "id": "SPEC-V2",
+   "title": "SPEC-V2 WRITTEN (docs/SPEC-V2.md)",
+   "state": "delivered",
+   "color": "green",
+   "budget_claimed": null,
+   "opened_at": null,
+   "delivered_at": true,
+   "receipts": [
+    {
+     "label": "ledger proof",
+     "ref": "https://github.com/commonweavelabs-crypto/compute-fund/commit/55ead39"
+    }
+   ],
+   "credits": null,
+   "record": {
+    "source": "docs/MILESTONES.md",
+    "section": "Rows",
+    "ledger_status": "done",
+    "set_by": "ledger agent commit"
+   },
+   "note": "File verified present and committed (created c570376 2026-10-22, last touched 55ead39 2026-10-23); header verified: 'THIS IS THE BUILD SPEC' with 'status: pending-gui-review, none of it ships before his word' - WRITTEN is proven; the review gate is Gui's, separate from this milestone."
+  },
+  {
+   "id": "PILOT-PROPOSAL",
+   "title": "PILOT PROPOSAL DRAFTED (docs/PILOT-PROPOSAL.md)",
+   "state": "delivered",
+   "color": "green",
+   "budget_claimed": null,
+   "opened_at": null,
+   "delivered_at": true,
+   "receipts": [
+    {
+     "label": "ledger proof",
+     "ref": "https://github.com/commonweavelabs-crypto/compute-fund/commit/c570376"
+    }
+   ],
+   "credits": null,
+   "record": {
+    "source": "docs/MILESTONES.md",
+    "section": "Rows",
+    "ledger_status": "done",
+    "set_by": "ledger agent commit"
+   },
+   "note": "Draft verified present and committed (c570376, 2026-10-22); header verified: 'status: DRAFT — awaiting Gui's green light' - the green light, cap number and target pick remain with Gui, a decision separate from this drafting milestone."
+  },
+  {
+   "id": "P1-03",
+   "title": "Project pages (v1.5)",
+   "state": "delivered",
+   "color": "green",
+   "budget_claimed": null,
+   "opened_at": null,
+   "delivered_at": true,
+   "receipts": [
+    {
+     "label": "ledger proof",
+     "ref": "https://github.com/commonweavelabs-crypto/compute-fund/blob/main/docs/ROADMAP.md"
+    }
+   ],
+   "credits": null,
+   "record": {
+    "source": "docs/MILESTONES.md",
+    "section": "Rows",
+    "ledger_status": "done",
+    "set_by": "ledger agent commit"
+   },
+   "note": "Story, roadmap, funding state and receipts on every project page. Evidence is the roadmap entry only; no commit was recorded."
+  },
+  {
+   "id": "P1-04",
+   "title": "Platform homepage v1.5 (KS-arrangement, our skin)",
+   "state": "delivered",
+   "color": "green",
+   "budget_claimed": null,
+   "opened_at": null,
+   "delivered_at": true,
+   "receipts": [
+    {
+     "label": "ledger proof",
+     "ref": "https://computefund.dev/"
+    }
+   ],
+   "credits": null,
+   "record": {
+    "source": "docs/MILESTONES.md",
+    "section": "Rows",
+    "ledger_status": "done",
+    "set_by": "ledger agent commit"
+   },
+   "note": "Live at computefund.dev."
+  },
+  {
+   "id": "CFQ-intake",
+   "title": "CFQ intake",
+   "state": "claimed",
+   "color": "amber",
+   "budget_claimed": null,
+   "opened_at": null,
+   "delivered_at": null,
+   "receipts": [
+    {
+     "label": "ledger proof",
+     "ref": "https://computefund.dev/start/project"
+    }
+   ],
+   "credits": null,
+   "record": {
+    "source": "docs/MILESTONES.md",
+    "section": "Rows",
+    "ledger_status": "in progress",
+    "set_by": "ledger agent commit"
+   },
+   "note": "Agreement-then-question flow at /start/project; /create route is absent."
+  },
+  {
+   "id": "Auth-accounts",
+   "title": "Auth & accounts",
+   "state": "claimed",
+   "color": "amber",
+   "budget_claimed": null,
+   "opened_at": null,
+   "delivered_at": null,
+   "receipts": [
+    {
+     "label": "ledger proof",
+     "ref": "https://computefund.dev/account/settings"
+    },
+    {
+     "label": "ledger proof",
+     "ref": "https://github.com/commonweavelabs-crypto/compute-fund/commit/63fe8d9"
+    }
+   ],
+   "credits": null,
+   "record": {
+    "source": "docs/MILESTONES.md",
+    "section": "Rows",
+    "ledger_status": "in progress",
+    "set_by": "ledger agent commit"
+   },
+   "note": "Sign-in, account page and settings are live; organisation profiles are not built."
+  },
+  {
+   "id": "Stripe-money-in",
+   "title": "Stripe money-in",
+   "state": "claimed",
+   "color": "amber",
+   "budget_claimed": null,
+   "opened_at": null,
+   "delivered_at": null,
+   "receipts": [
+    {
+     "label": "ledger proof",
+     "ref": "https://github.com/commonweavelabs-crypto/compute-fund/commit/4c8d2f6"
+    }
+   ],
+   "credits": null,
+   "record": {
+    "source": "docs/MILESTONES.md",
+    "section": "Rows",
+    "ledger_status": "in progress",
+    "set_by": "ledger agent commit"
+   },
+   "note": "Test rails proven end to end on 2026-11-04; live payments were not verified by this ledger."
+  },
+  {
+   "id": "LiteLLM-gateway",
+   "title": "LiteLLM gateway money-out",
+   "state": "delivered",
+   "color": "green",
+   "budget_claimed": null,
+   "opened_at": null,
+   "delivered_at": true,
+   "receipts": [
+    {
+     "label": "ledger proof",
+     "ref": "https://github.com/commonweavelabs-crypto/compute-fund/commit/1a94391"
+    }
+   ],
+   "credits": null,
+   "record": {
+    "source": "docs/MILESTONES.md",
+    "section": "Rows",
+    "ledger_status": "done",
+    "set_by": "ledger agent commit"
+   },
+   "note": "All five ROADMAP capabilities verified in code 2026-12-17 (Quinn): per-project virtual keys issued owner-only (app/app/api/gateway/key/route.ts); hard cap = donated dollars at issue, 402 at cap, no rollover (app/app/api/gateway/v1/chat/completions/route.ts); model allowlist from the CFQ method (403 off-list); endpoint scoping (chat/completions only); append-only receipt audit on every completion. "
+  },
+  {
+   "id": "ToS-stack",
+   "title": "ToS stack",
+   "state": "planned",
+   "color": "dim",
+   "mark": "unverified",
+   "budget_claimed": null,
+   "opened_at": null,
+   "delivered_at": null,
+   "receipts": [],
+   "credits": null,
+   "record": {
+    "source": "docs/MILESTONES.md",
+    "section": "Rows",
+    "ledger_status": "unverified",
+    "set_by": "ledger agent commit"
+   },
+   "note": "Investment wall + prepaid/single-purpose/non-transferable language is live in the site footer (app/components/chrome.tsx:462; live computefund.dev). Missing: no-deduction clause, CFQ release/revoke clause, email+phone identity, OFAC screening, and a ToS document itself (none in docs/; only the content policy at /policy/content). Checked 2026-12-17 (Quinn)."
+  },
+  {
+   "id": "MVP-gate",
+   "title": "MVP gate",
+   "state": "planned",
+   "color": "dim",
+   "budget_claimed": null,
+   "opened_at": null,
+   "delivered_at": null,
+   "receipts": [],
+   "credits": null,
+   "record": {
+    "source": "docs/MILESTONES.md",
+    "section": "Rows",
+    "ledger_status": "open",
+    "set_by": "ledger agent commit"
+   },
+   "note": "Needs the money-out side first."
+  },
+  {
+   "id": "D5",
+   "title": "D5 discovery engine v1 (BUILT 2026-11-06, dev-verified)",
+   "state": "delivered",
+   "color": "green",
+   "budget_claimed": null,
+   "opened_at": null,
+   "delivered_at": true,
+   "receipts": [
+    {
+     "label": "ledger proof",
+     "ref": "https://github.com/commonweavelabs-crypto/compute-fund/commit/9f260f5"
+    }
+   ],
+   "credits": null,
+   "record": {
+    "source": "docs/MILESTONES.md",
+    "section": "Rows",
+    "ledger_status": "done",
+    "set_by": "ledger agent commit"
+   },
+   "note": "Discovery board with live ranking."
+  },
+  {
+   "id": "Copy-Project",
+   "title": "Copy-Project button (\"adopt and rename\"",
+   "state": "planned",
+   "color": "dim",
+   "mark": "unverified",
+   "budget_claimed": null,
+   "opened_at": null,
+   "delivered_at": null,
+   "receipts": [],
+   "credits": null,
+   "record": {
+    "source": "docs/MILESTONES.md",
+    "section": "Rows",
+    "ledger_status": "unverified",
+    "set_by": "ledger agent commit"
+   },
+   "note": "No Copy-Project/'adopt and rename' button found in app code; an open-gates preference toggle exists (/account/settings: 'projects whose maintainers stepped away and the community can adopt') - related mechanic, different surface. Checked 2026-12-17 (Quinn)."
+  },
+  {
+   "id": "Search-discovery",
+   "title": "Search + discovery (deliberately non-addictive",
+   "state": "claimed",
+   "color": "amber",
+   "budget_claimed": null,
+   "opened_at": null,
+   "delivered_at": null,
+   "receipts": [
+    {
+     "label": "ledger proof",
+     "ref": "https://github.com/commonweavelabs-crypto/compute-fund/commit/7e965e0"
+    }
+   ],
+   "credits": null,
+   "record": {
+    "source": "docs/MILESTONES.md",
+    "section": "Rows",
+    "ledger_status": "in progress",
+    "set_by": "ledger agent commit"
+   },
+   "note": "Discover page, tag filter and anonymous search signals exist; weekly top list and optional modes not checked."
+  },
+  {
+   "id": "SHOWCASE",
+   "title": "SHOWCASE LAYER",
+   "state": "planned",
+   "color": "dim",
+   "mark": "unverified",
+   "budget_claimed": null,
+   "opened_at": null,
+   "delivered_at": null,
+   "receipts": [
+    {
+     "label": "ledger proof",
+     "ref": "https://github.com/commonweavelabs-crypto/compute-fund/commit/9f260f5"
+    }
+   ],
+   "credits": null,
+   "record": {
+    "source": "docs/MILESTONES.md",
+    "section": "Rows",
+    "ledger_status": "unverified",
+    "set_by": "ledger agent commit"
+   },
+   "note": "D5 data spine shipped (commit 9f260f5) and the open-gates preference toggle is live (/account/settings); the weekly top-excitement hero feature and an OPEN-GATES section on discover/landing are not found in app code. Checked 2026-12-17 (Quinn)."
+  },
+  {
+   "id": "Follow-vs-funding",
+   "title": "Follow vs funding split; auto-follow on fund (David-era pattern)",
+   "state": "planned",
+   "color": "dim",
+   "mark": "unverified",
+   "budget_claimed": null,
+   "opened_at": null,
+   "delivered_at": null,
+   "receipts": [
+    {
+     "label": "ledger proof",
+     "ref": "https://github.com/commonweavelabs-crypto/compute-fund/commit/9f260f5"
+    }
+   ],
+   "credits": null,
+   "record": {
+    "source": "docs/MILESTONES.md",
+    "section": "Rows",
+    "ledger_status": "unverified",
+    "set_by": "ledger agent commit"
+   },
+   "note": "Split half done: the follow ledger is independent of funding (app/app/api/follow, commit 9f260f5). Auto-follow-on-fund NOT found: the checkout route has no follow writes and /api/fund is a checkout alias. Checked 2026-12-17 (Quinn)."
+  },
+  {
+   "id": "P2-06",
+   "title": "Comments ON RELEASES only; ratings; community badges (\"Compute Sponsor\")",
+   "state": "planned",
+   "color": "dim",
+   "mark": "unverified",
+   "budget_claimed": null,
+   "opened_at": null,
+   "delivered_at": null,
+   "receipts": [
+    {
+     "label": "ledger proof",
+     "ref": "https://github.com/commonweavelabs-crypto/compute-fund/commit/73402d7"
+    }
+   ],
+   "credits": null,
+   "record": {
+    "source": "docs/MILESTONES.md",
+    "section": "Rows",
+    "ledger_status": "unverified",
+    "set_by": "ledger agent commit"
+   },
+   "note": "CFR v0 rating engine shipped (commit 73402d7; CFR renders on project pages). Release-gated comments NOT found (stack comments exist in stack-view, not release comments); the 'Compute Sponsor' badge is absent from app code. Checked 2026-12-17 (Quinn)."
+  },
+  {
+   "id": "P2-07",
+   "title": "PROJECT PAGE 'TRUST SURFACE' revamp",
+   "state": "claimed",
+   "color": "amber",
+   "budget_claimed": null,
+   "opened_at": null,
+   "delivered_at": null,
+   "receipts": [],
+   "credits": null,
+   "record": {
+    "source": "docs/MILESTONES.md",
+    "section": "Rows",
+    "ledger_status": "in progress",
+    "set_by": "ledger agent commit"
+   },
+   "note": "Receipts panel exists on project pages; milestone and trust-surface revamp is the milestone-cards work now in progress."
+  },
+  {
+   "id": "P2-08",
+   "title": "LANDING HERO copy",
+   "state": "planned",
+   "color": "dim",
+   "mark": "unverified",
+   "budget_claimed": null,
+   "opened_at": null,
+   "delivered_at": null,
+   "receipts": [
+    {
+     "label": "ledger proof",
+     "ref": "https://computefund.dev/"
+    }
+   ],
+   "credits": null,
+   "record": {
+    "source": "docs/MILESTONES.md",
+    "section": "Rows",
+    "ledger_status": "unverified",
+    "set_by": "ledger agent commit"
+   },
+   "note": "Live hero carries the adapted line 'AI made output infinite; what is scarce now is provenance, trust, and care' (computefund.dev, fetched 2026-12-17) but NOT the full A1 copy - 'funds the scarce half - and proves it landed' is absent; no CFR badge on cards (CFR renders on the project page only). Checked live 2026-12-17 (Quinn)."
+  },
+  {
+   "id": "P2-09",
+   "title": "FAILURE-ANALYSIS receipts",
+   "state": "planned",
+   "color": "dim",
+   "mark": "unverified",
+   "budget_claimed": null,
+   "opened_at": null,
+   "delivered_at": null,
+   "receipts": [],
+   "credits": null,
+   "record": {
+    "source": "docs/MILESTONES.md",
+    "section": "Rows",
+    "ledger_status": "unverified",
+    "set_by": "ledger agent commit"
+   },
+   "note": "falsified_by field exists on projects (app/lib/schema.sql; /api/project accepts it; /api/pubproj exposes it) but no failure-analysis template minting on falsification is found in app code. Checked 2026-12-17 (Quinn)."
+  },
+  {
+   "id": "P2-10",
+   "title": "'Order an audit' CTA",
+   "state": "planned",
+   "color": "dim",
+   "mark": "unverified",
+   "budget_claimed": null,
+   "opened_at": null,
+   "delivered_at": null,
+   "receipts": [],
+   "credits": null,
+   "record": {
+    "source": "docs/MILESTONES.md",
+    "section": "Rows",
+    "ledger_status": "unverified",
+    "set_by": "ledger agent commit"
+   },
+   "note": "No 'order an audit' CTA and no audit-milestone productization found in app code. Checked 2026-12-17 (Quinn)."
+  },
+  {
+   "id": "P2-11",
+   "title": "SLOW-MONEY page",
+   "state": "planned",
+   "color": "dim",
+   "mark": "unverified",
+   "budget_claimed": null,
+   "opened_at": null,
+   "delivered_at": null,
+   "receipts": [],
+   "credits": null,
+   "record": {
+    "source": "docs/MILESTONES.md",
+    "section": "Rows",
+    "ledger_status": "unverified",
+    "set_by": "ledger agent commit"
+   },
+   "note": "No SLOW-MONEY page or route in the app route tree. Checked 2026-12-17 (Quinn)."
+  },
+  {
+   "id": "P2-12",
+   "title": "MESSAGING LAW",
+   "state": "planned",
+   "color": "dim",
+   "mark": "unverified",
+   "budget_claimed": null,
+   "opened_at": null,
+   "delivered_at": null,
+   "receipts": [
+    {
+     "label": "ledger proof",
+     "ref": "https://computefund.dev/"
+    }
+   ],
+   "credits": null,
+   "record": {
+    "source": "docs/MILESTONES.md",
+    "section": "Rows",
+    "ledger_status": "unverified",
+    "set_by": "ledger agent commit"
+   },
+   "note": "Banned lead phrase absent from all app copy (grep, 2026-12-17); the live home leads with receipts ('receipts are the product', 'investors: none'). A full marketing-surface audit was not performed - the law spans every surface. Checked 2026-12-17 (Quinn)."
+  },
+  {
+   "id": "P2-13",
+   "title": "AGENCY RECEIPTS package",
+   "state": "planned",
+   "color": "dim",
+   "mark": "unverified",
+   "budget_claimed": null,
+   "opened_at": null,
+   "delivered_at": null,
+   "receipts": [],
+   "credits": null,
+   "record": {
+    "source": "docs/MILESTONES.md",
+    "section": "Rows",
+    "ledger_status": "unverified",
+    "set_by": "ledger agent commit"
+   },
+   "note": "No agency/work-orders lane found in app code. Checked 2026-12-17 (Quinn)."
+  },
+  {
+   "id": "P2-14",
+   "title": "METRIC LAW",
+   "state": "planned",
+   "color": "dim",
+   "mark": "unverified",
+   "budget_claimed": null,
+   "opened_at": null,
+   "delivered_at": null,
+   "receipts": [
+    {
+     "label": "ledger proof",
+     "ref": "https://github.com/commonweavelabs-crypto/compute-fund/commit/9f260f5"
+    }
+   ],
+   "credits": null,
+   "record": {
+    "source": "docs/MILESTONES.md",
+    "section": "Rows",
+    "ledger_status": "unverified",
+    "set_by": "ledger agent commit"
+   },
+   "note": "Home HeroMetrics are funding/donor sums (receipt-tied); discover shows follow/velocity event metrics (commit 9f260f5) - action-facts, not receipts; whether that satisfies the law is a judgment call, not mechanically verifiable. Checked 2026-12-17 (Quinn)."
+  },
+  {
+   "id": "P2-15",
+   "title": "CURATED LISTS v1 SHIPPED",
+   "state": "delivered",
+   "color": "green",
+   "budget_claimed": null,
+   "opened_at": null,
+   "delivered_at": true,
+   "receipts": [
+    {
+     "label": "ledger proof",
+     "ref": "https://github.com/commonweavelabs-crypto/compute-fund/commit/262f16d"
+    }
+   ],
+   "credits": null,
+   "record": {
+    "source": "docs/MILESTONES.md",
+    "section": "Rows",
+    "ledger_status": "done",
+    "set_by": "ledger agent commit"
+   },
+   "note": "Curated lists with one vote per account per item."
+  },
+  {
+   "id": "P2-16",
+   "title": "CURATED LISTS v2",
+   "state": "claimed",
+   "color": "amber",
+   "budget_claimed": null,
+   "opened_at": null,
+   "delivered_at": null,
+   "receipts": [
+    {
+     "label": "ledger proof",
+     "ref": "https://github.com/commonweavelabs-crypto/compute-fund/commit/2e4bc75"
+    },
+    {
+     "label": "ledger proof",
+     "ref": "https://github.com/commonweavelabs-crypto/compute-fund/commit/3206091"
+    }
+   ],
+   "credits": null,
+   "record": {
+    "source": "docs/MILESTONES.md",
+    "section": "Rows",
+    "ledger_status": "in progress",
+    "set_by": "ledger agent commit"
+   },
+   "note": "Stacks builder, match, refine, comments and a featured stack are live; demote rule and list editor not checked."
+  },
+  {
+   "id": "P2-17",
+   "title": "Effekseer held",
+   "state": "abandoned",
+   "color": "red",
+   "budget_claimed": null,
+   "opened_at": null,
+   "delivered_at": null,
+   "receipts": [],
+   "credits": null,
+   "record": {
+    "source": "docs/MILESTONES.md",
+    "section": "Rows",
+    "ledger_status": "on hold",
+    "set_by": "ledger agent commit"
+   },
+   "note": "Owner: upstream developer."
+  },
+  {
+   "id": "S-01",
+   "title": "v2a+v2b SHIPPED (12/05)",
+   "state": "delivered",
+   "color": "green",
+   "budget_claimed": null,
+   "opened_at": null,
+   "delivered_at": true,
+   "receipts": [
+    {
+     "label": "ledger proof",
+     "ref": "https://github.com/commonweavelabs-crypto/compute-fund/commit/d791aa6"
+    }
+   ],
+   "credits": null,
+   "record": {
+    "source": "docs/MILESTONES.md",
+    "section": "Rows",
+    "ledger_status": "done",
+    "set_by": "ledger agent commit"
+   },
+   "note": "Stacks and weighted stones live."
+  },
+  {
+   "id": "S-02",
+   "title": "CFR v0",
+   "state": "delivered",
+   "color": "green",
+   "budget_claimed": null,
+   "opened_at": null,
+   "delivered_at": true,
+   "receipts": [
+    {
+     "label": "ledger proof",
+     "ref": "https://github.com/commonweavelabs-crypto/compute-fund/commit/73402d7"
+    }
+   ],
+   "credits": null,
+   "record": {
+    "source": "docs/MILESTONES.md",
+    "section": "Rows",
+    "ledger_status": "done",
+    "set_by": "ledger agent commit"
+   },
+   "note": "Rating computed from a one-time sample of external signals plus community and receipts."
+  },
+  {
+   "id": "S-03",
+   "title": "Public answer pages",
+   "state": "planned",
+   "color": "dim",
+   "budget_claimed": null,
+   "opened_at": null,
+   "delivered_at": null,
+   "receipts": [],
+   "credits": null,
+   "record": {
+    "source": "docs/MILESTONES.md",
+    "section": "Rows",
+    "ledger_status": "open",
+    "set_by": "ledger agent commit"
+   },
+   "note": "Not started as far as this ledger knows."
+  },
+  {
+   "id": "N-1",
+   "title": "N-1 Name the network core",
+   "state": "delivered",
+   "color": "green",
+   "budget_claimed": null,
+   "opened_at": null,
+   "delivered_at": true,
+   "receipts": [
+    {
+     "label": "ledger proof",
+     "ref": "https://github.com/commonweavelabs-crypto/compute-fund/blob/main/docs/ROADMAP.md"
+    }
+   ],
+   "credits": null,
+   "record": {
+    "source": "docs/MILESTONES.md",
+    "section": "Rows",
+    "ledger_status": "done",
+    "set_by": "ledger agent commit"
+   },
+   "note": "Document written. Evidence is the roadmap entry only; no commit was recorded."
+  },
+  {
+   "id": "N-2",
+   "title": "N-2 docs/RISK-INVENTORY.md",
+   "state": "delivered",
+   "color": "green",
+   "budget_claimed": null,
+   "opened_at": null,
+   "delivered_at": true,
+   "receipts": [
+    {
+     "label": "ledger proof",
+     "ref": "https://github.com/commonweavelabs-crypto/compute-fund/blob/main/docs/ROADMAP.md"
+    }
+   ],
+   "credits": null,
+   "record": {
+    "source": "docs/MILESTONES.md",
+    "section": "Rows",
+    "ledger_status": "done",
+    "set_by": "ledger agent commit"
+   },
+   "note": "Document written. Evidence is the roadmap entry only; no commit was recorded."
+  },
+  {
+   "id": "N-3",
+   "title": "N-3 COMPLEXITY FIREWALL (standing law)",
+   "state": "planned",
+   "color": "dim",
+   "budget_claimed": null,
+   "opened_at": null,
+   "delivered_at": null,
+   "receipts": [],
+   "credits": null,
+   "record": {
+    "source": "docs/MILESTONES.md",
+    "section": "Rows",
+    "ledger_status": "open",
+    "set_by": "ledger agent commit"
+   },
+   "note": "Standing rule, not a build item."
+  },
+  {
+   "id": "N-4",
+   "title": "N-4 advisor bench",
+   "state": "abandoned",
+   "color": "red",
+   "budget_claimed": null,
+   "opened_at": null,
+   "delivered_at": null,
+   "receipts": [],
+   "credits": null,
+   "record": {
+    "source": "docs/MILESTONES.md",
+    "section": "Rows",
+    "ledger_status": "on hold",
+    "set_by": "ledger agent commit"
+   },
+   "note": "Owner: Gui."
+  },
+  {
+   "id": "N-5",
+   "title": "N-5 Open-Gates = the red-ocean scanner (demand-proven, delivery-starved =",
+   "state": "planned",
+   "color": "dim",
+   "budget_claimed": null,
+   "opened_at": null,
+   "delivered_at": null,
+   "receipts": [],
+   "credits": null,
+   "record": {
+    "source": "docs/MILESTONES.md",
+    "section": "Rows",
+    "ledger_status": "open",
+    "set_by": "ledger agent commit"
+   },
+   "note": "Not started as far as this ledger knows."
+  },
+  {
+   "id": "N-8",
+   "title": "N-8 play-to-win gate",
+   "state": "abandoned",
+   "color": "red",
+   "budget_claimed": null,
+   "opened_at": null,
+   "delivered_at": null,
+   "receipts": [],
+   "credits": null,
+   "record": {
+    "source": "docs/MILESTONES.md",
+    "section": "Rows",
+    "ledger_status": "on hold",
+    "set_by": "ledger agent commit"
+   },
+   "note": "Waits for pilot receipts."
+  },
+  {
+   "id": "D1-AUTH",
+   "title": "D1-AUTH",
+   "state": "delivered",
+   "color": "green",
+   "budget_claimed": null,
+   "opened_at": null,
+   "delivered_at": true,
+   "receipts": [
+    {
+     "label": "ledger proof",
+     "ref": "https://github.com/commonweavelabs-crypto/compute-fund/blob/main/docs/ROADMAP.md"
+    }
+   ],
+   "credits": null,
+   "record": {
+    "source": "docs/MILESTONES.md",
+    "section": "Rows",
+    "ledger_status": "done",
+    "set_by": "ledger agent commit"
+   },
+   "note": "GitHub sign-in used live by Gui on 2026-11-07. Evidence is the roadmap entry only; no commit was recorded."
+  },
+  {
+   "id": "P1-12",
+   "title": "[x] D3-CREATE-FLOW",
+   "state": "claimed",
+   "color": "amber",
+   "budget_claimed": null,
+   "opened_at": null,
+   "delivered_at": null,
+   "receipts": [
+    {
+     "label": "ledger proof",
+     "ref": "https://computefund.dev/start/project"
+    }
+   ],
+   "credits": null,
+   "record": {
+    "source": "docs/MILESTONES.md",
+    "section": "Rows",
+    "ledger_status": "in progress",
+    "set_by": "ledger agent commit"
+   },
+   "note": "Start flow live at /start/project; /create route absent."
+  },
+  {
+   "id": "D3-TEST",
+   "title": "D3-TEST",
+   "state": "delivered",
+   "color": "green",
+   "budget_claimed": null,
+   "opened_at": null,
+   "delivered_at": true,
+   "receipts": [
+    {
+     "label": "ledger proof",
+     "ref": "https://github.com/commonweavelabs-crypto/compute-fund/blob/main/docs/ROADMAP.md"
+    }
+   ],
+   "credits": null,
+   "record": {
+    "source": "docs/MILESTONES.md",
+    "section": "Rows",
+    "ledger_status": "done",
+    "set_by": "ledger agent commit"
+   },
+   "note": "Scripted tests for the create path. Evidence is the roadmap entry only; no commit was recorded."
+  },
+  {
+   "id": "D2-CLAIM-FLOW",
+   "title": "D2-CLAIM-FLOW",
+   "state": "delivered",
+   "color": "green",
+   "budget_claimed": null,
+   "opened_at": null,
+   "delivered_at": true,
+   "receipts": [
+    {
+     "label": "ledger proof",
+     "ref": "https://github.com/commonweavelabs-crypto/compute-fund/blob/main/docs/ROADMAP.md"
+    }
+   ],
+   "credits": null,
+   "record": {
+    "source": "docs/MILESTONES.md",
+    "section": "Rows",
+    "ledger_status": "done",
+    "set_by": "ledger agent commit"
+   },
+   "note": "Claim flow verified live. Evidence is the roadmap entry only; no commit was recorded."
+  },
+  {
+   "id": "D3-PILOT-PIPE-TEST",
+   "title": "D3-PILOT-PIPE-TEST (Stage 0 of PILOT-PROPOSAL)",
+   "state": "abandoned",
+   "color": "red",
+   "budget_claimed": null,
+   "opened_at": null,
+   "delivered_at": null,
+   "receipts": [],
+   "credits": null,
+   "record": {
+    "source": "docs/MILESTONES.md",
+    "section": "Rows",
+    "ledger_status": "on hold",
+    "set_by": "ledger agent commit"
+   },
+   "note": "Owner: Gui (dogfood claim)."
+  },
+  {
+   "id": "P1-16",
+   "title": "MVP-GATE rerun with REAL USER",
+   "state": "planned",
+   "color": "dim",
+   "budget_claimed": null,
+   "opened_at": null,
+   "delivered_at": null,
+   "receipts": [],
+   "credits": null,
+   "record": {
+    "source": "docs/MILESTONES.md",
+    "section": "Rows",
+    "ledger_status": "open",
+    "set_by": "ledger agent commit"
+   },
+   "note": "Not started as far as this ledger knows."
+  },
+  {
+   "id": "R1",
+   "title": "R1 RECEIPTS-CORE (solidify the spine)",
+   "state": "planned",
+   "color": "dim",
+   "mark": "unverified",
+   "budget_claimed": null,
+   "opened_at": null,
+   "delivered_at": null,
+   "receipts": [],
+   "credits": null,
+   "record": {
+    "source": "docs/MILESTONES.md",
+    "section": "Rows",
+    "ledger_status": "unverified",
+    "set_by": "ledger agent commit"
+   },
+   "note": "Insert-only receipts verified in code (app/lib/schema.sql:49-60; app/lib/db.ts:376-385; no UPDATE/DELETE on receipts in the codebase); public project pages show receipts (live). R1 scope still open: kind set differs (schema :55 lists classify/generation/bench/ops; R1 requires ops/payment/milestone/artifact/commit/review/rent), no export endpoint, no actor/external-link provenance fields, no script"
+  },
+  {
+   "id": "R2",
+   "title": "R2 RECEIPTS-INGEST-GITHUB",
+   "state": "planned",
+   "color": "dim",
+   "mark": "unverified",
+   "budget_claimed": null,
+   "opened_at": null,
+   "delivered_at": null,
+   "receipts": [],
+   "credits": null,
+   "record": {
+    "source": "docs/MILESTONES.md",
+    "section": "Rows",
+    "ledger_status": "unverified",
+    "set_by": "ledger agent commit"
+   },
+   "note": "Project repo link + D1-verified claim flow shipped; R2 intake (poller + webhook for CFQ-id-tagged commits/releases/issues, idempotent minting with repo+sha dedupe, per-project toggle) not found in app code - the only webhook is Stripe. Checked 2026-12-17 (Quinn)."
+  },
+  {
+   "id": "R3",
+   "title": "R3 RECEIPTS-ARTIFACTS (non-git outputs)",
+   "state": "planned",
+   "color": "dim",
+   "mark": "unverified",
+   "budget_claimed": null,
+   "opened_at": null,
+   "delivered_at": null,
+   "receipts": [],
+   "credits": null,
+   "record": {
+    "source": "docs/MILESTONES.md",
+    "section": "Rows",
+    "ledger_status": "unverified",
+    "set_by": "ledger agent commit"
+   },
+   "note": "Upload rail is D3 media-only (app/app/api/upload: logo/avatar/hero, 2MB images); the R3 flow (artifact upload -> server-side sha256 -> receipt row -> external host link, connector interface per host) is not found. Checked 2026-12-17 (Quinn)."
+  },
+  {
+   "id": "R4",
+   "title": "R4 RECEIPTS-ANCHOR (toggle-aware design)",
+   "state": "planned",
+   "color": "dim",
+   "mark": "unverified",
+   "budget_claimed": null,
+   "opened_at": null,
+   "delivered_at": null,
+   "receipts": [],
+   "credits": null,
+   "record": {
+    "source": "docs/MILESTONES.md",
+    "section": "Rows",
+    "ledger_status": "unverified",
+    "set_by": "ledger agent commit"
+   },
+   "note": "No hash chain: receipts carry a per-row output_hash but no prev-hash linkage or per-project Merkle root (app/lib/schema.sql; app/lib/db.ts); no tamper-evident verification script found. Checked 2026-12-17 (Quinn)."
+  },
+  {
+   "id": "R5",
+   "title": "R5 FORK-RENT PORT (from compute-fund-v0; the D-port item, pulled forward as",
+   "state": "planned",
+   "color": "dim",
+   "budget_claimed": null,
+   "opened_at": null,
+   "delivered_at": null,
+   "receipts": [],
+   "credits": null,
+   "record": {
+    "source": "docs/MILESTONES.md",
+    "section": "Rows",
+    "ledger_status": "open",
+    "set_by": "ledger agent commit"
+   },
+   "note": "Not started as far as this ledger knows."
+  },
+  {
+   "id": "R-dep",
+   "title": "R-dep D1-EXPAND CLAIM OWNERSHIP CHECK (expands existing D1-AUTH)",
+   "state": "planned",
+   "color": "dim",
+   "mark": "unverified",
+   "budget_claimed": null,
+   "opened_at": null,
+   "delivered_at": null,
+   "receipts": [
+    {
+     "label": "ledger proof",
+     "ref": "https://github.com/commonweavelabs-crypto/compute-fund/commit/4da4ec5"
+    }
+   ],
+   "credits": null,
+   "record": {
+    "source": "docs/MILESTONES.md",
+    "section": "Rows",
+    "ledger_status": "unverified",
+    "set_by": "ledger agent commit"
+   },
+   "note": "Identity-bound claim proof shipped (commit 4da4ec5: the login GitHub handle must equal the repo owner to claim, app/app/api/claim/route.ts). R-dep scope incomplete: no GitHub-API owner/admin check, no fork path, no scripted negative test (claiming JuneYaooo/rea-video by a non-owner must fail) found. Checked 2026-12-17 (Quinn)."
+  },
+  {
+   "id": "A-VERIFY",
+   "title": "A-VERIFY STRIPE AGENT-PAY",
+   "state": "planned",
+   "color": "dim",
+   "mark": "unverified",
+   "budget_claimed": null,
+   "opened_at": null,
+   "delivered_at": null,
+   "receipts": [
+    {
+     "label": "ledger proof",
+     "ref": "https://github.com/commonweavelabs-crypto/compute-fund/commit/f87debc"
+    }
+   ],
+   "credits": null,
+   "record": {
+    "source": "docs/MILESTONES.md",
+    "section": "Rows",
+    "ledger_status": "unverified",
+    "set_by": "ledger agent commit"
+   },
+   "note": "No verification record: docs/FOUNDER-WATCHLIST.md has no Stripe agent-pay entry (grep, 2026-12-17) and the ROADMAP gates the A-series on verification riding the FOUNDER-WATCHLIST pass. The spec doc (docs/AGENT-PAYMENTS-UNLOCKS.md, commit f87debc) keeps the API UNVERIFIED until its docs are read. Re-checked 2026-12-17 (Quinn)."
+  },
+  {
+   "id": "A1",
+   "title": "A1 AGENT PATRONS",
+   "state": "planned",
+   "color": "dim",
+   "budget_claimed": null,
+   "opened_at": null,
+   "delivered_at": null,
+   "receipts": [],
+   "credits": null,
+   "record": {
+    "source": "docs/MILESTONES.md",
+    "section": "Rows",
+    "ledger_status": "open",
+    "set_by": "ledger agent commit"
+   },
+   "note": "Not started as far as this ledger knows."
+  },
+  {
+   "id": "A2",
+   "title": "A2 AUTOMATIC UPSTREAM RENT",
+   "state": "planned",
+   "color": "dim",
+   "budget_claimed": null,
+   "opened_at": null,
+   "delivered_at": null,
+   "receipts": [],
+   "credits": null,
+   "record": {
+    "source": "docs/MILESTONES.md",
+    "section": "Rows",
+    "ledger_status": "open",
+    "set_by": "ledger agent commit"
+   },
+   "note": "Not started as far as this ledger knows."
+  },
+  {
+   "id": "A3",
+   "title": "A3 AGENT COMPUTE MARKETPLACE",
+   "state": "planned",
+   "color": "dim",
+   "budget_claimed": null,
+   "opened_at": null,
+   "delivered_at": null,
+   "receipts": [],
+   "credits": null,
+   "record": {
+    "source": "docs/MILESTONES.md",
+    "section": "Rows",
+    "ledger_status": "open",
+    "set_by": "ledger agent commit"
+   },
+   "note": "Not started as far as this ledger knows."
+  },
+  {
+   "id": "A4",
+   "title": "A4 AUTO-REPLENISH PATRON POOLS",
+   "state": "planned",
+   "color": "dim",
+   "budget_claimed": null,
+   "opened_at": null,
+   "delivered_at": null,
+   "receipts": [],
+   "credits": null,
+   "record": {
+    "source": "docs/MILESTONES.md",
+    "section": "Rows",
+    "ledger_status": "open",
+    "set_by": "ledger agent commit"
+   },
+   "note": "Not started as far as this ledger knows."
+  },
+  {
+   "id": "D-TAKEDOWN",
+   "title": "D-TAKEDOWN REQUEST PATH",
+   "state": "claimed",
+   "color": "amber",
+   "budget_claimed": null,
+   "opened_at": null,
+   "delivered_at": null,
+   "receipts": [
+    {
+     "label": "ledger proof",
+     "ref": "https://github.com/commonweavelabs-crypto/compute-fund/commit/c381ca6"
+    }
+   ],
+   "credits": null,
+   "record": {
+    "source": "docs/MILESTONES.md",
+    "section": "Rows",
+    "ledger_status": "in progress",
+    "set_by": "ledger agent commit"
+   },
+   "note": "Report inbox + takedown door live (/report, commit c381ca6); 48h language present (app/app/policy/content/page.tsx:40; app/app/start/project/page.tsx:119). BUT no takedown affordance on unclaimed project pages (absent from project/[slug] and p/[slug] code; the live /p/3d-force-graph page shows none) and no platform hide action in code - the ROADMAP falsification condition ('no affordance on unclai"
+  },
+  {
+   "id": "WEALTH-1",
+   "title": "WEALTH-1",
+   "state": "planned",
+   "color": "dim",
+   "budget_claimed": null,
+   "opened_at": null,
+   "delivered_at": null,
+   "receipts": [],
+   "credits": null,
+   "record": {
+    "source": "docs/MILESTONES.md",
+    "section": "Rows",
+    "ledger_status": "open",
+    "set_by": "ledger agent commit"
+   },
+   "note": "Design not started as far as this ledger knows."
+  },
+  {
+   "id": "WEALTH-2",
+   "title": "WEALTH-2 PATRON-UNLOCK (10/23)",
+   "state": "planned",
+   "color": "dim",
+   "budget_claimed": null,
+   "opened_at": null,
+   "delivered_at": null,
+   "receipts": [],
+   "credits": null,
+   "record": {
+    "source": "docs/MILESTONES.md",
+    "section": "Rows",
+    "ledger_status": "open",
+    "set_by": "ledger agent commit"
+   },
+   "note": "Not started as far as this ledger knows."
+  },
+  {
+   "id": "WATCH-1",
+   "title": "WATCH #1",
+   "state": "abandoned",
+   "color": "red",
+   "budget_claimed": null,
+   "opened_at": null,
+   "delivered_at": null,
+   "receipts": [],
+   "credits": null,
+   "record": {
+    "source": "docs/MILESTONES.md",
+    "section": "Rows",
+    "ledger_status": "on hold",
+    "set_by": "ledger agent commit"
+   },
+   "note": "Owner: Gui (watch and read list)."
+  },
+  {
+   "id": "WATCH-2",
+   "title": "WATCH #2",
+   "state": "abandoned",
+   "color": "red",
+   "budget_claimed": null,
+   "opened_at": null,
+   "delivered_at": null,
+   "receipts": [],
+   "credits": null,
+   "record": {
+    "source": "docs/MILESTONES.md",
+    "section": "Rows",
+    "ledger_status": "on hold",
+    "set_by": "ledger agent commit"
+   },
+   "note": "Owner: Gui (watch and read list)."
+  },
+  {
+   "id": "WATCH-3",
+   "title": "WATCH #3",
+   "state": "abandoned",
+   "color": "red",
+   "budget_claimed": null,
+   "opened_at": null,
+   "delivered_at": null,
+   "receipts": [],
+   "credits": null,
+   "record": {
+    "source": "docs/MILESTONES.md",
+    "section": "Rows",
+    "ledger_status": "on hold",
+    "set_by": "ledger agent commit"
+   },
+   "note": "Owner: Gui (watch and read list)."
+  },
+  {
+   "id": "READ-4",
+   "title": "READ #4",
+   "state": "abandoned",
+   "color": "red",
+   "budget_claimed": null,
+   "opened_at": null,
+   "delivered_at": null,
+   "receipts": [],
+   "credits": null,
+   "record": {
+    "source": "docs/MILESTONES.md",
+    "section": "Rows",
+    "ledger_status": "on hold",
+    "set_by": "ledger agent commit"
+   },
+   "note": "Owner: Gui (watch and read list)."
+  },
+  {
+   "id": "LAUNCH-ADS",
+   "title": "LAUNCH-ADS study frame",
+   "state": "abandoned",
+   "color": "red",
+   "budget_claimed": null,
+   "opened_at": null,
+   "delivered_at": null,
+   "receipts": [],
+   "credits": null,
+   "record": {
+    "source": "docs/MILESTONES.md",
+    "section": "Rows",
+    "ledger_status": "on hold",
+    "set_by": "ledger agent commit"
+   },
+   "note": "Owner: Gui (outreach study)."
+  },
+  {
+   "id": "OPUS-AUTHORS",
+   "title": "OPUS-AUTHORS HARVEST",
+   "state": "abandoned",
+   "color": "red",
+   "budget_claimed": null,
+   "opened_at": null,
+   "delivered_at": null,
+   "receipts": [],
+   "credits": null,
+   "record": {
+    "source": "docs/MILESTONES.md",
+    "section": "Rows",
+    "ledger_status": "on hold",
+    "set_by": "ledger agent commit"
+   },
+   "note": "Owner: Gui (outreach)."
+  },
+  {
+   "id": "CREATOR-PATRON",
+   "title": "CREATOR/PATRON BALANCE (the standing law)",
+   "state": "planned",
+   "color": "dim",
+   "budget_claimed": null,
+   "opened_at": null,
+   "delivered_at": null,
+   "receipts": [],
+   "credits": null,
+   "record": {
+    "source": "docs/MILESTONES.md",
+    "section": "Rows",
+    "ledger_status": "open",
+    "set_by": "ledger agent commit"
+   },
+   "note": "Standing rule, not a build item."
+  },
+  {
+   "id": "DEBUG-SESSION",
+   "title": "DEBUG-SESSION (Wed)",
+   "state": "abandoned",
+   "color": "red",
+   "budget_claimed": null,
+   "opened_at": null,
+   "delivered_at": null,
+   "receipts": [],
+   "credits": null,
+   "record": {
+    "source": "docs/MILESTONES.md",
+    "section": "Rows",
+    "ledger_status": "on hold",
+    "set_by": "ledger agent commit"
+   },
+   "note": "Owner: Gui (audit session)."
+  },
+  {
+   "id": "OUTREACH-1",
+   "title": "OUTREACH-1",
+   "state": "abandoned",
+   "color": "red",
+   "budget_claimed": null,
+   "opened_at": null,
+   "delivered_at": null,
+   "receipts": [],
+   "credits": null,
+   "record": {
+    "source": "docs/MILESTONES.md",
+    "section": "Rows",
+    "ledger_status": "on hold",
+    "set_by": "ledger agent commit"
+   },
+   "note": "Owner: Gui."
+  },
+  {
+   "id": "Platform-fee",
+   "title": "Platform fee %",
+   "state": "planned",
+   "color": "dim",
+   "budget_claimed": null,
+   "opened_at": null,
+   "delivered_at": null,
+   "receipts": [],
+   "credits": null,
+   "record": {
+    "source": "docs/MILESTONES.md",
+    "section": "Rows",
+    "ledger_status": "open",
+    "set_by": "ledger agent commit"
+   },
+   "note": "Later phase."
+  },
+  {
+   "id": "Printed-compute",
+   "title": "Printed compute spread on token dispensing (published %, receipts show it)",
+   "state": "planned",
+   "color": "dim",
+   "budget_claimed": null,
+   "opened_at": null,
+   "delivered_at": null,
+   "receipts": [],
+   "credits": null,
+   "record": {
+    "source": "docs/MILESTONES.md",
+    "section": "Rows",
+    "ledger_status": "open",
+    "set_by": "ledger agent commit"
+   },
+   "note": "Later phase."
+  },
+  {
+   "id": "Project-images",
+   "title": "Project images (AI-generated welcome), creator storefronts",
+   "state": "planned",
+   "color": "dim",
+   "budget_claimed": null,
+   "opened_at": null,
+   "delivered_at": null,
+   "receipts": [],
+   "credits": null,
+   "record": {
+    "source": "docs/MILESTONES.md",
+    "section": "Rows",
+    "ledger_status": "open",
+    "set_by": "ledger agent commit"
+   },
+   "note": "Later phase."
+  },
+  {
+   "id": "Unspent-credit",
+   "title": "Unspent-credit return flows + treasury display",
+   "state": "planned",
+   "color": "dim",
+   "budget_claimed": null,
+   "opened_at": null,
+   "delivered_at": null,
+   "receipts": [],
+   "credits": null,
+   "record": {
+    "source": "docs/MILESTONES.md",
+    "section": "Rows",
+    "ledger_status": "open",
+    "set_by": "ledger agent commit"
+   },
+   "note": "Later phase."
+  },
+  {
+   "id": "Mirror-repo",
+   "title": "Mirror-repo layer",
+   "state": "planned",
+   "color": "dim",
+   "budget_claimed": null,
+   "opened_at": null,
+   "delivered_at": null,
+   "receipts": [],
+   "credits": null,
+   "record": {
+    "source": "docs/MILESTONES.md",
+    "section": "Rows",
+    "ledger_status": "open",
+    "set_by": "ledger agent commit"
+   },
+   "note": "Later phase."
+  },
+  {
+   "id": "Cardano-commit",
+   "title": "Cardano commit stamping",
+   "state": "planned",
+   "color": "dim",
+   "budget_claimed": null,
+   "opened_at": null,
+   "delivered_at": null,
+   "receipts": [],
+   "credits": null,
+   "record": {
+    "source": "docs/MILESTONES.md",
+    "section": "Rows",
+    "ledger_status": "open",
+    "set_by": "ledger agent commit"
+   },
+   "note": "Later phase."
+  },
+  {
+   "id": "Receipt-depth",
+   "title": "Receipt depth",
+   "state": "planned",
+   "color": "dim",
+   "budget_claimed": null,
+   "opened_at": null,
+   "delivered_at": null,
+   "receipts": [],
+   "credits": null,
+   "record": {
+    "source": "docs/MILESTONES.md",
+    "section": "Rows",
+    "ledger_status": "open",
+    "set_by": "ledger agent commit"
+   },
+   "note": "Later phase."
+  },
+  {
+   "id": "Commercial-Layer",
+   "title": "Commercial Layer (revenue projects pay compute forward) + Reserve Layer (emergency compute",
+   "state": "planned",
+   "color": "dim",
+   "budget_claimed": null,
+   "opened_at": null,
+   "delivered_at": null,
+   "receipts": [],
+   "credits": null,
+   "record": {
+    "source": "docs/MILESTONES.md",
+    "section": "Rows",
+    "ledger_status": "open",
+    "set_by": "ledger agent commit"
+   },
+   "note": "Later phase."
+  },
+  {
+   "id": "Community-governance",
+   "title": "Community governance votes (fee %, feature priority, allocations)",
+   "state": "planned",
+   "color": "dim",
+   "budget_claimed": null,
+   "opened_at": null,
+   "delivered_at": null,
+   "receipts": [],
+   "credits": null,
+   "record": {
+    "source": "docs/MILESTONES.md",
+    "section": "Rows",
+    "ledger_status": "open",
+    "set_by": "ledger agent commit"
+   },
+   "note": "Later phase."
+  },
+  {
+   "id": "Co-ownership",
+   "title": "Co-ownership/revenue-sharing ideas from the legacy manifesto are DISAVOWED (conflict with",
+   "state": "planned",
+   "color": "dim",
+   "budget_claimed": null,
+   "opened_at": null,
+   "delivered_at": null,
+   "receipts": [],
+   "credits": null,
+   "record": {
+    "source": "docs/MILESTONES.md",
+    "section": "Rows",
+    "ledger_status": "open",
+    "set_by": "ledger agent commit"
+   },
+   "note": "Disavowed idea; kept for the record."
+  },
+  {
+   "id": "Open-GPU",
+   "title": "Open GPU pools / democratic allocation (only if community carries it)",
+   "state": "planned",
+   "color": "dim",
+   "budget_claimed": null,
+   "opened_at": null,
+   "delivered_at": null,
+   "receipts": [],
+   "credits": null,
+   "record": {
+    "source": "docs/MILESTONES.md",
+    "section": "Rows",
+    "ledger_status": "open",
+    "set_by": "ledger agent commit"
+   },
+   "note": "Later phase."
+  },
+  {
+   "id": "P5-04",
+   "title": "\"Central bank of the agent economy\" currency framing",
+   "state": "planned",
+   "color": "dim",
+   "budget_claimed": null,
+   "opened_at": null,
+   "delivered_at": null,
+   "receipts": [],
+   "credits": null,
+   "record": {
+    "source": "docs/MILESTONES.md",
+    "section": "Rows",
+    "ledger_status": "open",
+    "set_by": "ledger agent commit"
+   },
+   "note": "Deferred by decision."
+  },
+  {
+   "id": "Domain-negotiation",
+   "title": "Domain negotiation outreach (send-when-Gmail-connected)",
+   "state": "abandoned",
+   "color": "red",
+   "budget_claimed": null,
+   "opened_at": null,
+   "delivered_at": null,
+   "receipts": [],
+   "credits": null,
+   "record": {
+    "source": "docs/MILESTONES.md",
+    "section": "Rows",
+    "ledger_status": "on hold",
+    "set_by": "ledger agent commit"
+   },
+   "note": "Owner: Gui."
+  },
+  {
+   "id": "compute-fund-expiry",
+   "title": "compute.fund expiry watch",
+   "state": "abandoned",
+   "color": "red",
+   "budget_claimed": null,
+   "opened_at": null,
+   "delivered_at": null,
+   "receipts": [],
+   "credits": null,
+   "record": {
+    "source": "docs/MILESTONES.md",
+    "section": "Rows",
+    "ledger_status": "on hold",
+    "set_by": "ledger agent commit"
+   },
+   "note": "Renewal date 2027-01-22; owner: Gui."
+  },
+  {
+   "id": "L-03",
+   "title": "EMAIL CAPABILITY (must - Gui 2026-11-04)",
+   "state": "claimed",
+   "color": "amber",
+   "budget_claimed": null,
+   "opened_at": null,
+   "delivered_at": null,
+   "receipts": [],
+   "credits": null,
+   "record": {
+    "source": "docs/MILESTONES.md",
+    "section": "Rows",
+    "ledger_status": "in progress",
+    "set_by": "ledger agent commit"
+   },
+   "note": "The commonweavelabs mailbox is connected for sending and receiving; agent mail relay for platform reports is manual."
+  },
+  {
+   "id": "D5-2",
+   "title": "D5",
+   "state": "delivered",
+   "color": "green",
+   "budget_claimed": null,
+   "opened_at": null,
+   "delivered_at": true,
+   "receipts": [
+    {
+     "label": "ledger proof",
+     "ref": "https://github.com/commonweavelabs-crypto/compute-fund/commit/9f260f5"
+    }
+   ],
+   "credits": null,
+   "record": {
+    "source": "docs/MILESTONES.md",
+    "section": "Rows",
+    "ledger_status": "done",
+    "set_by": "ledger agent commit"
+   },
+   "note": "Shipped."
+  },
+  {
+   "id": "D1",
+   "title": "D1",
+   "state": "delivered",
+   "color": "green",
+   "budget_claimed": null,
+   "opened_at": null,
+   "delivered_at": true,
+   "receipts": [
+    {
+     "label": "ledger proof",
+     "ref": "https://github.com/commonweavelabs-crypto/compute-fund/blob/main/docs/ROADMAP.md"
+    }
+   ],
+   "credits": null,
+   "record": {
+    "source": "docs/MILESTONES.md",
+    "section": "Rows",
+    "ledger_status": "done",
+    "set_by": "ledger agent commit"
+   },
+   "note": "Verified live. Evidence is the roadmap entry only; no commit was recorded."
+  },
+  {
+   "id": "LIVE-CLAIM",
+   "title": "LIVE-CLAIM verified —",
+   "state": "delivered",
+   "color": "green",
+   "budget_claimed": null,
+   "opened_at": null,
+   "delivered_at": true,
+   "receipts": [
+    {
+     "label": "ledger proof",
+     "ref": "https://github.com/commonweavelabs-crypto/compute-fund/blob/main/docs/ROADMAP.md"
+    }
+   ],
+   "credits": null,
+   "record": {
+    "source": "docs/MILESTONES.md",
+    "section": "Rows",
+    "ledger_status": "done",
+    "set_by": "ledger agent commit"
+   },
+   "note": "Verified live. Evidence is the roadmap entry only; no commit was recorded."
+  },
+  {
+   "id": "M-AUTH-REFINE",
+   "title": "M-AUTH-REFINE",
+   "state": "planned",
+   "color": "dim",
+   "budget_claimed": null,
+   "opened_at": null,
+   "delivered_at": null,
+   "receipts": [],
+   "credits": null,
+   "record": {
+    "source": "docs/MILESTONES.md",
+    "section": "Rows",
+    "ledger_status": "open",
+    "set_by": "ledger agent commit"
+   },
+   "note": "Not started as far as this ledger knows."
+  },
+  {
+   "id": "CF-S01",
+   "title": "Anonymous search signals and open search dashboard",
+   "state": "delivered",
+   "color": "green",
+   "budget_claimed": null,
+   "opened_at": null,
+   "delivered_at": true,
+   "receipts": [
+    {
+     "label": "ledger proof",
+     "ref": "https://github.com/commonweavelabs-crypto/compute-fund/commit/7e965e0"
+    }
+   ],
+   "credits": null,
+   "record": {
+    "source": "docs/MILESTONES.md",
+    "section": "Rows",
+    "ledger_status": "done",
+    "set_by": "ledger agent commit"
+   },
+   "note": "Every search logged without accounts; dashboard public."
+  },
+  {
+   "id": "CF-S02",
+   "title": "Data consent screen and privacy page",
+   "state": "delivered",
+   "color": "green",
+   "budget_claimed": null,
+   "opened_at": null,
+   "delivered_at": true,
+   "receipts": [
+    {
+     "label": "ledger proof",
+     "ref": "https://github.com/commonweavelabs-crypto/compute-fund/commit/cf2d5ec"
+    }
+   ],
+   "credits": null,
+   "record": {
+    "source": "docs/MILESTONES.md",
+    "section": "Rows",
+    "ledger_status": "done",
+    "set_by": "ledger agent commit"
+   },
+   "note": "Consent asked once per account before the dashboard."
+  },
+  {
+   "id": "CF-S03",
+   "title": "User settings and report page",
+   "state": "delivered",
+   "color": "green",
+   "budget_claimed": null,
+   "opened_at": null,
+   "delivered_at": true,
+   "receipts": [
+    {
+     "label": "ledger proof",
+     "ref": "https://github.com/commonweavelabs-crypto/compute-fund/commit/c381ca6"
+    }
+   ],
+   "credits": null,
+   "record": {
+    "source": "docs/MILESTONES.md",
+    "section": "Rows",
+    "ledger_status": "done",
+    "set_by": "ledger agent commit"
+   },
+   "note": "Fifteen settings switches; five-door report page."
+  },
+  {
+   "id": "CF-S04",
+   "title": "Content policy agreement before starting a project",
+   "state": "delivered",
+   "color": "green",
+   "budget_claimed": null,
+   "opened_at": null,
+   "delivered_at": true,
+   "receipts": [
+    {
+     "label": "ledger proof",
+     "ref": "https://github.com/commonweavelabs-crypto/compute-fund/commit/bc55d84"
+    }
+   ],
+   "credits": null,
+   "record": {
+    "source": "docs/MILESTONES.md",
+    "section": "Rows",
+    "ledger_status": "done",
+    "set_by": "ledger agent commit"
+   },
+   "note": "Agreement first, then the question."
+  },
+  {
+   "id": "CF-S05",
+   "title": "Vetted one-link import lane",
+   "state": "delivered",
+   "color": "green",
+   "budget_claimed": null,
+   "opened_at": null,
+   "delivered_at": true,
+   "receipts": [
+    {
+     "label": "ledger proof",
+     "ref": "https://github.com/commonweavelabs-crypto/compute-fund/commit/ba25185"
+    }
+   ],
+   "credits": null,
+   "record": {
+    "source": "docs/MILESTONES.md",
+    "section": "Rows",
+    "ledger_status": "done",
+    "set_by": "ledger agent commit"
+   },
+   "note": "License, activity and grade gate per link."
+  },
+  {
+   "id": "CF-S06",
+   "title": "Stacks: run-this-stack, refine into a variant, comments",
+   "state": "delivered",
+   "color": "green",
+   "budget_claimed": null,
+   "opened_at": null,
+   "delivered_at": true,
+   "receipts": [
+    {
+     "label": "ledger proof",
+     "ref": "https://github.com/commonweavelabs-crypto/compute-fund/commit/2e4bc75"
+    }
+   ],
+   "credits": null,
+   "record": {
+    "source": "docs/MILESTONES.md",
+    "section": "Rows",
+    "ledger_status": "done",
+    "set_by": "ledger agent commit"
+   },
+   "note": "Match, variant and comment flows verified end to end."
+  },
+  {
+   "id": "CF-S07",
+   "title": "Maintainers' featured stack on the home page",
+   "state": "delivered",
+   "color": "green",
+   "budget_claimed": null,
+   "opened_at": null,
+   "delivered_at": true,
+   "receipts": [
+    {
+     "label": "ledger proof",
+     "ref": "https://github.com/commonweavelabs-crypto/compute-fund/commit/3206091"
+    }
+   ],
+   "credits": null,
+   "record": {
+    "source": "docs/MILESTONES.md",
+    "section": "Rows",
+    "ledger_status": "done",
+    "set_by": "ledger agent commit"
+   },
+   "note": "Run Qwen 4 on one 16 GB GPU, eleven tools."
+  },
+  {
+   "id": "CF-S08",
+   "title": "Milestone cards on project pages, starting with Compute Fund itself",
+   "state": "delivered",
+   "color": "green",
+   "budget_claimed": null,
+   "opened_at": null,
+   "delivered_at": true,
+   "receipts": [
+    {
+     "label": "ledger proof",
+     "ref": "https://github.com/commonweavelabs-crypto/compute-fund/commit/50d2297"
+    }
+   ],
+   "credits": null,
+   "record": {
+    "source": "docs/MILESTONES.md",
+    "section": "Rows",
+    "ledger_status": "done",
+    "set_by": "ledger agent commit"
+   },
+   "note": "Ninety-nine cards on the Compute Fund page, read from this file."
+  },
+  {
+   "id": "CF-S10",
+   "title": "Project timeline on every project page: milestones, budgets and forks",
+   "state": "planned",
+   "color": "dim",
+   "budget_claimed": null,
+   "opened_at": null,
+   "delivered_at": null,
+   "receipts": [
+    {
+     "label": "ledger proof",
+     "ref": "https://github.com/commonweavelabs-crypto/compute-fund/blob/main/docs/SPECS/TIMELINE-VISUALIZER-SPEC.md"
+    }
+   ],
+   "credits": null,
+   "record": {
+    "source": "docs/MILESTONES.md",
+    "section": "Rows",
+    "ledger_status": "open",
+    "set_by": "ledger agent commit"
+   },
+   "note": "Blueprint + visual brainstorm + standalone modules built and verified (commits 5072b0e/6af7ee6; spec of record TIMELINE-VISUALIZER-SPEC.md). PICK 2026-12-21 (Gui): the lab v1.1 combined map - timeline-map-lab/transit-map.html (two lenses: ALL ecosystem <-> single project, compare/grid/spacing/sound controls; local-only lab repo by Qwen, HANDOFF.md for Hermes). Refinements pending (v1.2: trail-ston"
+  },
+  {
+   "id": "CF-S09",
+   "title": "Reports reach a human by email automatically",
+   "state": "planned",
+   "color": "dim",
+   "budget_claimed": null,
+   "opened_at": null,
+   "delivered_at": null,
+   "receipts": [],
+   "credits": null,
+   "record": {
+    "source": "docs/MILESTONES.md",
+    "section": "Rows",
+    "ledger_status": "open",
+    "set_by": "ledger agent commit"
+   },
+   "note": "Today reports sit in the database and are relayed by hand."
+  },
+  {
+   "id": "CF-S11",
+   "title": "Monthly search-pattern report for creators (generator + first public post)",
+   "state": "claimed",
+   "color": "amber",
+   "budget_claimed": null,
+   "opened_at": null,
+   "delivered_at": null,
+   "receipts": [],
+   "credits": null,
+   "record": {
+    "source": "docs/MILESTONES.md",
+    "section": "Rows",
+    "ledger_status": "in progress",
+    "set_by": "ledger agent commit"
+   },
+   "note": "Generator built (scripts/llm-search-report.py, Hermes 2026-12-21) and first window produced as DRAFT (docs/search-reports/2026-12/: 3 engine-room probe rows on record, below the publishing gate). Per the D5 iron law the report uses real rows only, never backfilled - the first PUBLIC blog post ships the first window with 40+ real searches over 7+ distinct days; publish = Gui's sign-off."
+  },
+  {
+   "id": "CF-S12",
+   "title": "Project transit map renders the REAL milestone ledger (live)",
+   "state": "claimed",
+   "color": "amber",
+   "budget_claimed": null,
+   "opened_at": null,
+   "delivered_at": null,
+   "receipts": [
+    {
+     "label": "ledger proof",
+     "ref": "https://github.com/commonweavelabs-crypto/compute-fund/blob/main/docs/SPECS/MILESTONE-TRANSIT-AGENT-SPEC.md"
+    }
+   ],
+   "credits": null,
+   "record": {
+    "source": "docs/MILESTONES.md",
+    "section": "Rows",
+    "ledger_status": "in progress",
+    "set_by": "ledger agent commit"
+   },
+   "note": "Gui order 2026-12-21: plan first, execute on his go. Spec of record: docs/SPECS/MILESTONE-TRANSIT-AGENT-SPEC.md (bridge scripts/ledger-to-transit.py + transit data on /api/milestones + lab v1.1 map ported onto /p/compute-fund; mapping cites the rules digest). Build blocked only on Gui's go."
+  },
+  {
+   "id": "CF-S13",
+   "title": "Agent-to-platform milestone protocol (MCP server + agent tokens)",
+   "state": "planned",
+   "color": "dim",
+   "budget_claimed": null,
+   "opened_at": null,
+   "delivered_at": null,
+   "receipts": [
+    {
+     "label": "ledger proof",
+     "ref": "https://github.com/commonweavelabs-crypto/compute-fund/blob/main/docs/SPECS/MILESTONE-TRANSIT-AGENT-SPEC.md"
+    }
+   ],
+   "credits": null,
+   "record": {
+    "source": "docs/MILESTONES.md",
+    "section": "Rows",
+    "ledger_status": "open",
+    "set_by": "ledger agent commit"
+   },
+   "note": "Gui order 2026-12-21 (same spec, HALF TWO): hosted MCP at /mcp (read tools public: search/get/list/search-open-data; write tools: propose/claim/close/note, proof-required close under the ledger law), project-scoped agent tokens minted at /account/agents, every write = append-only receipt + event, ownership per the claim law. Build order + 4 open decisions in the spec; NOT started until Gui's go."
+  }
+ ],
+ "counts": {
+  "delivered": 32,
+  "planned": 48,
+  "claimed": 11,
+  "abandoned": 14
+ }
+}
