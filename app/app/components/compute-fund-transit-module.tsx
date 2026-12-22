@@ -9,6 +9,7 @@
 // nothing else changes. It renders only when Compute Fund's roadmap_source is
 // set (the inner TransitMap returns null otherwise).
 import TransitMap from "./transit-map";
+import TransitLabEmbed from "./transit-lab-embed";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
@@ -87,6 +88,9 @@ function MiniRail({ stations }: { stations: Station[] }) {
 export default function ComputeFundTransitModule() {
   const [ready, setReady] = useState(false);
   const [stations, setStations] = useState<Station[]>([]);
+  // the two-chip card toggle: CONDENSED (default: MiniRail inset + bar, the
+  // original views, untouched) | FULL MAP (the lab v1.1 map, replaces BOTH)
+  const [view, setView] = useState<"condensed" | "full">("condensed");
   // The module only exists if the ledger serves stations; probe the same
   // payload the map uses so an empty board removes the card, not a stub.
   useEffect(() => {
@@ -104,12 +108,38 @@ export default function ComputeFundTransitModule() {
   return (
     <section className="cft-module cf0-section" aria-label="compute fund milestone transit map">
       <div className="cft-module-card">
-        <div className="cft-module-inset">
-          <MiniRail stations={stations} />
+        <div className="cft-toggle" role="group" aria-label="map view">
+          <button
+            type="button"
+            className="cft-toggle-chip"
+            aria-pressed={view === "condensed"}
+            onClick={() => setView("condensed")}
+          >
+            CONDENSED
+          </button>
+          <button
+            type="button"
+            className="cft-toggle-chip"
+            aria-pressed={view === "full"}
+            onClick={() => setView("full")}
+          >
+            FULL MAP
+          </button>
         </div>
-        <div className="cft-module-map">
-          <TransitMap slug={SLUG} compact />
-        </div>
+        {view === "full" ? (
+          <div className="cft-module-lab">
+            <TransitLabEmbed stations={stations} />
+          </div>
+        ) : (
+          <>
+            <div className="cft-module-inset">
+              <MiniRail stations={stations} />
+            </div>
+            <div className="cft-module-map">
+              <TransitMap slug={SLUG} compact />
+            </div>
+          </>
+        )}
         <div className="cft-module-mark">
           <Link href={`/project/${SLUG}`} className="cft-wordmark">
             <span className="cft-wordmark-sig" aria-hidden="true">▚</span>

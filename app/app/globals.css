@@ -1270,4 +1270,22 @@ header.top {
 .cft-map-legend .cft-lg-dim { color: var(--tx-dim); }
 .cft-map-legend .cft-lg-red { color: var(--red); }
 .cft-map-legend .cft-lg-count { margin-left: auto; }
+
+/* ---- CF-S12 view toggle: CONDENSED (default) | FULL MAP (lab v1.1 embed) ---- */
+.cft-toggle { display: flex; gap: 8px; margin-bottom: 12px; }
+.cft-toggle-chip {
+  font: inherit; font-size: 0.62rem; letter-spacing: 0.14em; cursor: pointer;
+  color: var(--cft-dim, var(--tx-dim));
+  background: var(--cft-panel2, #171f24);
+  border: 1px solid var(--cft-line, var(--line));
+  border-radius: 6px; padding: 5px 12px;
+}
+.cft-toggle-chip:hover { border-color: var(--cft-phos, var(--phos)); }
+.cft-toggle-chip[aria-pressed="true"] {
+  color: var(--cft-tx, var(--tx));
+  border-color: var(--cft-phos, var(--phos));
+  background: color-mix(in srgb, var(--cft-phos, #5cff9d) 12%, var(--cft-panel2, #171f24));
+}
+.cft-module-lab { border: 1px solid var(--cft-line, var(--line)); border-radius: 12px; overflow: hidden; }
+.cft-lab-frame { border-radius: 10px; }
 @media (prefers-reduced-motion: reduce) { .cft-module-inset, .cft-map-svg, .cft-dot { transition: none; } }
