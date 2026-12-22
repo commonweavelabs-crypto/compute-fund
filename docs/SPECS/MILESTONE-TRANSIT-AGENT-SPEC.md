@@ -153,3 +153,50 @@ Open decisions for Gui (numbered, answer when ready — none block this planning
   `compute-fund-QUINN-RUNLOG-*.md`.
 - CF-S16 (compare + drag-a-stack onto the map) is specced in the ledger row;
   build after the polish wave settles.
+
+## MAP BRAINSTORM v3 — state colors, axis lock, zoom LOD (Gui 2026-12-22)
+
+### V3-1 · COLOR SCHEMA (pending Gui pick — the ONE decision)
+The original v1.1 law is COLOR = PROJECT · SHAPE = STATE (the legend's own line).
+Gui proposes, for the single-project view, COLOR = STATE instead (icons neutral,
+red reserved for endings):
+- LINE: project green (stays).
+- DELIVERED: green solid + check. (the only "done" green)
+- CLAIMED: neutral white/ink ring-in-ring + amber clock (the clock IS the
+  state cue).
+- PLANNED: neutral hollow, white/ink ring; PROPOSED: yellow dashed half-opacity
+  ("queued, not yet a goal").
+- FAILED / CANCELLED / ABANDONED: red family (failed = solid red + x,
+  cancelled dashed red, abandoned dashed red hollow dot).
+- TODAY: amber dashed marker (unchanged).
+RECOMMENDATION: two-layer law — single-project lens uses the STATE-color schema
+above; the ecosystem lens (many lines/projects, v2) keeps v1.1's COLOR =
+PROJECT, since a green line + neutral stones can only work when ONE project is
+on screen. Gui's exact words kept: "delivered can be green, cancelled should be
+red, failed red, everything else neutral."
+
+### V3-2 · LOCK = LOCK TO THE AXIS (pending build)
+LOCKED mode means: the map may only MOVE/SCROLL horizontally; vertical is
+fixed (the rail holds its vertical position); zoom is CENTER-anchored while
+locked (already built) and the rail stays dead-center vertically (built).
+Free mode keeps the cursor-anchored zoom + two-axis pan.
+
+### V3-3 · ZOOM LINKED GRID + LEVELS OF DETAIL (pending build, the big one)
+Like a trading chart (Gui's analogy): the grid measures TIME and follows zoom:
+- Grid unit auto-selects from zoom depth (dropdown can override):
+  years -> months -> weeks -> days -> HOURS -> MINUTES (the ledger already has
+  20-minute granularity, so hour/minute rows are real).
+- Spacing between stations reflects the ledger's timestamp gaps once real
+  dates land (today the ledger is ordinal; the grid then shows ordinal
+  "steps" — labeled honestly — until timestamps exist).
+- CROWDING CLUSTERS: at deep zoom-out, adjacent same-state stones merge into a
+  cluster stone (a grouped glyph with a +count badge); clicking a cluster
+  expands the timeline to the next LOD level around that point (and
+  decompresses it). The engine stays computed-layout — clusters vanish
+  automatically as you zoom in.
+- DEFAULT LOD: auto per project — pick the unit so the whole timeline fills the
+  view without crowding (an auto-fit heuristic), user choice overrides and
+  persists per session.
+STATUS: spec written; build gated on Gui's V3-1 decision; the LOD ladder is
+estimated as the largest map work item so far (schema + cluster engine +
+grid-unit controller).
