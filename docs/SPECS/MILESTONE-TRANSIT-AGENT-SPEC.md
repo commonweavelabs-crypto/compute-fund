@@ -141,3 +141,15 @@ Open decisions for Gui (numbered, answer when ready — none block this planning
 - No merge of Quinn's sandbox; his rows keep their lanes; the map reads the main
   ledger only.
 - Nothing ships to the public site without Gui's sign-off law.
+
+## MODULE OWNERSHIP + merge tracking (Gui 2026-12-22)
+- The reusable transit-map module lives in THIS repo at
+  `app/public/transit-lab/index.html` (+ transit-lab-embed.tsx): the design
+  source is Quinn's lab (`~hermes/projects/timeline-map-lab/transit-map.html`,
+  v1.1); edits to the LIVE module happen HERE (the template for every page).
+- Quinn's sandbox carries his own features; the two are tracked separately and
+  merged ONE COMMIT PER MILESTONE by the coordinator (never whole-site
+  migration). The merged-vs-unmerged list lives in
+  `compute-fund-QUINN-RUNLOG-*.md`.
+- CF-S16 (compare + drag-a-stack onto the map) is specced in the ledger row;
+  build after the polish wave settles.
