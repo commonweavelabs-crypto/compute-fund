@@ -20,6 +20,7 @@ type Station = {
   state: "delivered" | "claimed" | "planned" | "abandoned";
   mark?: string;
   budget_claimed: number | null;
+  by?: string | null;
   receipts: Array<{ label: string; ref: string }>;
   note: string;
   record: { ledger_status: string };
@@ -52,6 +53,8 @@ export default function TransitMap({ slug, compact = false }: { slug: string; co
   const [data, setData] = useState<Payload | null>(null);
   const [filter, setFilter] = useState<Filter>("ALL");
   const [open, setOpen] = useState<string | null>(null);
+  // V3-18 comments drawer state (honest placeholder; the room ships with CF-S28)
+  const [comments, setComments] = useState<{ id: string; open: boolean } | null>(null);
   const mounted = useRef(false);
 
   const load = useCallback(() => {
@@ -122,6 +125,11 @@ export default function TransitMap({ slug, compact = false }: { slug: string; co
           </div>
           <h3 className="cft-panelt">{selected.title}</h3>
           {selected.budget_claimed !== null && <p><span className="cft-k">BUDGET</span> {selected.budget_claimed}</p>}
+          {/* V3-18 rich panel: COST + RAN BY keep honest dashes until the
+              ledger carries spend (CF-S24) and actor stamps (CF-S23); a dash
+              means unknown, never zero. */}
+          <p><span className="cft-k">COST</span> {"-"}</p>
+          <p><span className="cft-k">RAN BY</span> {selected.by ?? "-"}</p>
           {selected.note && <p className="cft-note">{selected.note}</p>}
           {selected.receipts.length > 0 && (
             <ul className="cft-proof">
@@ -132,6 +140,33 @@ export default function TransitMap({ slug, compact = false }: { slug: string; co
                 </li>
               ))}
             </ul>
+          )}
+          {/* V3-18 comment affordance (Gui 2026-12-23): per-milestone comments
+              live inside the listening space (CF-S28); until it ships these
+              buttons tell the truth — nothing to read yet, room opening. */}
+          <div className="cft-actions mono">
+            <button
+              type="button"
+              className="cft-actbtn"
+              title="comments live in each milestone's listening space"
+              onClick={() => setComments({ id: selected.id, open: true })}
+              aria-expanded={comments?.id === selected.id && comments?.open}
+            >
+              VIEW COMMENTS
+            </button>
+            <button
+              type="button"
+              className="cft-actbtn"
+              title="share your read of this milestone"
+              onClick={() => setComments({ id: selected.id, open: true })}
+            >
+              COMMENT
+            </button>
+          </div>
+          {comments?.id === selected.id && comments?.open && (
+            <p className="cft-comments-note">
+              No comments yet — per-milestone comment rooms open with the listening space (CF-S28). Your voice will carry its standing's weight.
+            </p>
           )}
           <p className="cft-meta">ledger status: {selected.record.ledger_status}</p>
         </div>

@@ -1209,6 +1209,33 @@ header.top {
 }
 .cft-module-map .cft { background: none; border: 0; padding: 0; margin: 0; }
 .cft-module-mark { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--cft-line); text-align: center; }
+/* V3-6 card furniture: follow / share / honest credit chip, above the wordmark */
+.cft-furniture {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.cft-fbtn {
+  font: inherit; font-size: 0.62rem; letter-spacing: 0.14em; cursor: pointer;
+  color: var(--cft-tx);
+  background: var(--cft-panel2, var(--panel2));
+  border: 1px solid var(--cft-line, var(--line));
+  border-radius: 6px; padding: 6px 12px;
+}
+.cft-fbtn:hover { border-color: var(--cft-tx); }
+.cft-fbtn[aria-pressed="true"] { color: var(--cft-panel); background: var(--cft-tx); border-color: var(--cft-tx); cursor: default; }
+.cft-fbtn:disabled { opacity: 0.6; cursor: default; }
+.cft-fhint {
+  font: inherit; font-size: 0.62rem; letter-spacing: 0.1em;
+  color: var(--cft-tx); text-decoration: none;
+  border: 1px dashed var(--cft-line);
+  border-radius: 6px; padding: 6px 12px;
+}
+.cft-fhint:hover { border-color: var(--cft-tx); text-decoration: underline; }
+.cft-fchip {
+  margin-left: auto; display: flex; gap: 14px;
+  font-size: 0.62rem; letter-spacing: 0.12em;
+  color: var(--cft-dim, var(--tx-dim));
+}
 .cft-wordmark { display: inline-flex; gap: 8px; align-items: baseline; color: var(--cft-tx); text-decoration: none; letter-spacing: 0.18em; font-size: 0.95rem; }
 .cft-wordmark-sig { color: var(--cft-phos); }
 .cft-wordmark-sub { color: var(--cft-dim); font-size: 0.66rem; letter-spacing: 0.08em; margin: 6px 0 0; }
@@ -1289,3 +1316,14 @@ header.top {
 .cft-module-lab { border: 1px solid var(--cft-line, var(--line)); border-radius: 12px; overflow: hidden; }
 .cft-lab-frame { border-radius: 10px; }
 @media (prefers-reduced-motion: reduce) { .cft-module-inset, .cft-map-svg, .cft-dot { transition: none; } }
+
+/* ---------- CF-S12 V3-18: panel comments affordance (honest placeholder) ---------- */
+.cft-actions { display: flex; gap: var(--gap-2); }
+.cft-actbtn {
+  border-radius: var(--r-md); background: var(--color-surface, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-text) 24%, transparent);
+  color: var(--color-text); font: inherit; padding: var(--px-sm) var(--px-sm);
+  cursor: pointer; font-weight: var(--fw-bold);
+}
+.cft-actbtn:hover { background: color-mix(in srgb, var(--color-brand) 15%, transparent); }
+.cft-comments-note { opacity: 0.75; border-left: 2px solid color-mix(in srgb, var(--color-brand) 55%, transparent); padding-left: var(--px-sm); }
