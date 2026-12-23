@@ -45,6 +45,7 @@
   "sglang",
   "huggingface-hub",
   "model-optimizer",
-  "claude-seo"
+  "claude-seo",
+  "muse-inference"
  ]
 }
