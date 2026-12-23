@@ -307,3 +307,20 @@ planned = creator wrote it, waiting for funds | claimed = funded + running
 delivered = ran, receipt in hand | failed = ran, negative result
 cancelled/abandoned = owner ended it, with a reason (stone stays on the line)
 proposed = community draft awaiting the owner + endorsements.
+
+### V3-12 · DUE DATES ON PLANNED STONES (Gui Q&A 2026-12-23, brainstorm -> recommendation)
+Question: does the creator add a due/completion date at PLANNING time (urgency for
+funders) or only at CLAIM time (when funds exist)? DECISION (my recommendation):
+- PLANNING: dates are OPTIONAL. A creator MAY write a "target window" on a
+  planned stone (shown as 'target: ~Q1' on its panel) - a statement of intent,
+  never a commitment; missing targets require nothing and reset nothing.
+- CLAIM: the run window becomes REAL (the claim is when compute exists to
+  deliver); the V3-10 snap already handles ran-early.
+- WHY NOT required-by-planning (game theory): forced deadlines on unfunded
+  stones create (a) churn - creators editing/resetting failed targets, (b) fake
+  urgency + trust damage (a pattern the platform's honesty laws reject), (c)
+  gaming - everyone writes far-future dates, which defeats the urgency the rule
+  was chasing. Idle money ALREADY has a real forcing function: the 90-day
+  idle-fork fuse (it doesn't need a date; the money itself is the clock).
+- The platform already carries an OPTIONAL deadline field (projects.deadline,
+  CFQ field 9): no schema change needed - planned stones simply may carry one.
