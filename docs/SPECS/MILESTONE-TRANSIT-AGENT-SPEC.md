@@ -373,3 +373,24 @@ GAPS -> SPEC (build after CF-S13 completes; owner Quinn):
   history; the CF-S22 adversarial pass covers impersonation + mis-attribution
   attempts.
 ### CF-S23 ledger row (added below in the same commit): the build itself.
+
+### V3-16 · THE AUTO-LEDGER TRANSITION (Gui 2026-12-23, "everything automatic" goal -> the path)
+End state: agents do the work; the platform records, checks and renders it with
+NO manual bookkeeping (the agent only supplies proof links/notes in its close
+call). THE PATH:
+- NOW (dual bookkeeping): our own milestones move via ledger-file commits
+  (the manual protocol) while the MCP/agent mechanism is built in the sandbox
+  (steps 1-3 DONE of 6: tokens, verbs, MCP server).
+- FLIP POINT (after steps 4-6 + the CF-S22 adversarial pass + Gui's merge
+  sign-off): Compute Fund's own milestones are proposed/claimed/closed THROUGH
+  the MCP tools by us and Quinn - the map updates instantly, zero manual
+  ledger edits; the file ledger remains the human fallback door.
+- AGENT-SIDE RUNNER (after flip): our build routines end each work unit by
+  calling close(slug, milestone, proof_url, notes) automatically - the
+  'self-checking, self-replenishing' loop Gui described; agent-side code, one
+  function.
+- AUTOFILL: close auto-attaches the receipt outputs the gateway already meters
+  (tokens/cost) + any platform-hosted artifacts (R3 connectors); the agent only
+  narrates what cannot be measured (notes).
+STATUS: ~70% of the mechanism built in sandbox; flip is gated on CF-S13 steps
+4-6 + the security pass + Gui's merge word.
