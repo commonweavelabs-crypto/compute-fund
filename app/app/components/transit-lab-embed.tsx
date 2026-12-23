@@ -95,7 +95,11 @@ export function toLabData(stations: Station[]): unknown {
 // v5 = S19: controls regroup (VIEW/TIME/MAP/DATA/tools group bar), 260px
 // milestone search, grid-unit LOD tooltip (V3-3 is a later build), V3-6 peak
 // halo on the LAST DELIVERED stone.
-const VERSION = 5;
+// v6 = V3-7 locked default view (wheel=timeline scroll, full-height TODAY @40%,
+// 16-step zoom, re-lands on every applyData) + zoom badge + V3-8 ranked
+// step-range grid/labels + cluster LOD (screen-space overlays outside the
+// zoom transform).
+const VERSION = 6;
 
 export default function TransitLabEmbed({ stations }: { stations: Station[] }) {
   const frameRef = useRef<HTMLIFrameElement | null>(null);

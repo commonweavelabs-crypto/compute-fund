@@ -1,4 +1,4 @@
-<!-- LIVE MODULE v1.6 (2026-12-22): v1.5 state colors + S18 moving TODAY line & running arc + S17 milestone search. Revert artifact: v1.1-backup.html -->
+<!-- LIVE MODULE v1.7 (2026-12-22): v1.6 + V3-7 locked default view (wheel=timeline scroll, full-height TODAY @40%, 16-step zoom) + zoom badge + V3-8 ranked grid/labels + cluster LOD. Revert artifact: v1.1-backup.html -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Cache-Control" content="no-store, max-age=0">
 <meta name="color-scheme" content="dark">
-<title>COMPUTE FUND — LIVE PROJECT TRANSIT MAP (v1.6)</title>
+<title>COMPUTE FUND — LIVE PROJECT TRANSIT MAP (v1.7)</title>
 <style>
   :root{
     --bg:#0c1013; --panel:#121a1f; --panel2:#171f24; --line:#223138;
@@ -124,6 +124,17 @@
   @media (prefers-reduced-motion: reduce){ .st .run-ar{animation:none} }
   /* ── S17 (V3-4): live search highlight ── */
   .st.sr-hit circle.base{stroke:var(--amber); stroke-width:3}
+  /* ── V3-7: zoom badge ── */
+  .zoombadge{font-family:var(--mono); font-size:10px; letter-spacing:.08em; color:var(--phos);
+             background:var(--panel2); border:1px solid var(--line); border-radius:6px;
+             padding:6px 10px; user-select:none; white-space:nowrap}
+  /* ── V3-8: cluster LOD — cluster members hide under the screen glyph; a class
+     (not inline display) so filter/search inline styles never fight it ── */
+  g.st.clu-up{display:none}
+  #clusterlayer, #gridlayer-s, #todaylayer-s{pointer-events:none}
+  #todaylayer-s text.slab{fill:var(--tx); opacity:.75}
+  #clusterlayer .clu{pointer-events:auto; cursor:pointer}
+  #clusterlayer .clu:hover circle{stroke-width:2.6}
   @media (max-width:820px){
     main#stage{display:flex; flex-direction:column}
     #mapwrap{flex:1; min-height:0}
@@ -145,7 +156,7 @@
 </head>
 <body>
 <header class="bar">
-  <div class="brand"><span class="mark">▚</span> COMPUTE FUND <span class="sub">/ PROJECT TRANSIT MAP</span><span class="pill" id="cf-dataset-pill" hidden>LIVE · LEDGER</span><span class="variant">V1.6 · STATE COLORS · SEARCH · MOVING TODAY</span></div>
+  <div class="brand"><span class="mark">▚</span> COMPUTE FUND <span class="sub">/ PROJECT TRANSIT MAP</span><span class="pill" id="cf-dataset-pill" hidden>LIVE · LEDGER</span><span class="variant">V1.7 · STATE COLORS · SEARCH · V3-7 LOCKED DEFAULT · V3-8 GRID+CLUSTERS</span></div>
   <div id="summary" class="summary"></div>
 </header>
 <div class="toolbar">
@@ -164,7 +175,7 @@
       </div>
     </div>
     <div class="ctl-group"><span class="ctl-label">TIME</span>
-      <button id="btn-grid" aria-pressed="false" title="time-grid overlay (needs time-accurate spacing)">GRID</button>
+      <button id="btn-grid" aria-pressed="false" title="grid overlay: ranked mode = step-range lines with labels, density follows zoom">GRID</button>
       <select id="grid-unit" aria-label="grid cell unit" disabled title="GRID LEVELS OF DETAIL SHIPS IN THE NEXT MAP WAVE">
         <option value="day">DAY</option>
         <option value="week" selected>WEEK</option>
@@ -174,6 +185,7 @@
       <button id="btn-spacing" aria-pressed="false" title="stone spacing: time-accurate vs condensed (the viewer chooses what spacing means)">TIME</button>
     </div>
     <div class="ctl-group"><span class="ctl-label">MAP</span>
+      <span id="zoom-badge" class="zoombadge" role="status" aria-label="current zoom">ZOOM 100%</span>
       <button id="btn-pan" aria-pressed="true" title="pan lock: metro-style axis-locked vs free roam">LOCKED</button>
       <button id="btn-fit">FIT</button>
       <button id="btn-reset">RESET</button>
@@ -199,6 +211,12 @@
   <div id="mapwrap">
     <svg id="map" role="img" aria-label="Project transit map, own-line emphasis (live ledger data)">
       <g id="vp"><g id="world"></g></g>
+      <!-- V3-7/V3-8 screen-space overlays: ranked grid + cluster LOD glyphs
+           (drawn OUTSIDE the zoom transform so lines/labels/badges stay a
+           constant size on screen; recomputed on every view change) -->
+      <g id="gridlayer-s"></g>
+      <g id="todaylayer-s"></g>
+      <g id="clusterlayer"></g>
     </svg>
     <div id="tooltip" role="tooltip"></div>
     <div id="legend" hidden></div>
@@ -723,16 +741,26 @@ function applyData(d){
       MS.forEach(m => { if(m.projectId === p.id) delete m.__peak; });
       if(del.length) del.reduce((a, b) => (b.__ord > a.__ord ? b : a)).__peak = true;
     });
-    TODAY = MS.length + 1;
-    document.body.classList.toggle('single-lens', P.length < 2);
-    buildSwitcher();
-    buildLegend();
-    render();
-    requestAnimationFrame(() => {
-      fit();
-      /* LOCK law: with the lock engaged the selected project's rail starts centered */
-      if(panLock && sel != null) centerOnSel();
-    });
+      TODAY = MS.length + 1;
+      /* V3-7 DEFAULT VIEW: ranked/ordinal data always lands LOCKED on today —
+         lock ON, ~16 ordinal steps visible (±8 around today) with the stones
+         readable, TODAY at ~40% of the frame. Every applyData re-lands it. */
+      const rankedIn = MS.some(m => m.__ord != null);
+      document.body.classList.toggle('single-lens', P.length < 2);
+      buildSwitcher();
+      buildLegend();
+      render();
+      requestAnimationFrame(() => {
+        if(rankedIn){
+          panLock = true;         /* the default VIEW carries its own lock */
+          syncCtlStates();
+          defaultLockedView();
+        } else {
+          fit();
+          /* LOCK law: with the lock engaged the selected project's rail starts centered */
+          if(panLock && sel != null) centerOnSel();
+        }
+      });
   }catch(e){ console.error('cf-transit: data injection failed', e); }
 }
 window.addEventListener('message', function(ev){
@@ -911,6 +939,16 @@ function layout(){
   });
 
   /* forks: child line branches off the parent's line at the fork date */
+  /* V3-8: representative ordinal→main-x map for the screen-space grid +
+     cluster LOD (the selected lane's ranked stones, seq 1..N); placed AFTER
+     the lane loop because the ranked branch returns per lane */
+  if(LIVEORD){
+    const laneId = sel || (P[0] && P[0].id);
+    const rep = L.stations.filter(s => s.ranked && s.p.id === laneId).sort((a, b) => a.main - b.main);
+    L.ordX = []; L.seqMax = rep.length;
+    rep.forEach((s, i) => { L.ordX[i + 1] = s.main; });
+    L.avgStep = rep.length > 1 ? Math.abs((rep[rep.length - 1].main - rep[0].main) / (rep.length - 1)) : 34;
+  }
   DATA.forks.forEach(f => {
     let fx = mainOf(Date.parse(f.forkedAt));
     if(spacingMode === 'condensed'){
@@ -1114,6 +1152,198 @@ function drawGridLayer(L, world){
   }
 }
 
+/* ── V3-8 GRID + CLUSTERS (ranked/ordinal mode): both live in SCREEN space,
+   drawn outside the zoom transform and recomputed on every view change —
+   pure view-transform rendering, the data is never mutated. ── */
+const CLU_MIN_PX = 7;   /* adjacent same-state stones closer than this merge */
+
+function updateScreenLayers(){
+  if(!CURRENT) return;
+  screenToday();
+  screenGrid();
+  updateClusters();
+}
+
+/* V3-7: the ranked TODAY line + timestamp live in SCREEN space — always the
+   full frame height (0 → bottom edge), drawn at L.today's screen x, with the
+   S18 clock-drift swing (±driftStep world px → screen px) applied. */
+function screenToday(){
+  const layer = document.getElementById('todaylayer-s');
+  if(!layer) return;
+  layer.innerHTML = '';
+  const L = CURRENT;
+  if(!L || !L.ranked) return;
+  const cw = svg.clientWidth, ch = svg.clientHeight;
+  let off = 0;
+  if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+    const frac = (Date.now() % 60000) / 60000;
+    off = Math.sin(frac * 2 * Math.PI) * (L.driftStep || 13) * view.k;
+  }
+  const sx = (VERT ? view.ty : view.tx) + L.today * view.k + (VERT ? 0 : off);
+  const sy = (VERT ? view.tx : view.ty) + (L.rails[0] ? L.rails[0].cross : 0) * view.k;
+  const ln = document.createElementNS(SVGNS, 'line');
+  if(VERT){
+    ln.setAttribute('x1', 0); ln.setAttribute('y1', sy);
+    ln.setAttribute('x2', cw); ln.setAttribute('y2', sy);
+  } else {
+    ln.setAttribute('x1', sx); ln.setAttribute('y1', 0);
+    ln.setAttribute('x2', sx); ln.setAttribute('y2', ch);
+  }
+  ln.setAttribute('id', 'todayline');
+  ln.setAttribute('stroke', 'var(--tx)');
+  ln.setAttribute('opacity', '.4');
+  ln.setAttribute('stroke-width', '1.2');
+  ln.setAttribute('stroke-dasharray', '2 6');
+  layer.appendChild(ln);
+  const tl = document.createElementNS(SVGNS, 'text');
+  tl.setAttribute('id', 'todaylabel');
+  tl.setAttribute('x', VERT ? sy + 8 : sx + 6);
+  tl.setAttribute('y', 52);
+  tl.setAttribute('font-size', '9px');
+  tl.setAttribute('letter-spacing', '.12em');
+  tl.setAttribute('class', 'slab');
+  tl.textContent = 'TODAY' + (DATA.meta && DATA.meta.today
+    ? ' · ' + DATA.meta.today
+    : ' · ' + new Date().toISOString().slice(0, 10) + ' UTC');
+  layer.appendChild(tl);
+}
+
+/* grid: faint full-height vertical lines on ordinal steps + range tick labels
+   at the bottom edge ("STONES 0-24" style). Density follows zoom: the lines
+   land roughly ~200px apart on screen — coarse => every 25, mid => 10,
+   deep => 5, then 1. */
+function gridGranuleFor(k){
+  const L = CURRENT; if(!L) return 25;
+  const s = (L.avgStep || 34) * k;   /* on-screen px per single ordinal step */
+  return [25, 10, 5, 1].reduce((a, b) =>
+    Math.abs(b * s - 200) < Math.abs(a * s - 200) ? b : a);
+}
+function screenGrid(){
+  const layer = document.getElementById('gridlayer-s');
+  if(!layer) return;
+  layer.innerHTML = '';
+  const L = CURRENT;
+  if(!L || !L.ranked || !gridOn || !L.ordX) return;
+  const cw = svg.clientWidth, ch = svg.clientHeight;
+  const g = gridGranuleFor(view.k);
+  const main2s = wx => (VERT ? view.ty : view.tx) + wx * view.k;
+  const frag = document.createDocumentFragment();
+  for(let n = 1; n <= (L.seqMax || 0); n += g){
+    const sx = main2s(L.ordX[n]);
+    if(sx < -60 || sx > cw + 60) continue;
+    const ln = document.createElementNS(SVGNS, 'line');
+    const attrs = VERT
+      ? {x1:0, y1:sx, x2:cw, y2:sx}
+      : {x1:sx, y1:0, x2:sx, y2:ch};
+    for(const kk in attrs) ln.setAttribute(kk, attrs[kk]);
+    ln.setAttribute('stroke', 'var(--line)');
+    ln.setAttribute('stroke-width', '1');
+    ln.setAttribute('stroke-dasharray', '2 7');
+    ln.setAttribute('opacity', '.6');
+    frag.appendChild(ln);
+    const tb = document.createElementNS(SVGNS, 'text');
+    tb.setAttribute('x', VERT ? 8 : sx + 5);
+    tb.setAttribute('y', VERT ? sx + 11 : ch - 8);
+    tb.setAttribute('font-size', '8.5px');
+    tb.setAttribute('fill', 'var(--tx-dim)');
+    tb.setAttribute('letter-spacing', '.1em');
+    tb.textContent = g > 1 ? ('STONES ' + n + '–' + Math.min(n + g - 1, L.seqMax)) : ('STONE ' + n);
+    frag.appendChild(tb);
+  }
+  layer.appendChild(frag);
+}
+
+/* clusters: adjacent SAME-STATE stones that project <7px apart on screen merge
+   into one glyph = a circle of the state color + "+N"; clicking a cluster
+   expands the zoom to the next LOD centered on it (the cluster decompresses).
+   Recomputed on every render/zoom — nothing here touches the data. */
+function updateClusters(){
+  const layer = document.getElementById('clusterlayer');
+  if(!layer) return;
+  layer.innerHTML = '';
+  const L = CURRENT;
+  if(!L || !L.ranked) return;
+  L.clusPrev = L.clusPrev || [];
+  L.clusPrev.forEach(s => { if(s.grp) s.grp.classList.remove('clu-up'); });
+  L.clusPrev = [];
+  /* per-lane scan, one state-run at a time */
+  const byProj = {};
+  L.stations.forEach(s => {
+    if(s.grp && s.grp.style.display === 'none') return;   /* filtered out */
+    (byProj[s.p.id] = byProj[s.p.id] || []).push(s);
+  });
+  const main2s = wx => (VERT ? view.ty : view.tx) + wx * view.k;
+  const cross2s = wy => (VERT ? view.tx : view.ty) + wy * view.k;
+  Object.keys(byProj).forEach(pid => {
+    const arr = byProj[pid].sort((a, b) => a.main - b.main);
+    let run = [];
+    const flush = () => {
+      if(run.length >= 2){
+        const f = run[0], last = run[run.length - 1];
+        const gapWorld = Math.max(last.main - f.main, 1);
+        const midMain = (f.main + last.main) / 2;
+        const sy = L.ranked ? (VERT ? main2s(midMain) : cross2s(f.cross)) : 0;
+        const sx = L.ranked ? (VERT ? cross2s(f.cross) : main2s(midMain)) : 0;
+        if(sx > -40 && sx < svg.clientWidth + 40){
+          const g = document.createElementNS(SVGNS, 'g');
+          g.setAttribute('class', 'clu');
+          g.setAttribute('tabindex', '0');
+          g.setAttribute('role', 'button');
+          g.setAttribute('aria-label', 'cluster of ' + run.length + ' ' +
+            STATE_WORD[f.m.state].toLowerCase() + ' stones — expand');
+          const c = document.createElementNS(SVGNS, 'circle');
+          c.setAttribute('cx', sx); c.setAttribute('cy', sy);
+          c.setAttribute('r', 9);
+          c.setAttribute('fill', stateColor(f.m, f.p));
+          c.setAttribute('stroke', '#0c1013');
+          c.setAttribute('stroke-width', '1.6');
+          g.appendChild(c);
+          const t = document.createElementNS(SVGNS, 'text');
+          t.setAttribute('x', sx); t.setAttribute('y', sy + 3.2);
+          t.setAttribute('text-anchor', 'middle');
+          t.setAttribute('font-size', '9px');
+          t.setAttribute('font-weight', 'bold');
+          t.setAttribute('fill', '#0c1013');
+          t.textContent = '+' + run.length;
+          g.appendChild(t);
+          const expand = () => {
+            /* cluster EXPAND: zoom IN to the next LOD — re-space the stones
+               past 7px, keep the cluster at the same screen point; the
+               vertical axis stays locked */
+            const keep = main2s(midMain);
+            view.k = Math.min(3.5, Math.max(CLU_MIN_PX * 1.15 / gapWorld, view.k * 1.25));
+            if(VERT) view.ty = keep - midMain * view.k; else view.tx = keep - midMain * view.k;
+            clampView();
+            applyView();
+          };
+          g.addEventListener('click', e => { e.stopPropagation(); hideTipForClusters(); expand(); });
+          g.addEventListener('keydown', e => {
+            if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); expand(); }
+          });
+          layer.appendChild(g);
+        }
+        run.forEach(s => { if(s.grp){ s.grp.classList.add('clu-up'); L.clusPrev.push(s); } });
+      }
+      run = [];
+    };
+    for(let i = 0; i < arr.length; i++){
+      const s = arr[i];
+      const prev = run[run.length - 1];
+      /* chain rule: a stone joins while it stays <7px from the previous member
+         (same state); a sparse gap breaks the chain */
+      if(prev && prev.m.state === s.m.state &&
+         (s.main - prev.main) * view.k < CLU_MIN_PX){
+        run.push(s);
+      } else {
+        flush();
+        run = [s];
+      }
+    }
+    flush();
+  });
+}
+function hideTipForClusters(){ tooltip.style.display = 'none'; }
+
 /* ── draw ── */
 function draw(L){
   const world = document.getElementById('world');
@@ -1254,31 +1484,25 @@ function draw(L){
      v1.5 ranked layout: same per-lane marks, keyed on L.ranked. */
   /* S18 (V3-5): the TODAY marker is a FAINT DOTTED WHITE vertical line that
      carries a timestamp and LIVE drifts with the real clock (updated once a
-     minute by applyTodayDrift); the ranked amber tick is gone. */
-  if(L.ranked && (L.todayMarks || []).length){
-    const tm0 = L.todayMarks[0];
-    const dg = el('g', {id:'todaydrift'}, world);
-    if(VERT) el('line', {id:'todayline', x1:tm0.cross, y1:40, x2:tm0.cross, y2:L.h-30}, dg);
-    else     el('line', {id:'todayline', x1:tm0.x, y1:40, x2:tm0.x, y2:L.h-30}, dg);
-    const tl0 = el('text', VERT
-      ? {id:'todaylabel', x:tm0.cross+8, y:52, 'font-size':'9px', 'letter-spacing':'.12em'}
-      : {id:'todaylabel', x:tm0.x+6, y:52, 'font-size':'9px', 'letter-spacing':'.12em'}, world);
-    tl0.textContent = 'TODAY' + (DATA.meta && DATA.meta.today
-      ? ' · ' + DATA.meta.today
-      : ' · ' + new Date().toISOString().slice(0, 10) + ' UTC');   /* live ledger: the clock IS the timestamp */
-    applyTodayDrift(L.driftStep);
-  } else if(VERT){
-    el('line', {x1:30, y1:today, x2:L.w-30, y2:today, stroke:'var(--amber)',
-                'stroke-width':1.5, 'stroke-dasharray':'5 5', opacity:.75}, world);
-    const tl = el('text', {x:L.w-36, y:today-8, 'font-size':'9px', fill:'var(--amber)',
-                           'letter-spacing':'.12em', 'text-anchor':'end'}, world);
-    tl.textContent = 'TODAY · ' + DATA.meta.today;
-  } else {
-    el('line', {x1:today, y1:40, x2:today, y2:L.h-30, stroke:'var(--amber)',
-                'stroke-width':1.5, 'stroke-dasharray':'5 5', opacity:.75}, world);
-    const tl = el('text', {x:today+6, y:52, 'font-size':'9px', fill:'var(--amber)',
-                           'letter-spacing':'.12em'}, world);
-    tl.textContent = 'TODAY · ' + DATA.meta.today;
+     minute by applyTodayDrift); the ranked amber tick is gone.
+     V3-7: in ranked mode the TODAY line is FULL FRAME HEIGHT — it lives in the
+     SCREEN-space layer (screenToday) so it always reaches the top and bottom
+     edges regardless of zoom; the world copy is skipped here. */
+  if(!(L.ranked && (L.todayMarks || []).length)){
+    /* non-ranked: keep the amber world lines exactly as before (unmodified) */
+    if(VERT){
+      el('line', {x1:30, y1:today, x2:L.w-30, y2:today, stroke:'var(--amber)',
+                  'stroke-width':1.5, 'stroke-dasharray':'5 5', opacity:.75}, world);
+      const tl = el('text', {x:L.w-36, y:today-8, 'font-size':'9px', fill:'var(--amber)',
+                             'letter-spacing':'.12em', 'text-anchor':'end'}, world);
+      tl.textContent = 'TODAY · ' + DATA.meta.today;
+    } else {
+      el('line', {x1:today, y1:40, x2:today, y2:L.h-30, stroke:'var(--amber)',
+                  'stroke-width':1.5, 'stroke-dasharray':'5 5', opacity:.75}, world);
+      const tl = el('text', {x:today+6, y:52, 'font-size':'9px', fill:'var(--amber)',
+                             'letter-spacing':'.12em'}, world);
+      tl.textContent = 'TODAY · ' + DATA.meta.today;
+    }
   }
 
   /* label planning pass — horizontal only. Runs before the stones loop so labels
@@ -1637,7 +1861,40 @@ function clampView(){
 /* ── view: zoom / pan / fit / reset / re-center ── */
 const svg = document.getElementById('map');
 const vp = document.getElementById('vp');
-function applyView(){ vp.setAttribute('transform', `translate(${view.tx},${view.ty}) scale(${view.k})`); }
+function applyView(){
+  vp.setAttribute('transform', `translate(${view.tx},${view.ty}) scale(${view.k})`);
+  /* V3-7/V3-8: the zoom badge and the screen-space grid/cluster overlays ride
+     EVERY view change — scroll, zoom or cluster expansion */
+  updateZoomBadge();
+  updateScreenLayers();
+}
+function updateZoomBadge(){
+  const b = document.getElementById('zoom-badge');
+  if(b) b.textContent = 'ZOOM ' + Math.round(view.k * 100) + '%';
+}
+/* ── V3-7 DEFAULT VIEW (superseded by the reference screenshot) — locked,
+   TODAY anchored ~10% of the frame from the left, and the zoom set so the
+   whole delivered era (first delivered stone → end of the bright rail through
+   the in-flight claims) spans ~90% of the visible width, ending just past the
+   TODAY marker. Every applyData re-lands it. ── */
+function defaultLockedView(){
+  const L = CURRENT; if(!L || !L.ranked || !L.ordX) return;
+  const cw = svg.clientWidth, ch = svg.clientHeight;
+  /* delivered-era world span: first past/finished stone → bright-rail end */
+  let firstX = null;
+  L.stations.forEach(s => { if(!s.fut && (firstX == null || s.main < firstX)) firstX = s.main; });
+  const brightRail = L.rails.reduce((a, r) => Math.max(a, r.brightTo || 0), 0);
+  let span = (brightRail - firstX);
+  if(!(span > 0)) span = 16 * (L.avgStep || 34);
+  const k = Math.max(.3, Math.min(3.5, (VERT ? ch : cw) * .9 / span));
+  view.k = k;
+  const rail = L.rails.find(r => r.p.id === sel) || L.rails[0];
+  const cross = rail ? rail.cross : 0;
+  if(VERT){ view.ty = ch * .10 - L.today * k; view.tx = cw / 2 - cross * k; }
+  else    { view.tx = cw * .10 - L.today * k; view.ty = ch / 2 - cross * k; }
+  clampView();
+  applyView();
+}
 function fit(){
   const L = CURRENT; if(!L) return;
   const world = document.getElementById('world');
@@ -1645,7 +1902,7 @@ function fit(){
   try { bb = world.getBBox(); } catch(e){ bb = null; }
   if(!bb || !bb.width) return;
   const cw = svg.clientWidth, ch = svg.clientHeight;
-  const k = Math.max(.3, Math.min((cw - 36) / bb.width, (ch - 36) / bb.height, 1.6));
+  const k = Math.max(.12, Math.min((cw - 36) / bb.width, (ch - 36) / bb.height, 3.5));
   view.k = k;
   view.tx = (cw - bb.width * k) / 2 - bb.x * k;
   view.ty = (ch - bb.height * k) / 2 - bb.y * k;
@@ -1669,7 +1926,19 @@ svg.addEventListener('wheel', e => {
   e.preventDefault();
   const r = svg.getBoundingClientRect();
   const mx = e.clientX - r.left, my = e.clientY - r.top;
-  const k = Math.max(.35, Math.min(3.5, view.k * (e.deltaY < 0 ? 1.13 : 1/1.13)));
+  /* V3-7: in LOCKED mode the wheel is a HORIZONTAL TIMELINE SCROLL (vertical
+     clamped fixed); plain wheel no longer zooms. Zoom stays available via
+     ctrl/⌘+wheel (center-anchored) and via cluster expansion. */
+  if(panLock && !e.ctrlKey && !e.metaKey){
+    const d = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+    if(VERT) view.ty += -d; else view.tx += -d;
+    clampView();
+    applyView();
+    return;
+  }
+  /* zoom floor .12: low enough for the V3-8 cluster LOD to exist (stones must
+     be able to project <7px apart at the far end) */
+  const k = Math.max(.12, Math.min(3.5, view.k * (e.deltaY < 0 ? 1.13 : 1/1.13)));
   /* LOCK law: zoom scales around the CURRENT VIEW CENTER so the locked rail
      never wanders off-screen; unlocked stays cursor-anchored */
   const useCenter = panLock && sel != null && mode === 'single' && !compareOn;
@@ -1702,7 +1971,7 @@ svg.addEventListener('pointermove', e => {
   if(pinch && pts.size === 2){
     const v = Array.from(pts.values());
     const d = Math.hypot(v[1][0]-v[0][0], v[1][1]-v[0][1]);
-    const k = Math.max(.35, Math.min(3.5, pinch.k * d / pinch.d));
+    const k = Math.max(.12, Math.min(3.5, pinch.k * d / pinch.d));
     const r = svg.getBoundingClientRect();
     const wx = (pinch.mx - r.left - pinch.tx) / pinch.k, wy = (pinch.my - r.top - pinch.ty) / pinch.k;
     view.k = k; view.tx = (pinch.mx - r.left) - wx * k; view.ty = (pinch.my - r.top) - wy * k;
@@ -1787,6 +2056,9 @@ function render(){
   updateCredits();
   updateSummary();
   syncCtlStates();
+  /* V3-8: the ranked grid + cluster overlays live outside the world; refresh
+     them on every render too (toggle, filter, search, layout change) */
+  updateScreenLayers();
 }
 function selectProject(id){
   if(mode === 'single' && id === sel) return;
@@ -1968,12 +2240,9 @@ searchInput.addEventListener('input', function(){
    ordinal step (sinusoid — no snap-back), a slow honest drift. The live
    axis is ordinal, so this drift IS the clock tick at sub-stone scale. */
 function applyTodayDrift(){
-  if(!CURRENT || !CURRENT.ranked) return;
-  const l = document.getElementById('todayline'); if(!l) return;
-  if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){ l.setAttribute('transform',''); return; }
-  const frac = (Date.now() % 60000) / 60000;
-  const off = Math.sin(frac * 2 * Math.PI) * (CURRENT.driftStep || 13);
-  l.setAttribute('transform', VERT ? 'translate(' + off + ',0)' : 'translate(0,' + off + ')');
+  /* the drift is drawn by screenToday (the world line is gone in ranked mode);
+     a timed nudge keeps the swing alive even without view changes */
+  if(CURRENT && CURRENT.ranked) updateScreenLayers();
 }
 setInterval(applyTodayDrift, 60000);
 
