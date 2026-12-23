@@ -421,3 +421,10 @@ STATUS: ~70% of the mechanism built in sandbox; flip is gated on CF-S13 steps
   the community's voice as signal, not as noise.
 - BUILD: CF-S28 (ledger). No conflict with P2-06 (release comments) which this
   supersedes for milestone-level commenting.
+
+### V3-18 · CONDENSED-PANEL CARD (Gui 2026-12-23: "I can click a milestone on the home card")
+The home card's milestone panel carries: BUDGET (when claimed), COST + RAN BY
+(honest '-' until CF-S24 spend rollups + CF-S23 actor stamps land), the note,
+PROOF links, and VIEW COMMENTS / COMMENT buttons that tell the truth today
+(rooms open with CF-S28). Follow/share furniture stays card-level. No fake
+dates, no invented numbers.
