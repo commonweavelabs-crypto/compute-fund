@@ -225,7 +225,31 @@ Like a trading chart (Gui's analogy): the grid measures TIME and follows zoom:
   "something is being worked on right now" cue; reduced-motion renders a static
   arc. The line's motion itself stays slow and honest (sub-pixel per minute —
   it is a clock, not a ticker).
-### V3-6 · CARD FURNITURE recycled from the chart reference (pending build)
+### V3-7 · DEFAULT VIEW + LOCKED WHEEL + ZOOM BADGE (Gui 2026-12-22, APPROVED → build now)
+- FULL MAP default (every open): LOCKED on, the today line centered horizontally
+  at ~40% of the frame, zoomed FOR READABILITY (roughly ±8 ordinal steps visible,
+  not the whole rail), and the today line drawn full-height top-to-bottom, not a
+  rail-level tick.
+- LOCKED wheel = HORIZONTAL SCROLL (the timeline slides under the cursor; the
+  line stays put on screen... its position holds at ~40%), NOT zoom. Zoom in
+  locked mode stays available only through fit/pinch/reset controls; unlock
+  returns wheel-zoom (cursor-anchored) + free pan.
+- A zoom readout (e.g. "ZOOM 140%") sits with the map controls.
+- Every re-open re-lands on the locked today view (the default is persistent, not
+  last-leftover) + shows the live date-stamp on the line.
+### V3-8 · ZOOM-LINKED GRID + CLUSTERS (the LOD build, now in progress)
+- With NO dates (the live ledger): the axis is ordinal; the grid draws faint
+  lines every N stones where N FOLLOWS zoom (crowded: every 25; mid: every 10;
+  deep: every 5 / every 1), tick labels on the grid lines read "STONES 0-24"
+  style step ranges; the unit dropdown (years..minutes) stays visible + disabled
+  with its tooltip UNTIL real dates exist, then it auto-selects by zoom and
+  labels switch to true dates/hours/minutes with the SAME code path.
+- CLUSTERS: when the on-screen stone spacing drops below a threshold, adjacent
+  same-state stones merge into one cluster glyph (single circle + "+N" badge,
+  colored per state); clicking a cluster expands the zoom to the next LOD around
+  it (decompresses); clusters dissolve automatically as zoom increases.
+- The today-line default/lock behavior of V3-7 applies on every open.
+### V3-6 · CARD FURNITURE recycled from the chart reference
 - FOLLOW button (wired to the platform's existing follows ledger — the real
   signal, D5 law: one follow event on create) and a SHARE button (copies the
   project page link; no tracking).
