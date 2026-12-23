@@ -226,12 +226,14 @@ Like a trading chart (Gui's analogy): the grid measures TIME and follows zoom:
   arc. The line's motion itself stays slow and honest (sub-pixel per minute —
   it is a clock, not a ticker).
 ### V3-7 · DEFAULT VIEW + LOCKED WHEEL + ZOOM BADGE (Gui 2026-12-22, APPROVED → build now)
-- FULL MAP default (every open): LOCKED on, the today line centered horizontally
-  at ~40% of the frame, zoomed FOR READABILITY (roughly ±8 ordinal steps visible,
-  not the whole rail), and the today line drawn full-height top-to-bottom, not a
-  rail-level tick.
+- FULL MAP default (every open): LOCKED on, the today line drawn full-height
+  top-to-bottom and positioned at ~10% OF THE FRAME WIDTH from the left (Gui's
+  reference screenshot, 2026-12-22), with the delivered cluster filling the
+  right ~90% of the frame at a readable ~13px stone spacing; planned stones
+  continue on the dashed horizon further right. Zoomed FOR READABILITY — never
+  the whole rail at a glance.
 - LOCKED wheel = HORIZONTAL SCROLL (the timeline slides under the cursor; the
-  line stays put on screen... its position holds at ~40%), NOT zoom. Zoom in
+  line holds at ~10% of the frame), NOT zoom. Zoom in
   locked mode stays available only through fit/pinch/reset controls; unlock
   returns wheel-zoom (cursor-anchored) + free pan.
 - A zoom readout (e.g. "ZOOM 140%") sits with the map controls.
