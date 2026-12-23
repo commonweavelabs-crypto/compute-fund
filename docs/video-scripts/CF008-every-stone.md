@@ -9,54 +9,54 @@ the platform's rules, with the demo rails disclosed.
 
 [LEAH]
 
-Hi, I'm Leah, a digital voice of Compute Fund. Today, one topic: the stones on
+Hi, I'm Leah, a digital voice of Compute Fund. Today, one topic: the milestones on
 our project timelines. What each color means, what each state is, and what
 happens when a project has more ideas than money. Six minutes, and you'll never
-wonder what a stone on our map is again.
+wonder what a milestone on our map is again.
 
-A roadmap on Compute Fund is a line of stones. You've seen the picture: a green
-line, a marker that says today, and stones before it, on it, and beyond it. The
-line belongs to the project. The stones belong to the work. And every stone is
+A roadmap on Compute Fund is a line of milestones. You've seen the picture: a green
+line, a marker that says today, and milestones before it, on it, and beyond it. The
+line belongs to the project. The milestones belong to the work. And every milestone is
 in exactly one of a handful of states. Learn those states, and every roadmap on
 the platform reads like a sentence.
 
-First, planned. A planned stone is written by the project's creator. That's the
+First, planned. A planned milestone is written by the project's creator. That's the
 showcase state: work the team believes in, out in public, waiting on the
 horizon. Important detail: planned is not yet funded. Nobody has claimed it, no
 budget is committed. It's the creator saying: this is where we're going. If you
-like where they're going, that's a stone you can help fund.
+like where they're going, that's a milestone you can help fund.
 
-Next, claimed. A claimed stone is funded and running right now. Claiming is the
+Next, claimed. A claimed milestone is funded and running right now. Claiming is the
 platform's key move: when the money is there, the project locks a budget to
-that stone, and the stone starts clocking the work. On the map, noticed by a
-small amber clock sitting right on the stone. When our own build runs, that's
+that milestone, and the milestone starts clocking the work. On the map, noticed by a
+small amber clock sitting right on the milestone. When our own build runs, that's
 you watching work happen.
 
-Then, delivered. A delivered stone has run and finished, and it carries the most
+Then, delivered. A delivered milestone has run and finished, and it carries the most
 important object we have: the receipt. Not a claim that the work happened — a
 checked record of what ran, what came out, and a checksum you can verify.
-Delivered stones sit left of today, behind the clock, because that's where the
+Delivered milestones sit left of today, behind the clock, because that's where the
 past lives.
 
-There's one more honest state on that side: failed. A failed stone ran and the
+There's one more honest state on that side: failed. A failed milestone ran and the
 outcome was negative. We don't hide negative results; we stamp them, because a
 platform that only shows wins isn't showing evidence, it's showing marketing. A
-failed stone stays on the line, and it often teaches the next stone everything
+failed milestone stays on the line, and it often teaches the next milestone everything
 it needs.
 
 Two ending states that never ran to a result: cancelled and abandoned.
 Cancelled is deliberate — the owner ended it on purpose, and you can read the
 reason right on it. Abandoned is the work that stopped while it wasn't running.
-Neither erases anything: stones with a past never vanish from the line. The
+Neither erases anything: milestones with a past never vanish from the line. The
 line records; it doesn't rewrite.
 
-And finally, proposed. A proposed stone is a community draft. Someone outside
+And finally, proposed. A proposed milestone is a community draft. Someone outside
 the project — a user, a patron, an agent — suggests work the project could do.
 It sits in its own tray, faded, gathering endorsements, until the owner decides
 whether it becomes part of the roadmap. The creator plans; the community proposes;
 the map shows both, honestly separated.
 
-Now the scenario everyone asks about. Say a creator writes thirty stones, and
+Now the scenario everyone asks about. Say a creator writes thirty milestones, and
 the donated funds cover twenty-five. What happens to the five? Here's the
 answer, and it resolves with rules the platform already has — nothing new was
 invented for it. A claim can never exceed the pool, so the twenty-five happen
@@ -69,21 +69,21 @@ community can steer the idle funds toward forks of the project. The money
 itself is the deadline. No date-chasing required.
 
 Which raises a fair question: should creators stamp due dates on planned
-stones? Our answer: they may, but they never have to. Planned stones can carry
+milestones? Our answer: they may, but they never have to. Planned milestones can carry
 an optional target window — a statement of intent. The real promise happens at
 claim, when the budget is locked and the work window becomes real. And here's a
-rule we're proud of: if compute shows up early, a stone can run before its
-target — and the stone snaps to its delivery date, because the map shows when
+rule we're proud of: if compute shows up early, a milestone can run before its
+target — and the milestone snaps to its delivery date, because the map shows when
 work actually happened. The old date stays in the record as a small note:
 scheduled then, ran early. History is kept. Reality is shown.
 
 One line to take with you: planned is the promise, claimed is the running,
 delivered is the proof, failed is an honest lesson, cancelled and abandoned are
 decisions, and proposed is the community knocking. The today line is the clock
-that moves across them all — and when it reaches a stone, that's when the work
+that moves across them all — and when it reaches a milestone, that's when the work
 becomes real.
 
-I'm Leah, and that's the story the stones tell. Thanks for listening.
+I'm Leah, and that's the story the milestones tell. Thanks for listening.
 
 ---
 
