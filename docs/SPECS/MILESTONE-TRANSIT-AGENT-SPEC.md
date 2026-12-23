@@ -394,3 +394,6 @@ call). THE PATH:
   narrates what cannot be measured (notes).
 STATUS: ~70% of the mechanism built in sandbox; flip is gated on CF-S13 steps
 4-6 + the security pass + Gui's merge word.
+- FOLLOW-UP (Gui 2026-12-23): when steps 4-6 + the CF-S22 adversarial pass land,
+  the coordinator reports the flip readiness here and asks for the merge word -
+  the V3-16 flip never happens silently.
