@@ -201,3 +201,4 @@ specs; it never records status, and its checkboxes are not kept current.
 open(R + "/docs/MILESTONES.md", "w", encoding="utf-8", newline="\n").write(head + "\n".join(out) + "\n<!-- generated:end -->\n")
 from collections import Counter
 print(len(out), "rows |", Counter(r[2] for r in out))
+ ("CF-S22", "ADVERSARIAL PASS: cannot forge or fake on the agent protocol", "open", "Gui 2026-12-23 (ordered): security-refinement wave after CF-S13 ships - scripted forgery attempts (fake milestones, fake receipts, editing closed milestones, cross-project token escalation, revoked-token replays, direct UPDATE/DELETE on the transition spine, receipt-without-write races); each attempt must 4XX or be structurally impossible; plus DB-level triggers on the append-only spine (upgrade from helper-level enforcement); plus coordinator re-review of the step-2 gate sequence. Blocked by CF-S13 completion.", [], "Platform"),
