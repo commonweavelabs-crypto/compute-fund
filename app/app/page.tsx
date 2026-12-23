@@ -37,6 +37,35 @@
 // Board reads are dynamic (cacheComponents opt-out: the headers() read below
 // is the same request-time trick /api/home uses).
 import { headers } from "next/headers";
+import type { Metadata } from "next";
+
+// CF-S21 — share metadata for the homepage. The title stays the layout default
+// ("Compute Fund — fund compute, not promises"); the page-level keys below add
+// the description + OG/Twitter cards with a REAL hero plate thumb (the 800×363
+// crop that always serves) — every image URL here is an on-disk verified asset.
+export const OG_HERO_IMAGE = "https://computefund.dev/project-art/thumb/hero.jpg";
+export const metadata: Metadata = {
+  description:
+    "Fund real open-source work with public, verifiable receipts. Patronage only — no investors, no equity. The Terminal Commons: donate, claim, and fork for the commons.",
+  alternates: { canonical: "https://computefund.dev" },
+  openGraph: {
+    type: "website",
+    title: "Compute Fund — fund compute, not promises",
+    description:
+      "Fund real open-source work with public, verifiable receipts. Patronage only — no investors, no equity.",
+    url: "https://computefund.dev",
+    siteName: "Compute Fund",
+    images: [{ url: OG_HERO_IMAGE, width: 800, height: 363 }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Compute Fund — fund compute, not promises",
+    description:
+      "Fund real open-source work with public, verifiable receipts. Patronage only — no investors, no equity.",
+    images: [OG_HERO_IMAGE],
+  },
+};
+
 
 // cacheComponents: the homepage is a BLOCKING route (live board + live metrics,
 // no instant shell) — this is the "block" opt-out Next offers for routes whose

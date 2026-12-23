@@ -79,6 +79,23 @@ export const metadata: Metadata = {
   title: "Discover — Compute Fund",
   description:
     "The live catalog of projects seeking patronage: trending, newest, ending soon, community priority. Every run posts a public receipt.",
+  // CF-S21: OG/Twitter sharing cards added to this page (home/og law).
+  openGraph: {
+    type: "website",
+    title: "Discover — Compute Fund",
+    description:
+      "The live catalog of projects seeking patronage: trending, newest, ending soon, community priority. Every run posts a public receipt.",
+    url: "https://computefund.dev/discover",
+    siteName: "Compute Fund",
+    images: [{ url: "https://computefund.dev/project-art/thumb/hero.jpg", width: 800, height: 363 }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Discover — Compute Fund",
+    description:
+      "The live catalog of projects seeking patronage: trending, newest, ending soon, community priority. Every run posts a public receipt.",
+    images: ["https://computefund.dev/project-art/thumb/hero.jpg"],
+  },
 };
 
 // Request-keyed blocking route (the /p/[slug] cacheComponents law): one

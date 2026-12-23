@@ -15,6 +15,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
+  // metadataBase: turns every og:url-relative into canonical https://computefund.dev
+  // absolute URLs (CF-S21: the site shipped zero OG tags before this).
+  metadataBase: new URL("https://computefund.dev"),
   title: "Compute Fund — fund compute, not promises",
   description: "Patronage crowdfunding for LLM compute. Money in, compute out, public receipts. A CommonWeave Labs project.",
 };
