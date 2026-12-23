@@ -475,3 +475,34 @@ compute show up')
   feeds the same ledger.
 - LAW: two rails, two meanings - the milestone timeline is creator work
   promise/proof; the operations rail is platform service truth. Both public.
+
+### V3-23 · EPICS - LOD GROUPING (Gui 2026-12-23, the zoom law the map was missing)
+- 'EPIC' = a GROUP of milestones shown as ONE icon at a coarse zoom-level. A
+  milestone stays a milestone; an epic is only a named LOD cluster: at week
+  zoom, the milestones of each DAY collapse into a day-epic; at day zoom, the
+  milestones of each HOUR collapse into an hour-epic; click an epic -> it
+  EXPANDS (the milestone card) and the next zoom level in shows the individual
+  stones on their real time positions.
+- VISUAL-ONLY LAW: epics exist in the rendering layer, NEVER in the ledger -
+  milestones never merge into one another (one commit, one stone), so no data
+  path changes and nothing is lost.
+- LABEL: 'Epic' with the count baked in ('Epic - 6 milestones today'), keeping
+  the word distinct from the single-stone vocabulary; single stones never
+  carry the word.
+### V3-24 · THE DECISION CARD (Gui 2026-12-23: milestones ask, the interface answers)
+- A milestone (or its owning AGENT) can open a DECISION: the stone gains a
+  'PENDING DECISION' state on the card - warm amber badge + a small question
+  icon in the state set - and an inline form: YES/NO buttons, a multiple-choice
+  pick, or a one-line text input with SUBMIT. The question text + options come
+  from whoever opened it (owner or agent), rendered as 'easy to answer' by law.
+- SCOPES (the conflict check against settled law): an OWNER decision is
+  owner-private (dashboard + the card for the owner); a COMMUNITY decision is
+  public voting with weights = standing (the real-energy law); the owner
+  decides which scope the decision opens as. Platform decisions surface on the
+  Compute Fund stone itself.
+- RESOLUTION closes the state and stamps the answer as a receipted event -
+  the decision itself is audit history like everything else.
+- AGENT PROTOCOL: agents REQUEST input through the write API (tool
+  `ask_decision` returning {id, question, options[], kind}) so agent stalls
+  awaiting a Gui answer surface as the SAME pending-decision card - the 'is
+  Quinn blocked?' signal becomes visible work state instead of silence.
