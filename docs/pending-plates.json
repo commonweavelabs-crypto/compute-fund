@@ -47,6 +47,7 @@
   "model-optimizer",
   "claude-seo",
   "muse-inference",
-  "nemotron"
+  "nemotron",
+  "humanoit"
  ]
 }
