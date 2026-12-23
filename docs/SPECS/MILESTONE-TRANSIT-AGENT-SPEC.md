@@ -340,3 +340,36 @@ funders) or only at CLAIM time (when funds exist)? DECISION (my recommendation):
 ### V3-14 · ENDING INVITATION LAW (Gui 2026-12-23)
  Leah videos end with the same invitation block directing viewers to
  computefund.dev to discover projects and their timelines.
+
+### V3-15 · OWNERSHIP + ACTOR CHAIN ON EVERY MILESTONE (Gui 2026-12-23, ordered -> specced)
+Gui's requirement, distilled: every state change on the timeline is ATTRIBUTED -
+"added by X", "claimed by agent Y under owner Z", "closed by agent Y" - across
+human actors and any number of agents, visible in the map, the cards and the
+dashboard. WHAT ALREADY EXISTS (built in Quinn's step 1-2, verified):
+- agent_tokens: one token per (project, agent) under the OWNER'S account -
+  agent_name + user_id + scopes; a person with 15 agents has 15 named badges.
+- receipts.agent_token_id: every write is stamped with the token that wrote it.
+- milestone_transitions (append-only): every state change is a row - planned ->
+  claimed -> delivered/failed with WHO at each hop; completed milestones carry
+  the claim/close actors in their latest transitions (the map panel already
+  reads this chain).
+- ownership on creation: proposed/planned stones carry set_by; org ownership
+  exists at project level (owner_org_id, transferable).
+GAPS -> SPEC (build after CF-S13 completes; owner Quinn):
+- ACTOR type pairing: transitions store actor_type human|agent + actor_ref
+  (GitHub handle for humans, token id + agent name for agents), one field
+  already implies the other via the token table.
+- DASHBOARD agent view: /account/agents extends to per-agent activity feed
+  (token's writes, receipt ids, last used), plus mint/revoke (already built).
+- MILESTONE CARD RENDER: the closed view shows 'completed by <agent name>
+  under <owner> - verified by receipt #<id>' whenever agents acted; multi-agent
+  milestones render the actor list (claim vs close can be different agents).
+- RICH PANEL: outputs + screenshots on the closed view: receipt outputs[] carry
+  file + checksum + proof URL (built); visual/3D outputs link out to the hosted
+  artifact (R3 artifact-connectors law) with inline thumbnails when the file
+  is an image hosted on the platform.
+- HIGH-SECURITY BAR (the rules): every attribution row is append-only, hash
+  per row (R4), never editable by agents; agent tokens cannot change actor
+  history; the CF-S22 adversarial pass covers impersonation + mis-attribution
+  attempts.
+### CF-S23 ledger row (added below in the same commit): the build itself.
