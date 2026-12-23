@@ -13,6 +13,21 @@ type Token = {
   last_used_at: string | null; revoked_at: string | null;
   project_slug: string; project_name: string;
 };
+// Step 4 (spec section 6): the owner-only agent log - per-token write
+// history with receipt ids (the receipts spine IS the audit trail).
+type LogWrite = {
+  receipt_id: string; ts: string; outcome: string; verb: string;
+  milestone_id: string; milestone_title: string;
+};
+type LogData = {
+  ok: boolean;
+  token: {
+    agent_name: string; project_slug: string; project_name: string;
+    scopes: string[]; created_at: string; last_used_at: string | null;
+    revoked_at: string | null; hash_fp: string;
+  };
+  writes: LogWrite[];
+};
 const SCOPES = ["propose", "claim", "close", "note"] as const;
 
 export default function AgentsPage() {
@@ -27,6 +42,10 @@ export default function AgentsPage() {
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
   const [copied, setCopied] = useState(false);
+  // Step 4 (spec section 6): the owner-only agent log state.
+  const [logFor, setLogFor] = useState<string | null>(null);
+  const [logData, setLogData] = useState<LogData | null>(null);
+  const [logErr, setLogErr] = useState("");
 
   useEffect(() => {
     fetch("/api/account").then((r) => r.json()).then((d) => {
@@ -69,6 +88,24 @@ export default function AgentsPage() {
     if (!r.ok) { setNote(d.error ?? "Revoke failed."); return; }
     setNote("Revoked. The row stays on record — nothing is deleted.");
     loadTokens();
+  }
+
+  // Step 4 (spec section 6): the owner-only agent log. The Log button rides
+  // every token row - revoked tokens keep their history (history is never
+  // deleted, the token law).
+  async function openLog(id: string) {
+    setLogFor(id); setLogData(null); setLogErr("");
+    try {
+      const r = await fetch(`/api/account/agents/${encodeURIComponent(id)}/log`);
+      const d = await r.json().catch(() => ({}));
+      if (r.ok) setLogData(d);
+      else setLogErr(d.error ?? `Log failed (${r.status}).`);
+    } catch { setLogErr("Log failed - network error."); }
+  }
+
+  function toggleLog(id: string) {
+    if (logFor === id) { setLogFor(null); setLogData(null); setLogErr(""); }
+    else openLog(id);
   }
 
   return (
@@ -171,9 +208,47 @@ export default function AgentsPage() {
                       REVOKE
                     </button>
                   )}
+                  <button onClick={() => toggleLog(t.id)}
+                    style={{ padding: "6px 12px", borderRadius: 6, border: "1px solid rgba(255,255,255,0.25)", background: "transparent", color: "inherit", cursor: "pointer", fontSize: "0.82rem" }}>
+                    {logFor === t.id ? "HIDE LOG" : "LOG"}
+                  </button>
                 </div>
               );
             })}
+          </div>
+        )}
+        {logFor && (
+          <div style={{ marginTop: 14, borderTop: "1px solid rgba(255,255,255,0.15)", paddingTop: 12, fontSize: "0.85rem" }}>
+            {logErr && <p style={{ color: "#ff8a8a" }}>{logErr}</p>}
+            {!logErr && !logData && <p style={{ opacity: 0.7 }}>Loading…</p>}
+            {logData && (
+              <>
+                <strong>{logData.token.agent_name}</strong>
+                <span style={{ opacity: 0.7 }}> on {logData.token.project_slug} — write history</span>
+                <span style={{ opacity: 0.7 }}>
+                  {" · "}{logData.token.scopes.length ? `write: ${logData.token.scopes.join(", ")}` : "read only"}
+                  {logData.token.revoked_at ? ` · revoked ${logData.token.revoked_at}` : ""}
+                </span>
+                {logData.writes.length === 0 ? (
+                  <p style={{ opacity: 0.7, marginTop: 8 }}>No writes yet - every agent write lands here with its receipt id.</p>
+                ) : (
+                  <div style={{ marginTop: 8 }}>
+                    {logData.writes.map((w) => (
+                      <div key={w.receipt_id} style={{ borderBottom: "1px solid rgba(255,255,255,0.08)", padding: "6px 0" }}>
+                        <span style={{ opacity: 0.7 }}>{w.ts}</span>
+                        {" · "}<strong>{w.verb || "?"}</strong>
+                        {w.milestone_title ? <> on {w.milestone_title}</> : null}
+                        {w.milestone_id ? <span style={{ opacity: 0.6 }}> ({w.milestone_id})</span> : null}
+                        {" · "}{w.outcome}
+                        <div style={{ fontFamily: "monospace", fontSize: "0.75rem", opacity: 0.65, wordBreak: "break-all" }}>
+                          receipt {w.receipt_id}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </>
+            )}
           </div>
         )}
         {note && <p className="mono" style={{ margin: "14px 0 0", fontSize: "0.85rem", opacity: 0.8 }}>{note}</p>}

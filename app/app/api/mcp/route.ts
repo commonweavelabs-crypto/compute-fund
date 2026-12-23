@@ -13,9 +13,11 @@ import {
 // protocol's 405 alternative is the honest equivalent, the metadata is the
 // useful one (deviation documented here, not hidden).
 //
-// The step-4 WRITE tools will front lib/agent-api.ts's beginAgentWrite gate
-// the same way the REST verb routes do - one source of truth, two transports
-// (modular law). No new service, single process (spec section 5).
+// Step 4: the WRITE tools (propose_milestone/claim_milestone/
+// close_milestone/append_note) ride the same tools/call dispatch - the
+// registry forwards the incoming Request so a write tool can front its
+// step-2 REST verb handler (one source of truth, two transports, modular
+// law). No new service, single process (spec section 5).
 //
 // Protocol laws implemented (verified against modelcontextprotocol.io
 // 2026-12-22, revision 2025-11-25 current; Streamable HTTP since 2025-03-26):
@@ -96,7 +98,7 @@ export async function GET(req: Request) {
     name: MCP_SERVER_INFO.name,
     version: MCP_SERVER_INFO.version,
     description:
-      "Compute Fund agent interface (MCP). Read tools are public (no token); milestone writes ride /api/agent/* with a cfa_ bearer token minted at /account/agents (MCP write tools land in build step 4). Spec of record: docs/SPECS/MCP-SPEC-COMPUTE-FUND.md.",
+      "Compute Fund agent interface (MCP). Read tools are public (no token); the four WRITE tools (propose_milestone/claim_milestone/close_milestone/append_note) take the same cfa_ bearer token on the Authorization header - the same laws as the REST routes /api/agent/* (one source of truth, two transports). Spec of record: docs/SPECS/MCP-SPEC-COMPUTE-FUND.md.",
     protocolVersion: MCP_PROTOCOL_VERSIONS[0],
     supportedProtocolVersions: [...MCP_PROTOCOL_VERSIONS],
     capabilities: { tools: { listChanged: false } },
@@ -166,7 +168,7 @@ export async function POST(req: Request) {
           capabilities: { tools: { listChanged: false } },
           serverInfo: { name: MCP_SERVER_INFO.name, version: MCP_SERVER_INFO.version },
           instructions:
-            "Compute Fund agent interface. Read tools are public (no token). Milestone writes (propose/claim/close/note) ride the REST routes /api/agent/* with a cfa_ bearer token minted at /account/agents; MCP write tools land in build step 4. Spec of record: docs/SPECS/MCP-SPEC-COMPUTE-FUND.md.",
+            "Compute Fund agent interface. Read tools are public (no token). Milestone writes ride the four WRITE tools (propose_milestone/claim_milestone/close_milestone/append_note) or the REST routes /api/agent/* - both take the cfa_ bearer token minted at /account/agents (Authorization: Bearer <token> on the MCP request; write scopes default OFF). Spec of record: docs/SPECS/MCP-SPEC-COMPUTE-FUND.md.",
         },
       },
       { status: 200, headers: { "Mcp-Session-Id": newSid } }
@@ -220,7 +222,10 @@ export async function POST(req: Request) {
       const args = (params.arguments && typeof params.arguments === "object" ? params.arguments : {}) as Record<string, unknown>;
       let outcome: ToolOutcome;
       try {
-        outcome = await tool.run(args);
+        // Step 4: the request rides along - write tools forward its
+        // Authorization header into the synthesized verb Request; read
+        // tools ignore it.
+        outcome = await tool.run(args, req);
       } catch (e) {
         outcome = { ok: false, error: `Tool error: ${e instanceof Error ? e.message : String(e)}` };
       }

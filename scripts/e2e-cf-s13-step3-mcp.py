@@ -36,7 +36,8 @@ Checks (29 numbered laws in 28 check entries - 18/19 share one entry):
   4  initialize (2025-11-25) -> 200, version echoed, Mcp-Session-Id assigned
   5  initialize with an unsupported version -> falls back to ours (law)
   6  notifications/initialized with session -> 202, empty body
-  7  tools/list -> exactly the 4 read tools, schemas + required fields
+  7  tools/list -> the 4 read tools present, schemas + required fields
+     (step 4 added 4 WRITE tools - the 8-tool law lives in the step-4 harness)
   8  tools/list WITHOUT session header        -> 400 (session law)
   9  tools/list with an unknown session id    -> 404 (terminated-session law)
  10  MCP-Protocol-Version unsupported header  -> 400 (version-header law)
@@ -378,15 +379,17 @@ def main():
         s_warm, _, _ = http_req("GET", BASE_URL + f"/api/milestones/{P1_SLUG}")
         check("2 warmup: GET /api/milestones (lazy init + drift on the copy)", s_warm == 200, f"status={s_warm}")
 
-        # 3: GET = server metadata (the design of record)
+        # 3: GET = server metadata (the design of record; step 4 added the
+        # four WRITE tools - the read tools must still be listed; the full
+        # 8-tool law lives in scripts/e2e-cf-s13-step4-writes.py)
         s, b, _ = http_req("GET", BASE_URL + "/api/mcp")
         meta = js(b) or {}
-        check("3 GET /api/mcp -> server metadata (name, versions, tools capability)",
+        check("3 GET /api/mcp -> server metadata (name, versions, tools capability; read tools present)",
               s == 200 and meta.get("name") == "computefund-mcp"
               and "2025-11-25" in (meta.get("supportedProtocolVersions") or [])
               and (meta.get("capabilities") or {}).get("tools") is not None
               and meta.get("transport") == "streamable-http"
-              and set(meta.get("tools") or []) == {"search_projects", "get_project", "list_milestones", "search_open_data"},
+              and {"search_projects", "get_project", "list_milestones", "search_open_data"} <= set(meta.get("tools") or []),
               f"status={s} name={meta.get('name')}")
 
         # 4: initialize negotiates + assigns a session
@@ -411,7 +414,9 @@ def main():
         s, b, _ = mcp_post({"jsonrpc": "2.0", "method": "notifications/initialized"}, session=sid)
         check("6 notifications/initialized -> 202 empty body", s == 202 and b.strip() == "", f"status={s}")
 
-        # 7: tools/list -> exactly the four read tools
+        # 7: tools/list -> the four read tools present (step 4 added the four
+        # WRITE tools - the 8-tool law is scripts/e2e-cf-s13-step4-writes.py's;
+        # this harness's law: the READ tools are still served with schemas)
         s, b, _ = mcp_post({"jsonrpc": "2.0", "id": 2, "method": "tools/list"}, session=sid)
         d = js(b) or {}
         tools = (d.get("result") or {}).get("tools") or []
@@ -419,8 +424,9 @@ def main():
         by_name = {t.get("name"): t for t in tools}
         sp_schema = (by_name.get("search_projects") or {}).get("inputSchema") or {}
         od_schema = (by_name.get("search_open_data") or {}).get("inputSchema") or {}
-        check("7 tools/list -> the 4 read tools with schemas + required fields",
-              s == 200 and names == ["get_project", "list_milestones", "search_open_data", "search_projects"]
+        check("7 tools/list -> the 4 read tools present with schemas + required fields (step 4: 8 total)",
+              s == 200
+              and all(n in names for n in ["get_project", "list_milestones", "search_open_data", "search_projects"])
               and all(t.get("description") and t.get("inputSchema") for t in tools)
               and sp_schema.get("required") == ["q"]
               and ((od_schema.get("properties") or {}).get("kind") or {}).get("enum") == ["hot", "zero"],

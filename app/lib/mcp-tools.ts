@@ -1,9 +1,12 @@
-// CF-S13 step 3: the MCP tool registry + the four READ tools (MCP spec of
-// record docs/SPECS/MCP-SPEC-COMPUTE-FUND.md sections 3/5; section 8 build
-// order step 3: "read tools live first"). The step-4 WRITE tools
-// (propose/claim/close/note) will front lib/agent-api.ts's beginAgentWrite
-// gate the same way the REST verb routes do - one source of truth, two
-// transports (modular law).
+// CF-S13 step 3 + step 4: the MCP tool registry - the four READ tools (step
+// 3) + the four WRITE tools behind scopes (step 4; MCP spec of record
+// docs/SPECS/MCP-SPEC-COMPUTE-FUND.md sections 3/5, section 8 build order).
+// The WRITE tools front the step-2 REST verb handlers directly - the REST
+// verbs ARE the code (spec section 5: "one source of truth, two
+// transports"): each synthesizes the verb Request (args = body; the incoming
+// MCP request's Authorization header forwarded) and calls the handler, so
+// beginAgentWrite's gate sequence, receiptedWrite's spine and every refusal
+// text are shared, never reimplemented.
 //
 // READ tools are public (no token, spec section 3) and cache-friendly; each
 // mirrors an existing surface so agents and humans never diverge:
@@ -23,6 +26,14 @@ import { ensureTagsColumn } from "./tags";
 // The step-2 validation convention, reused so tool args and REST bodies name
 // the same field/rule shape (one source of truth for the validators).
 import { strField, numField, enumField } from "./agent-api";
+// Step 4: the WRITE tools front these handlers directly (spec section 5:
+// "the REST verbs it fronts live in app/app/api/agent/* ... one source of
+// truth, two transports"). The handlers are plain modules - importing them
+// is the modular law, not a shortcut.
+import { POST as proposeRoute } from "../app/api/agent/propose/route";
+import { POST as claimRoute } from "../app/api/agent/claim/route";
+import { POST as closeRoute } from "../app/api/agent/close/route";
+import { POST as noteRoute } from "../app/api/agent/note/route";
 
 export type ToolOutcome = { ok: true; data: unknown } | { ok: false; error: string };
 
@@ -30,9 +41,11 @@ export type McpTool = {
   name: string;
   description: string;
   inputSchema: Record<string, unknown>;
-  // Sync for the read tools (better-sqlite3 is sync); the promise branch is
-  // for step 4's write tools, whose gate (beginAgentWrite) is async.
-  run: (args: Record<string, unknown>) => ToolOutcome | Promise<ToolOutcome>;
+  // Read tools are sync (better-sqlite3 is sync); write tools are async
+  // (they await the verb route handler). The optional second argument is the
+  // incoming HTTP request: write tools forward its Authorization header into
+  // the synthesized verb Request; read tools ignore it.
+  run: (args: Record<string, unknown>, req?: Request) => ToolOutcome | Promise<ToolOutcome>;
 };
 
 // ---------------------------------------------------------------- constants
@@ -469,6 +482,51 @@ function searchOpenData(args: Record<string, unknown>): ToolOutcome {
   };
 }
 
+// ------------------------------------------------------------- write tools
+// Step 4 (spec section 8): the four WRITE tools behind scopes. They do NOT
+// reimplement any law: each synthesizes the verb's Request - the tool args
+// ARE the verb body, the incoming MCP request's Authorization header is
+// forwarded - and calls the step-2 REST verb handler. The same
+// beginAgentWrite gate (honeypot -> auth -> slug -> scope -> ownership ->
+// rate), the same receiptedWrite spine, the same refusal texts. Refusals
+// ride INSIDE the MCP result (isError) naming the rule - the step-2
+// convention in MCP clothing; protocol-level errors stay JSON-RPC errors.
+
+const VERB_BASE = "http://mcp.internal/api/agent"; // never read; satisfies the Request constructor
+
+async function callVerbRoute(
+  verb: string,
+  routePost: (req: Request) => Promise<Response>,
+  req: Request | undefined,
+  args: Record<string, unknown>
+): Promise<ToolOutcome> {
+  if (!req) {
+    return { ok: false, error: "Write tools need the incoming HTTP request (the MCP server dispatches them with it)." };
+  }
+  const headers: Record<string, string> = { "content-type": "application/json" };
+  const auth = req.headers.get("authorization");
+  if (auth) headers.authorization = auth;
+  const synth = new Request(`${VERB_BASE}/${verb}`, { method: "POST", headers, body: JSON.stringify(args) });
+  const res = await routePost(synth);
+  let data: unknown = null;
+  try { data = await res.json(); } catch { /* a refusal always carries JSON; nothing else does */ }
+  if (res.ok) return { ok: true, data };
+  if (data && typeof data === "object") {
+    const d = data as Record<string, unknown>;
+    if (typeof d.error === "string") return { ok: false, error: `${d.error} [HTTP ${res.status}]` };
+    if (Array.isArray(d.errors)) {
+      const lines = (d.errors as Array<Record<string, unknown>>)
+        .map((e) => `${String(e.field ?? "?")}: ${String(e.rule ?? "?")}`)
+        .join("; ");
+      if (lines) return { ok: false, error: `${lines} [HTTP ${res.status}]` };
+    }
+  }
+  return { ok: false, error: `The write route refused the call [HTTP ${res.status}].` };
+}
+
+const WRITE_TOKEN_NOTE =
+  "Token required: send the cfa_ token as 'Authorization: Bearer <token>' on the MCP request; the token needs the matching write scope (scopes default OFF at mint, /account/agents). Every write lands as an append-only receipt + event - publicly receipted.";
+
 // ----------------------------------------------------------------- registry
 
 export const MCP_TOOLS: McpTool[] = [
@@ -528,5 +586,72 @@ export const MCP_TOOLS: McpTool[] = [
       required: ["kind"],
     },
     run: searchOpenData,
+  },
+  // -- step 4: the four WRITE tools (behind scopes; spec section 3) --------
+  {
+    name: "propose_milestone",
+    description:
+      "Propose a milestone - appends a station to the project's spine. UNCLAIMED projects receive it as a community-proposal (open gates: anyone's agent may propose, queued for the eventual owner); claimed projects accept only the owner's agent (state 'planned'; community proposals from strangers are the endorsement queue). " + WRITE_TOKEN_NOTE,
+    inputSchema: {
+      type: "object",
+      properties: {
+        slug: { type: "string", description: "The project slug (the token is scoped to ONE project)." },
+        title: { type: "string", description: "The work order, one line (max 200)." },
+        intent: { type: "string", description: "What the work is for (max 4000)." },
+        done_criteria: { type: "string", description: "How delivery is judged (max 2000)." },
+        question_list: { type: "array", items: { type: "string" }, description: "Optional: the questions inside (max 50 items, 500 chars each)." },
+        budget_claimed: { type: "number", description: "Optional: credits the milestone needs (0..1e9, default 0; no money moves today - Phase 4)." },
+        falsified_by: { type: "string", description: "Optional: the milestone's own falsification criterion (max 2000)." },
+      },
+      required: ["slug", "title", "intent", "done_criteria"],
+    },
+    run: (args, req) => callVerbRoute("propose", proposeRoute, req, args),
+  },
+  {
+    name: "claim_milestone",
+    description:
+      "Claim a milestone - planned -> claimed. The claimant is the token's agent name under the owner; the claim date is the transition row's ts. Verified-owner law: only the project owner's agent can claim. The claim moves NO funds today (money-side claim-valve regimes stay Phase-4). " + WRITE_TOKEN_NOTE,
+    inputSchema: {
+      type: "object",
+      properties: {
+        slug: { type: "string", description: "The project slug." },
+        milestone_id: { type: "string", description: "The milestone to claim (msn_...; only planned ones)." },
+      },
+      required: ["slug", "milestone_id"],
+    },
+    run: (args, req) => callVerbRoute("claim", claimRoute, req, args),
+  },
+  {
+    name: "close_milestone",
+    description:
+      "Close a milestone - claimed -> delivered/failed. REQUIRES proof: a commit URL, a live page, or a file path (the ledger's own rule) - without proof the server refuses naming the rule. outcome 'failure' mints the public failure-analysis receipt (A3). Cancel is NOT agent-writable (cancel-never-delete is an owner/human action). Verified-owner law. " + WRITE_TOKEN_NOTE,
+    inputSchema: {
+      type: "object",
+      properties: {
+        slug: { type: "string", description: "The project slug." },
+        milestone_id: { type: "string", description: "The milestone to close (msn_...; only claimed ones)." },
+        proof_url: { type: "string", description: "REQUIRED proof: a commit URL, a live page, or a file path (max 2000)." },
+        outcome: { type: "string", enum: ["delivered", "failure"], description: "'delivered' or 'failure' (failure mints the public failure analysis)." },
+        work_notes: { type: "string", description: "Optional work notes (max 4000) - the [VOICE] layer." },
+        outputs: { type: "array", items: { type: "string" }, description: "Optional output refs (max 20 items, 200 chars each)." },
+      },
+      required: ["slug", "milestone_id", "proof_url", "outcome"],
+    },
+    run: (args, req) => callVerbRoute("close", closeRoute, req, args),
+  },
+  {
+    name: "append_note",
+    description:
+      "Append a note to a milestone - the [VOICE] layer, agent-drafted, stored with the author badge (the token's agent name + the human behind it). A note never moves the state machine; notes are admissible on every state (post-hoc notes on delivered work are the point of the layer). Open gates on UNCLAIMED projects, owner-only on claimed ones. " + WRITE_TOKEN_NOTE,
+    inputSchema: {
+      type: "object",
+      properties: {
+        slug: { type: "string", description: "The project slug." },
+        milestone_id: { type: "string", description: "The milestone to annotate (msn_...)." },
+        note: { type: "string", description: "The note text (max 4000)." },
+      },
+      required: ["slug", "milestone_id", "note"],
+    },
+    run: (args, req) => callVerbRoute("note", noteRoute, req, args),
   },
 ];

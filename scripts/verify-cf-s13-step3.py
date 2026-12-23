@@ -8,7 +8,8 @@ assert the FOUR READ tools are served (search_projects / get_project /
 list_milestones / search_open_data - MCP spec of record
 docs/SPECS/MCP-SPEC-COMPUTE-FUND.md section 3), smoke-call each one
 (public, no token - read tools are public by law), and prove the tracked
-DB was never opened.
+DB was never opened. (Step 4 added the four WRITE tools - the read tools'
+law is unchanged; the full 8-tool law lives in the step-4 harness.)
 
 The FULL 29-check behavioral gate is scripts/e2e-cf-s13-step3-mcp.py;
 this script is the compact verification the build commit ships with.
@@ -178,13 +179,15 @@ def main():
         if not up:
             return 1
 
-        # 2: GET = server metadata carrying the four tool names
+        # 2: GET = server metadata carrying the four tool names (step 4 added
+        # the four WRITE tools - the read tools' names must still be there;
+        # the full 8-tool law lives in the step-4 harness)
         s, b, _ = http_req("GET", BASE_URL + "/api/mcp")
         meta = js(b) or {}
-        check("2 GET /api/mcp -> server metadata (name, transport, four tools)",
+        check("2 GET /api/mcp -> server metadata (name, transport, read tools present)",
               s == 200 and meta.get("name") == "computefund-mcp"
               and meta.get("transport") == "streamable-http"
-              and set(meta.get("tools") or []) == set(READ_TOOLS),
+              and set(READ_TOOLS) <= set(meta.get("tools") or []),
               f"status={s} tools={meta.get('tools')}")
 
         # 3: initialize -> version echoed + session assigned
@@ -205,7 +208,8 @@ def main():
               s2 == 200 and (d2.get("result") or {}).get("protocolVersion") == "2025-11-25",
               f"status={s2}")
 
-        # 5: tools/list -> exactly the four read tools, schemas + required fields
+        # 5: tools/list -> the four read tools present, schemas + required
+        # fields (step 4 added 4 WRITE tools - presence, not exclusion)
         s, b, _ = mcp_post({"jsonrpc": "2.0", "id": 2, "method": "tools/list"}, session=sid)
         d = js(b) or {}
         tools = (d.get("result") or {}).get("tools") or []
@@ -213,8 +217,8 @@ def main():
         by_name = {t.get("name"): t for t in tools}
         sp = (by_name.get("search_projects") or {}).get("inputSchema") or {}
         od = (by_name.get("search_open_data") or {}).get("inputSchema") or {}
-        check("5 tools/list -> the 4 read tools with schemas + required fields",
-              s == 200 and names == READ_TOOLS
+        check("5 tools/list -> the 4 read tools present with schemas + required fields (step 4: 8 total)",
+              s == 200 and all(n in names for n in READ_TOOLS)
               and all(t.get("description") and t.get("inputSchema") for t in tools)
               and sp.get("required") == ["q"]
               and ((od.get("properties") or {}).get("kind") or {}).get("enum") == ["hot", "zero"],

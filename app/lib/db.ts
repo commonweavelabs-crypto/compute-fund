@@ -614,6 +614,47 @@ export function insertAgentEvent(projectId: string, userId: string | null, refId
     .run(crypto.randomUUID(), new Date().toISOString(), projectId, userId, refId);
 }
 
+// -- CF-S13 step 4: the owner-only agent log (MCP spec section 6: "per-token
+// history of every write with receipt ids") ----------------------------------
+// The receipts spine IS the audit trail: every agent write carries a receipts
+// row (kind 'milestone', agent_token_id set, output_hash =
+// 'milestone:<verb>:<milestone_id>' - the step-2 shape). The verb + milestone
+// ride on the row itself; the milestone title joins in for the owner's eyes.
+// READ-only: no helper here mutates (the append-only law governs the spine).
+export function agentWritesForToken(tokenId: string) {
+  const rows = db.prepare(
+    `SELECT id AS receipt_id, ts, outcome, output_hash
+     FROM receipts
+     WHERE agent_token_id = ? AND kind = 'milestone'
+     ORDER BY ts DESC, id DESC`
+  ).all(tokenId) as Array<{ receipt_id: string; ts: string; outcome: string; output_hash: string | null }>;
+  // Parse the step-2 output_hash shape defensively: 'milestone:<verb>:<id>'.
+  // msn_ ids carry no colon (newId = prefix + uuid hex), but the parse splits
+  // from a known prefix so a garbled row degrades to empty fields, never a
+  // wrong join.
+  const parsed = rows.map((r) => {
+    const parts = String(r.output_hash ?? "").split(":");
+    const shaped = parts.length >= 3 && parts[0] === "milestone";
+    return {
+      receipt_id: r.receipt_id,
+      ts: r.ts,
+      outcome: r.outcome,
+      verb: shaped ? parts[1] : "",
+      milestone_id: shaped ? parts.slice(2).join(":") : "",
+      milestone_title: "",
+    };
+  });
+  const ids = [...new Set(parsed.map((p) => p.milestone_id).filter(Boolean))];
+  if (ids.length) {
+    const ph = ids.map(() => "?").join(",");
+    const titled = db.prepare(`SELECT id, title FROM milestones WHERE id IN (${ph})`)
+      .all(...ids) as Array<{ id: string; title: string }>;
+    const byId = new Map(titled.map((m) => [m.id, m.title]));
+    for (const p of parsed) p.milestone_title = byId.get(p.milestone_id) ?? "";
+  }
+  return parsed;
+}
+
 // -- P2-09 failure analyses (append-only; POSITIONING-ACTIONS A3) --------------
 // Rides into the main tree with CF-S13 step 2 as the close-verb dependency
 // (the A3 hook: outcome=failure mints the public analysis). The falsified_by
