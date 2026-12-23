@@ -44,6 +44,7 @@
   "basalt",
   "sglang",
   "huggingface-hub",
-  "model-optimizer"
+  "model-optimizer",
+  "claude-seo"
  ]
 }
