@@ -1,0 +1,6 @@
+{
+  "_comment": "CF-S24 step 2 (spec PART 2 item 4): the per-node cost profile. Copy this file to node-cost-profile.json (gitignored - per-node config, set once per node) and fill in YOUR node's numbers. IMPLIED cost only - never cash, never a market promise. watts_under_load = wall watts while the node is generating; kwh_price_usd = $ per kWh at this node; tokens_per_sec = implied throughput at load. The numbers below are an ILLUSTRATIVE EXAMPLE, not a real profile.",
+  "watts_under_load": 300,
+  "kwh_price_usd": 0.15,
+  "tokens_per_sec": 40
+}

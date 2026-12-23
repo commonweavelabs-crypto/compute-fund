@@ -42,3 +42,7 @@ next-env.d.ts
 public/u/
 compute-fund.db-shm
 compute-fund.db-wal
+
+# CF-S24 step 2: per-node cost profile (watts x $/kWh x tokens/sec) - set once
+# per node, never committed. See node-cost-profile.example.json.
+/node-cost-profile.json

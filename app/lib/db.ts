@@ -522,6 +522,74 @@ export function projectFundState(projectId: string) {
   return { given, spent, held, available: held };
 }
 
+// -- CF-S24 step 2 (spec PART 2 item 4): zero-cost self-hosted token totals --
+// cost_usd = 0 rows bound to a milestone = the self-hosted runs; the per-node
+// profile (lib/node-cost) converts them to IMPLIED $/Mtok AT READ TIME. Never
+// stored on the receipt, never cash, never in projectFundState's 'spent'.
+export function zeroCostTokenTotals(projectId: string): Array<{ milestone_id: string; tokens: number; runs: number }> {
+  return db.prepare(`SELECT milestone_id, COALESCE(SUM(tokens_in + tokens_out), 0) AS tokens, COUNT(*) AS runs
+    FROM receipts WHERE project_id = ? AND milestone_id IS NOT NULL AND cost_usd = 0
+    GROUP BY milestone_id`).all(projectId) as Array<{ milestone_id: string; tokens: number; runs: number }>;
+}
+
+// -- CF-S24 step 2 (spec PART 2 item 5): rolling anonymized cost medians -----
+// The data product: medians of milestone cost per million tokens, per model
+// and per category, over a rolling window. CASH-METERED runs only (cost > 0
+// AND real tokens): self-hosted implied runs ride a different cost basis and
+// are never mixed into the medians. D5 aggregates law: the output is
+// aggregates only - no project identity, no user identity, ever.
+export type CostAverageGroup = { key: string; runs: number; median_usd_per_mtok: number; median_cost_usd: number };
+export type CostAverages = {
+  window_days: number;
+  runs: number;
+  per_model: CostAverageGroup[];
+  per_category: CostAverageGroup[];
+  median_usd_per_mtok_all: number | null; // pooled, for the CFQ suggested budget
+};
+
+function median(xs: number[]): number {
+  if (!xs.length) return 0;
+  const s = [...xs].sort((a, b) => a - b);
+  const m = Math.floor(s.length / 2);
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+}
+
+export function costAverages(windowDays: number): CostAverages {
+  const days = Math.min(365, Math.max(1, Math.floor(windowDays)));
+  const rows = db.prepare(`SELECT r.model, COALESCE(p.category, 'unclassified') AS category,
+      r.cost_usd, (r.tokens_in + r.tokens_out) AS tokens
+    FROM receipts r LEFT JOIN projects p ON p.id = r.project_id
+    WHERE r.milestone_id IS NOT NULL AND r.cost_usd > 0 AND (r.tokens_in + r.tokens_out) > 0
+      AND r.ts >= datetime('now', '-' || ? || ' days')`).all(days) as Array<
+    { model: string; category: string | null; cost_usd: number; tokens: number }>;
+  const groups = (keyOf: (r: { model: string; category: string | null }) => string): CostAverageGroup[] => {
+    const by = new Map<string, { perMtok: number[]; cost: number[] }>();
+    for (const r of rows) {
+      const k = keyOf(r);
+      let g = by.get(k);
+      if (!g) { g = { perMtok: [], cost: [] }; by.set(k, g); }
+      g.perMtok.push(r.cost_usd / (r.tokens / 1_000_000));
+      g.cost.push(r.cost_usd);
+    }
+    return [...by.entries()]
+      .map(([key, g]) => ({
+        key,
+        runs: g.perMtok.length,
+        median_usd_per_mtok: Number(median(g.perMtok).toFixed(6)),
+        median_cost_usd: Number(median(g.cost).toFixed(4)),
+      }))
+      .sort((a, b) => b.runs - a.runs || a.key.localeCompare(b.key));
+  };
+  const allPerMtok = rows.map(r => r.cost_usd / (r.tokens / 1_000_000));
+  return {
+    window_days: days,
+    runs: rows.length,
+    per_model: groups(r => r.model),
+    per_category: groups(r => r.category || "unclassified"),
+    median_usd_per_mtok_all: allPerMtok.length ? Number(median(allPerMtok).toFixed(6)) : null,
+  };
+}
+
 // -- virtual keys --------------------------------------------------------------
 export function insertVirtualKey(vk: Record<string, unknown>) {
   db.prepare(`INSERT INTO virtual_keys

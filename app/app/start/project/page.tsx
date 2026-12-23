@@ -27,6 +27,9 @@ export default function ProjectStartPage() {
   const [logoPath, setLogoPath] = useState("");
   const [orgs, setOrgs] = useState<{ slug: string; name: string }[]>([]);
   const [orgSlug, setOrgSlug] = useState("");
+  // CF-S24 step 2 (spec PART 2 item 5): suggested budgets from the anonymized
+  // cost medians - an estimate, labeled, never mandated (D5 aggregates law).
+  const [suggest, setSuggest] = useState<{ runs: number; days: number; perMtok: number } | null>(null);
   const [fields, setFields] = useState<Record<string, string>>({});
   const [errors, setErrors] = useState<{ field: string; rule: string }[]>([]);
   const [created, setCreated] = useState<{ slug: string; cfq_id: string; status: string } | null>(null);
@@ -40,6 +43,13 @@ export default function ProjectStartPage() {
 
   useEffect(() => {
     fetch("/api/org").then(r => r.json()).then(d => setOrgs(d.orgs ?? [])).catch(() => {});
+    // CF-S24 step 2: the median-cost data product powers the suggested budget
+    // under the budget field; no metered data yet = no hint (honest absence).
+    fetch("/api/cost-averages").then(r => r.json()).then(d => {
+      if (typeof d.runs === "number" && d.runs > 0 && typeof d.median_usd_per_mtok_all === "number") {
+        setSuggest({ runs: d.runs, days: d.window_days, perMtok: d.median_usd_per_mtok_all });
+      }
+    }).catch(() => {});
   }, []);
 
   async function upload(f: File | undefined) {
@@ -186,6 +196,11 @@ export default function ProjectStartPage() {
           <div className="grid-2">
             <label className="lbl">budget (credits)
               <input className="inp" type="number" required min={1} value={budget} onChange={(e) => setBudget(e.target.value)} placeholder="2000" />
+              {suggest && (
+                <span className="hint">
+                  SUGGESTED BUDGET (estimate, never mandated): median metered run ≈ ${suggest.perMtok >= 0.01 ? suggest.perMtok.toFixed(2) : suggest.perMtok.toFixed(4)} per Mtok over the last {suggest.days} days ({suggest.runs} runs, anonymized aggregates). At ~100K tokens/run that is ≈ ${suggest.perMtok * 0.1 >= 0.01 ? (suggest.perMtok * 0.1).toFixed(2) : (suggest.perMtok * 0.1).toFixed(4)} per run.
+                </span>
+              )}
             </label>
             <label className="lbl">deadline
               <input className="inp" type="date" required value={deadline} onChange={(e) => setDeadline(e.target.value)} />

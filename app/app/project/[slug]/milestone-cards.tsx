@@ -9,6 +9,10 @@ type Row = { id: string; title: string; status: string; note: string; proof: Pro
 // CF-S24: per-milestone spend (public /api/milestones-spend/<slug> - the same
 // receipts spine rollup; absent spend = no stamp, honest empty by construction).
 type Spend = { milestone_id: string; runs: number; tokens_in: number; tokens_out: number; cost_total_usd: number; cost_per_run_usd: number; zero_cost_runs: number };
+// CF-S24 step 2 (spec PART 2 item 4): the IMPLIED block - the per-node profile's
+// electricity estimate for zero-cost self-hosted runs. NEVER cash: the stamp
+// says implied, and no profile means the step-1 wording (honest absence).
+type Implied = { available: boolean; usd_per_mtok: number | null; per_milestone?: Record<string, number> };
 
 const GLYPH: Record<string, string> = { done: "✓", "in progress": "◧", open: "○", unverified: "?", "on hold": "❚❚" };
 
@@ -19,10 +23,17 @@ function money(n: number) {
   if (n > 0) return `$${n.toFixed(4)}`;
   return "$0.00";
 }
+// IMPLIED rate stamp (spec item 4: 'self-hosted @ implied $0.00xx / Mtok') -
+// 4 decimals so a small implied rate never rounds to $0.00 and claims a rate
+// it did not have (the honest-money law above, same rule).
+function impliedMoney(n: number) {
+  return `$${n.toFixed(4)}`;
+}
 
 export default function MilestoneCards({ slug }: { slug: string }) {
   const [rows, setRows] = useState<Row[] | null>(null);
   const [spend, setSpend] = useState<Record<string, Spend>>({});
+  const [implied, setImplied] = useState<Implied | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   useEffect(() => {
     let alive = true;
@@ -33,6 +44,10 @@ export default function MilestoneCards({ slug }: { slug: string }) {
         const map: Record<string, Spend> = {};
         for (const s of d.spend) map[s.milestone_id] = s;
         setSpend(map);
+      }
+      // CF-S24 step 2: the IMPLIED block (absent/failed = the step-1 wording).
+      if (alive && d.implied && typeof d.implied === "object" && typeof d.implied.available === "boolean") {
+        setImplied(d.implied as Implied);
       }
     }).catch(() => {});
     return () => { alive = false; };
@@ -58,7 +73,9 @@ export default function MilestoneCards({ slug }: { slug: string }) {
                 <span className="mono" style={{ display: "block", fontSize: "0.68rem", opacity: 0.75, marginTop: 2 }}>
                   {s.cost_total_usd > 0
                     ? `${money(s.cost_total_usd)} · ${s.runs} run${s.runs === 1 ? "" : "s"}`
-                    : `${s.runs} run${s.runs === 1 ? "" : "s"} · unmetered`}
+                    : (s.zero_cost_runs > 0 && implied?.available && implied.usd_per_mtok != null
+                        ? `${s.runs} run${s.runs === 1 ? "" : "s"} · self-hosted @ implied ${impliedMoney(implied.usd_per_mtok)} / Mtok`
+                        : `${s.runs} run${s.runs === 1 ? "" : "s"} · unmetered`)}
                 </span>
               )}
             </summary>
@@ -74,8 +91,10 @@ export default function MilestoneCards({ slug }: { slug: string }) {
               {s && s.runs > 0 && (
                 <div className="mono" style={{ fontSize: "0.72rem", opacity: 0.85, marginTop: 8 }}>
                   {s.cost_total_usd > 0
-                    ? <>this milestone cost {money(s.cost_total_usd)} across {s.runs} run{s.runs === 1 ? "" : "s"} · {s.tokens_in}→{s.tokens_out} tokens · {money(s.cost_per_run_usd)}/run{s.zero_cost_runs > 0 && s.zero_cost_runs < s.runs ? ` · ${s.zero_cost_runs} unmetered` : ""}</>
-                    : <>{s.runs} run{s.runs === 1 ? "" : "s"} · no platform-metered cost on record</>}
+                    ? <>this milestone cost {money(s.cost_total_usd)} across {s.runs} run{s.runs === 1 ? "" : "s"} · {s.tokens_in}→{s.tokens_out} tokens · {money(s.cost_per_run_usd)}/run{s.zero_cost_runs > 0 && s.zero_cost_runs < s.runs ? (implied?.available && implied.usd_per_mtok != null ? ` · ${s.zero_cost_runs} self-hosted @ implied ${impliedMoney(implied.usd_per_mtok)} / Mtok` : ` · ${s.zero_cost_runs} unmetered`) : ""}</>
+                    : (s.zero_cost_runs > 0 && implied?.available && implied.usd_per_mtok != null
+                        ? <>self-hosted @ implied {impliedMoney(implied.usd_per_mtok)} / Mtok · {s.runs} run{s.runs === 1 ? "" : "s"} · implied = node-electricity estimate, NOT cash paid</>
+                        : <>{s.runs} run{s.runs === 1 ? "" : "s"} · no platform-metered cost on record</>)}
                 </div>
               )}
             </div>
