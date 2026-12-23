@@ -506,3 +506,27 @@ compute show up')
   `ask_decision` returning {id, question, options[], kind}) so agent stalls
   awaiting a Gui answer surface as the SAME pending-decision card - the 'is
   Quinn blocked?' signal becomes visible work state instead of silence.
+
+### V3-24.1 · REVIEW-DECISION RICHNESS + THE VOTE (Gui clarifications 2026-12-23)
+- SIGN-OFF DECISIONS carry the review content IN the card/page: the receipt of
+  exactly what was done, a LINK to the thing being reviewed (the isolated
+  preview when the feature isolates - else the whole page), and a screenshot
+  preview embedded when hosting allows; code stays out of the card (a link to
+  the diff/repo lives on the milestone page instead). Everything is clickable
+  from the card: review the content, then press the decision button right
+  there. This is the organic-interface law: the card is where work, receipts,
+  and decisions meet.
+- SCOPE (confirmed): project-manager decisions are owner-credentialed ONLY
+  (owner or co-owners of record) - the community never sees an owner-private
+  decision. Community decisions are public voting.
+- COMMUNITY VOTE LAW (Gui's question answered): approval = MORE THAN 50% of
+  STANDING-WEIGHTED votes (a strict majority, not 50%-tie), WITH A QUORUM:
+  minimum 5 distinct voters or 10% of the project's followers, whichever is
+  LARGER, so two donors can't pass a big decision quietly. Below quorum, the
+  decision window extends; no quorum ever -> resolved as 'not passed' after the
+  window (the owner can re-open). Weights are the standing/patronage ladder -
+  never dollar-for-dollar rule.
+- STATUS: the decision card itself is CF-S35 - NOT YET BUILT (Quinn is on
+  CF-S34 runtime stamps; CF-S35 is next in the chain). Until CF-S35 ships, the
+  hero and every sign-off gate stays a pending note in the ledger; nothing
+  was lost.
