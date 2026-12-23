@@ -63,8 +63,12 @@ CREATE TABLE IF NOT EXISTS receipts (
   outcome       TEXT NOT NULL,                -- success | failure
   output_hash   TEXT,                         -- sha256 of output artifact when any
   api_key_id    TEXT,                         -- virtual key id (gateway)
-  agent_token_id TEXT                         -- CF-S13 step 2: agent token behind an
+  agent_token_id TEXT,                        -- CF-S13 step 2: agent token behind an
                                               -- agent-protocol write (NULL = human/system path)
+  milestone_id  TEXT                          -- CF-S24: milestone-bound spend ledger
+                                              -- (NULL = not milestone-bound, e.g. platform
+                                              -- ops; set at write time, append-only -
+                                              -- pre-existing rows stay NULL, no backfill)
 );
 
 CREATE TABLE IF NOT EXISTS virtual_keys (

@@ -93,6 +93,10 @@ export function getDb(): DatabaseSync {
     // CF-S13 step 2 drift: receipts.agent_token_id (which agent token made an
     // agent-protocol write; NULL = human/system path). addCol pattern, same as above.
     addCol("receipts", "agent_token_id", "agent_token_id TEXT");
+    // CF-S24 drift: receipts.milestone_id (milestone-bound spend ledger; NULL =
+    // not milestone-bound - platform ops, human/system paths). Set at write time,
+    // append-only: pre-existing rows stay NULL forever - no backfill, no rewrite.
+    addCol("receipts", "milestone_id", "milestone_id TEXT");
     // CF-S13 step 2 drift: events.kind extends to 'milestone' (spec section 5:
     // every agent write = a receipts row + an events row). SQLite cannot ALTER a
     // CHECK constraint, so pre-step-2 databases get a GUARDED, transactional
@@ -452,13 +456,70 @@ export function sumFundedCents(projectId: string): number {
 export function insertReceipt(r: Record<string, unknown>) {
   // agent_token_id defaults to null: every pre-step-2 caller is untouched; the
   // agent verbs pass their token id (spec section 4: the audit line).
+  // milestone_id defaults to null: CF-S24 - only milestone-bound writes pass it
+  // (the agent verbs + the gateway's optional X-CF-Milestone binding).
   db.prepare(`INSERT INTO receipts
-    (id, project_id, cfq_id, ts, model, kind, tokens_in, tokens_out, cost_usd, outcome, output_hash, api_key_id, agent_token_id)
-    VALUES (@id, @project_id, @cfq_id, @ts, @model, @kind, @tokens_in, @tokens_out, @cost_usd, @outcome, @output_hash, @api_key_id, @agent_token_id)`)
-    .run({ agent_token_id: null, ...r } as never);
+    (id, project_id, cfq_id, ts, model, kind, tokens_in, tokens_out, cost_usd, outcome, output_hash, api_key_id, agent_token_id, milestone_id)
+    VALUES (@id, @project_id, @cfq_id, @ts, @model, @kind, @tokens_in, @tokens_out, @cost_usd, @outcome, @output_hash, @api_key_id, @agent_token_id, @milestone_id)`)
+    .run({ agent_token_id: null, milestone_id: null, ...r } as never);
 }
 export function receiptsForProject(projectId: string) {
   return db.prepare("SELECT * FROM receipts WHERE project_id = ? ORDER BY ts DESC LIMIT 100").all(projectId);
+}
+
+// -- CF-S24: milestone-linked spend ledger -------------------------------------
+// Rollup over the receipts spine: ONE row per milestone_id (NULL rows excluded -
+// platform ops are not milestone spend). Runs = receipts bound to the milestone;
+// cost totals are the platform's cost basis (receipts are infrastructure-
+// generated - the receipts law). Read-only by construction: never writes.
+export type MilestoneSpend = {
+  milestone_id: string;
+  runs: number;
+  tokens_in: number;
+  tokens_out: number;
+  cost_total_usd: number;
+  cost_per_run_usd: number;
+  zero_cost_runs: number;  // cost_usd = 0 runs (the self-hosted/implied stamp is CF-S24 step 2)
+  models: string[];
+};
+export function milestoneSpendRollup(projectId: string): MilestoneSpend[] {
+  const rows = db.prepare(`SELECT milestone_id, COUNT(*) AS runs,
+      COALESCE(SUM(tokens_in),0) AS tokens_in, COALESCE(SUM(tokens_out),0) AS tokens_out,
+      COALESCE(SUM(cost_usd),0) AS cost_total_usd,
+      SUM(CASE WHEN cost_usd = 0 THEN 1 ELSE 0 END) AS zero_cost_runs,
+      GROUP_CONCAT(DISTINCT model) AS models
+    FROM receipts WHERE project_id = ? AND milestone_id IS NOT NULL
+    GROUP BY milestone_id ORDER BY MIN(ts)`).all(projectId) as Array<{
+      milestone_id: string; runs: number; tokens_in: number; tokens_out: number;
+      cost_total_usd: number; zero_cost_runs: number; models: string | null;
+    }>;
+  return rows.map(r => ({
+    milestone_id: r.milestone_id,
+    runs: r.runs,
+    tokens_in: r.tokens_in,
+    tokens_out: r.tokens_out,
+    cost_total_usd: Number(r.cost_total_usd.toFixed(4)),
+    cost_per_run_usd: r.runs > 0 ? Number((r.cost_total_usd / r.runs).toFixed(4)) : 0,
+    zero_cost_runs: r.zero_cost_runs,
+    models: r.models ? String(r.models).split(",") : [],
+  }));
+}
+
+// Fund state per project (CF-S24 spec PART 2 item 3): the four honest numbers -
+// given (donations, demo != 2), spent (receipts cost_usd sum - the platform's
+// cost basis), held = given - spent, available = held. held == available TODAY
+// because claims move no funds yet (the claim-valve regimes are Phase-4 work,
+// CF-S13 step 2); the split exists so the panel stays honest when claims start
+// locking credits. Never a market promise: no projection, no return.
+export function projectFundState(projectId: string) {
+  const givenRow = db.prepare("SELECT COALESCE(SUM(amount_cents),0)/100.0 AS usd FROM donations WHERE project_id = ? AND demo != 2")
+    .get(projectId) as { usd: number };
+  const spentRow = db.prepare("SELECT COALESCE(SUM(cost_usd),0) AS usd FROM receipts WHERE project_id = ?")
+    .get(projectId) as { usd: number };
+  const given = Number(givenRow.usd.toFixed(2));
+  const spent = Number(spentRow.usd.toFixed(2));
+  const held = Number((given - spent).toFixed(2));
+  return { given, spent, held, available: held };
 }
 
 // -- virtual keys --------------------------------------------------------------

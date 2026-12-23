@@ -38,3 +38,20 @@ export function milestonesFor(slug: string): { source: string; rows: MilestoneRo
   if (!existsSync(path)) return { source, rows: [] };
   return { source, rows: parseMilestoneLedger(readFileSync(path, "utf8")) };
 }
+
+// CF-S24: does this milestone id exist for the project - in the agent spine
+// (milestones table) OR the ledger (roadmap_source rows)? The gateway's
+// X-CF-Milestone binding validates against this: one source of truth for
+// "is this a real milestone of this project".
+export function milestoneIdExistsForProject(projectId: string, milestoneId: string): boolean {
+  const row = db.prepare("SELECT slug, roadmap_source FROM projects WHERE id = ?").get(projectId) as
+    { slug: string; roadmap_source: string | null } | undefined;
+  if (!row) return false;
+  const spine = db.prepare("SELECT 1 FROM milestones WHERE project_id = ? AND id = ?").get(projectId, milestoneId);
+  if (spine) return true;
+  if (row.roadmap_source) {
+    const m = milestonesFor(row.slug);
+    if (m && m.rows.some(r => r.id === milestoneId)) return true;
+  }
+  return false;
+}

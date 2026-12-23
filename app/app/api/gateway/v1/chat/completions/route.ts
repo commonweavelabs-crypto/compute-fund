@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createHash } from "node:crypto";
 import { db, virtualKeyByKeyHash, addSpend, insertReceipt, newId } from "../../../../../../lib/db";
+import { milestoneIdExistsForProject } from "../../../../../../lib/milestones";
 
 // The governed completion endpoint. One OpenAI-compatible shape, three governance layers:
 // 1 key valid + under hard cap  2 model in allowlist  3 spend logged as an append-only receipt.
@@ -25,6 +26,20 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Project budget exhausted. Hard cap: no rollover, no recharge." }, { status: 402 });
   }
 
+  // CF-S24: optional milestone binding - the agent declares which milestone this
+  // run belongs to (X-CF-Milestone). Validation law: the id must exist in the
+  // project's spine (milestones table) or its ledger (roadmap_source rows);
+  // unknown = 400 naming the rule, checked BEFORE the upstream call - an
+  // invalid binding never spends. Absent header = not milestone-bound (NULL).
+  const milestoneHeader = (req.headers.get("x-cf-milestone") || "").trim();
+  let milestoneId: string | null = null;
+  if (milestoneHeader) {
+    if (!milestoneIdExistsForProject(vk.project_id, milestoneHeader)) {
+      return NextResponse.json({ error: `Unknown milestone "${milestoneHeader}" for this project: X-CF-Milestone must name a milestone in the project's spine or ledger.` }, { status: 400 });
+    }
+    milestoneId = milestoneHeader;
+  }
+
   const upstream = await fetch(`${UPSTREAM}/chat/completions`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${UPSTREAM_KEY}` },
@@ -44,6 +59,8 @@ export async function POST(req: Request) {
     cost_usd: Number(cost.toFixed(4)), outcome: upstream.ok ? "success" : "failure",
     output_hash: createHash("sha256").update(JSON.stringify(result.choices ?? result)).digest("hex").slice(0, 16),
     api_key_id: vk.id,
+    // CF-S24: milestone binding when the caller declared one (validated above)
+    milestone_id: milestoneId,
   });
   addSpend(vk.id, cost);
   return NextResponse.json(result, { status: upstream.status });

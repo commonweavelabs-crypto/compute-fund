@@ -249,6 +249,8 @@ export function receiptedWrite(opts: {
       output_hash: `milestone:${opts.verb}:${opts.milestoneId}`,
       api_key_id: null,
       agent_token_id: opts.tokenId,
+      // CF-S24: the milestone binding (set at write time; the rollup groups on it)
+      milestone_id: opts.milestoneId,
     });
     insertAgentEvent(opts.projectId, opts.userId, opts.milestoneId);
     db.exec("COMMIT");

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { db, receiptsForProject } from "../../../../lib/db";
+import { db, receiptsForProject, projectFundState } from "../../../../lib/db";
 import { currentUser } from "../../../../lib/auth";
 
 // Public, read-only project data: funding state + receipts (the trust product).
@@ -32,11 +32,15 @@ export async function GET(_req: Request, ctx: { params: Promise<{ slug: string }
     tokens_in: r.tokens_in, tokens_out: r.tokens_out,
     cost_usd: r.cost_usd, outcome: r.outcome,
   }));
+  // CF-S24: the four honest fund numbers (given/spent/held/available) from the
+  // donations + receipts tables - additive; funded_usd/donors stay as they were.
+  const fund = projectFundState(pid);
   return NextResponse.json({
     cfq_id: project.cfq_id, name: project.name, question: project.question,
     deliverable: project.deliverable, done_criteria: project.done_criteria,
     falsified_by: project.falsified_by, deadline: project.deadline,
     funded_usd: fundedRow.usd, donors: fundedRow.n, receipts,
+    fund,
     status: project.status ?? "active", logo_path: project.logo_path,
     repo_url: project.repo_url,
     links: safeLinks(project.links),
