@@ -251,7 +251,21 @@ Like a trading chart (Gui's analogy): the grid measures TIME and follows zoom:
   colored per state); clicking a cluster expands the zoom to the next LOD around
   it (decompresses); clusters dissolve automatically as zoom increases.
 - The today-line default/lock behavior of V3-7 applies on every open.
-### V3-6 · CARD FURNITURE recycled from the chart reference
+### V3-9 · THE TODAY LINE IS THE RUN CLOCK (Gui Q&A 2026-12-23, RESOLVES the reading-direction question)
+Gui's words distilled: "the today line indicates what is running currently."
+Settled law for the map (no chart ambiguity left):
+- The TODAY line is the EXECUTION CLOCK, not an origin. Work runs WHEN THE LINE
+  REACHES IT - a milestone scheduled for tomorrow stays to the right until its
+  run window actually arrives; nothing runs before its line-crossing (claimed
+  stones are the in-flight exception: they straddle the line while running).
+- What is LEFT of the line = already ran (delivered/ended); the receipt (the
+  stamped proof) is why a stone can sit left even if its schedule said later -
+  the receipt is reality, the schedule was the promise, and the map shows reality.
+- Therefore: PAST reads LEFT of the line, FUTURE reads RIGHT (the chart-style
+  law stands); the reference-screenshot confusion came from a non-chronological
+  render, not from real time-travel.
+- Simplification accepted: no work "executed in the future" can ever exist; the
+  line never lies.
 - FOLLOW button (wired to the platform's existing follows ledger — the real
   signal, D5 law: one follow event on create) and a SHARE button (copies the
   project page link; no tracking).
