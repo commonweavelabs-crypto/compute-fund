@@ -324,3 +324,19 @@ funders) or only at CLAIM time (when funds exist)? DECISION (my recommendation):
   idle-fork fuse (it doesn't need a date; the money itself is the clock).
 - The platform already carries an OPTIONAL deadline field (projects.deadline,
   CFQ field 9): no schema change needed - planned stones simply may carry one.
+
+### V3-13 · PLANNED STONES THE CLOCK PASSES (Gui Q&A 2026-12-23; the visual wrinkles, on the record)
+- A planned milestone whose target passes WITHOUT funding DOES NOT MOVE and is
+  not deleted: it stays exactly where its intent put it, now past today,
+  labeled honestly 'OVERDUE - awaiting funding' on click (and a faded overdue
+  ring color in the map once real timestamps arrive).
+- When it later gets claimed, funded and run, it SNAPS to its run position
+  (V3-10); its panel carries three dates forever: written, target, ran.
+- NO STONE IS EVER DROPPED: the timeline queue guarantees every milestone
+  eventually runs or is consciously ended; there is no 'fell behind and
+  disappeared' state. Funded-but-unrun milestones are visible debt the creator
+  owes (own-panel listing), and the idle-lot fuse applies to idle funding, not
+  to dropping the work.
+### V3-14 · ENDING INVITATION LAW (Gui 2026-12-23)
+ Leah videos end with the same invitation block directing viewers to
+ computefund.dev to discover projects and their timelines.
