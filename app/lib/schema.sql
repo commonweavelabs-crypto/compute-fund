@@ -10,7 +10,7 @@ CREATE TABLE IF NOT EXISTS users (
   pw_hash       TEXT NOT NULL,                -- scrypt: salt$hash
   display_name  TEXT NOT NULL,
   role          TEXT NOT NULL DEFAULT 'user', -- user only in MVP
-  supabase_user_id TEXT
+  supabase_user_id TEXT,
   created_at    TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
@@ -72,6 +72,26 @@ CREATE TABLE IF NOT EXISTS virtual_keys (
   revoked       INTEGER NOT NULL DEFAULT 0,
   created_at    TEXT NOT NULL DEFAULT (datetime('now'))
 );
+
+-- CF-S13 build step 1 (MCP spec §4): agent identity. One token per (project,
+-- agent); the raw cfa_ token is shown exactly once at mint - only its SHA-256
+-- hash is ever stored. Scopes default OFF (read is always on; propose/claim/
+-- close/note must be granted explicitly). revoked_at is the revocation mark -
+-- rows are never deleted (the token history stays auditable).
+CREATE TABLE IF NOT EXISTS agent_tokens (
+  id            TEXT PRIMARY KEY,
+  token_hash    TEXT NOT NULL UNIQUE,         -- sha256 of the raw token; never the token
+  user_id       TEXT NOT NULL REFERENCES users(id),   -- the owner who minted (D1 identity)
+  project_id    TEXT NOT NULL REFERENCES projects(id),
+  agent_name    TEXT NOT NULL,
+  scopes        TEXT NOT NULL DEFAULT '[]',   -- JSON array: propose | claim | close | note
+  created_at    TEXT NOT NULL DEFAULT (datetime('now')),
+  last_used_at  TEXT,                         -- stamped on every authenticated use (audit line)
+  revoked_at    TEXT
+);
+-- One ACTIVE token per (project, agent_name); a revoked row never blocks a re-mint.
+CREATE UNIQUE INDEX IF NOT EXISTS idx_agent_tokens_active
+  ON agent_tokens(project_id, agent_name) WHERE revoked_at IS NULL;
 
 CREATE TABLE IF NOT EXISTS orgs (
   id            TEXT PRIMARY KEY,

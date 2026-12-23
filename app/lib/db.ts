@@ -407,6 +407,43 @@ export function addSpend(keyId: string, credits: number) {
   db.prepare("UPDATE virtual_keys SET spent_credits = spent_credits + ? WHERE id = ?").run(credits, keyId);
 }
 
+// -- agent tokens (CF-S13 build step 1; MCP spec §4 token law) ------------------
+// The raw cfa_ token exists exactly once: in the mint response. The stored row
+// carries only its SHA-256 hash. Revocation marks revoked_at - rows are never
+// deleted, so the token history stays auditable. Scopes default OFF: read is
+// always on; propose/claim/close/note are granted explicitly by the owner.
+export function insertAgentToken(t: Record<string, unknown>) {
+  db.prepare(`INSERT INTO agent_tokens
+    (id, token_hash, user_id, project_id, agent_name, scopes)
+    VALUES (@id, @token_hash, @user_id, @project_id, @agent_name, @scopes)`).run(t as never);
+}
+export function agentTokenByHash(hash: string) {
+  return db.prepare("SELECT * FROM agent_tokens WHERE token_hash = ?").get(hash);
+}
+export function activeAgentToken(projectId: string, agentName: string) {
+  return db.prepare(
+    "SELECT * FROM agent_tokens WHERE project_id = ? AND agent_name = ? AND revoked_at IS NULL"
+  ).get(projectId, agentName);
+}
+export function agentTokensForUser(userId: string) {
+  // Metadata only - token_hash is NEVER selected out of this table for display.
+  return db.prepare(`SELECT t.id, t.agent_name, t.scopes, t.created_at, t.last_used_at, t.revoked_at,
+      p.id AS project_id, p.slug AS project_slug, p.name AS project_name
+    FROM agent_tokens t JOIN projects p ON p.id = t.project_id
+    WHERE t.user_id = ? ORDER BY t.created_at DESC`).all(userId);
+}
+export function revokeAgentToken(tokenId: string, userId: string): boolean {
+  const res = db.prepare(
+    "UPDATE agent_tokens SET revoked_at = datetime('now') WHERE id = ? AND user_id = ? AND revoked_at IS NULL"
+  ).run(tokenId, userId) as { changes: number };
+  return res.changes > 0;
+}
+// Stamped on every authenticated use of a token (step 2 write routes call this);
+// the dashboard shows it as the per-token audit line.
+export function stampAgentTokenUsed(tokenId: string) {
+  db.prepare("UPDATE agent_tokens SET last_used_at = datetime('now') WHERE id = ?").run(tokenId);
+}
+
 // -- D2 claim-flow: UNCLAIMED research-imported stubs + the claim move ----------
 // Law: a claim moves REAL ownership. Unclaimed stubs are held by the system user
 // ('cf_system', auth-impossible sentinel); claiming flips claimed 0 -> 1 and
