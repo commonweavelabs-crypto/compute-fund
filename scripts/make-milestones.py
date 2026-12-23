@@ -197,3 +197,5 @@ specs; it never records status, and its checkboxes are not kept current.
 open(R + "/docs/MILESTONES.md", "w", encoding="utf-8", newline="\n").write(head + "\n".join(out) + "\n<!-- generated:end -->\n")
 from collections import Counter
 print(len(out), "rows |", Counter(r[2] for r in out))
+  ("CF-S20", "SEO + AEO audit run of computefund.dev (claude-seo) and top fixes", "in progress", "Gui 2026-12-23: run the imported claude-seo tool against the live platform. ALREADY FOUND: no sitemap.xml (404), zero OG/Twitter meta tags. Timing is right: the domain is live-serving via the named tunnel, and discovery compounds; caveat disclosed (origin = Gui's machine; uptime best-effort). OWNER: Hermes agent.", [], "Platform"),
+ ("CF-S21", "Sitemap.xml + OG/social meta for home, /discover and project pages", "in progress", "The quick-win half of CF-S20 found a 404 sitemap and no Open Graph/Twitter tags on any page - crawlers and AI assistants read nothing structured today. Build: sitemap.xml over active projects + og/twitter/description per page. OWNER: Hermes agent.", [], "Platform"),
