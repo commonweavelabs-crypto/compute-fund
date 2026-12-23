@@ -293,3 +293,17 @@ Settled law for the map (no chart ambiguity left):
   dot analog).
 STATUS: V3-4/5/6 spec'd; build order: V3-5 first (today line is the clock everything
 positions against), then V3-4 (search), then V3-6 furniture.
+
+### V3-11 - THE UNFUNDED-TAIL SCENARIO + STATE GLOSSARY (Gui Q&A 2026-12-23, distilled -> law)
+Scenario (30 written, funds cover 25 claims): WHAT EXISTS TODAY under the digest's rules - nothing new is needed:
+- PLANNED = the creator's own roadmap, on the public line, NOT funded/claimed. That is the showcase state Gui wants (people see the future). Budget unclaimed.
+- PROPOSED = NOT the creator's authorship lane: community/agent drafts for the OWNER'S review, living in the proposal tray, needing endorsements (k rule) before becoming project rows. The creator's 30 are PLANNED, not proposed.
+- The 25 get CLAIMED one at a time (the claim is the only way a budget leaves the pool; claim size = MIN(capacity, trust) - the pool cannot be overdrawn, so the scenario self-caps at the funded count).
+- The remaining 5: THEY STAY PLANNED on the horizon. Never canceled, never failed (failure = a run that produced a negative result - unfunded work never ran), never abandoned (that requires an owner's decision with a reason). No postponement mechanic needed - the horizon IS the queue, and every patron sees which stones are waiting for funding.
+- The pressure law already exists: idle pool credits tick the per-lot 90-day idle-fork fuse (M1.3) - unclaimed remainder money can't sit forever; if the project stops claiming/delivering, the community steers those lots to forks.
+- MAP/legend wording upgrade (small build): planned stones that exceed the current pool show an "unfunded" chip on click (honest: planned + "waiting for funding"); planned stones covered by an unclaimed remainder do not.
+STATE GLOSSARY (the map's stone states, plain words):
+planned = creator wrote it, waiting for funds | claimed = funded + running
+delivered = ran, receipt in hand | failed = ran, negative result
+cancelled/abandoned = owner ended it, with a reason (stone stays on the line)
+proposed = community draft awaiting the owner + endorsements.
