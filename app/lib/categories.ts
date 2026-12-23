@@ -31,7 +31,7 @@ export const CATEGORY_TAXONOMY: CategoryTaxonomy[] = [
   { top: "bigtech", subs: ["ai models", "dev infrastructure", "frontend & runtimes"] },
   { top: "mcp", subs: ["servers", "clients & sdks", "skills & registries"] },
   { top: "hardware", subs: ["fpga & hdl", "schematics & pcbs", "firmware & embedded", "3d-printable parts"] },
-  { top: "marketing", subs: ["social & schedulers", "outreach & crm", "email tools"] },
+  { top: "marketing", subs: ["seo & aeo", "social & schedulers", "outreach & crm", "email tools"] },
 ];
 
 // slugify: lowercase, every non-alphanumeric run becomes one dash
