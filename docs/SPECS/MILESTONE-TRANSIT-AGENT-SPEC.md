@@ -266,6 +266,20 @@ Settled law for the map (no chart ambiguity left):
   render, not from real time-travel.
 - Simplification accepted: no work "executed in the future" can ever exist; the
   line never lies.
+### V3-10 · EARLY RUNS + DATE SNAP (Gui 2026-12-23, approved reasoning -> law)
+- A claimed milestone may run EARLY whenever the compute and the agent are
+  available - the open-valve trust law already permits it (G:386-387); no
+  approval gate is added.
+- Timeline positioning: the STONE SNAPS TO THE DELIVERY DATE (the date it
+  actually ran), because "the important thing is when it was delivered."
+  With no dates (today's ordinal axis) this is the ranked order it already
+  follows; with real dates the snap is the __t mapping - the schedule slot is
+  then a ghost position: shown faint in the detail panel only ("scheduled
+  <date> - ran <date> (early)"), never a ghost stone on the map.
+- The RECORD keeps both: the scheduled date stays in the receipt/panel provenance;
+  the delivery timestamp is authoritative for the map and the ledger.
+- Honest-labeling guard: a snap never rewrites history - a correction receipt
+  carries the schedule->delivery note where dates exist (append-only law).
 - FOLLOW button (wired to the platform's existing follows ledger — the real
   signal, D5 law: one follow event on create) and a SHARE button (copies the
   project page link; no tracking).
