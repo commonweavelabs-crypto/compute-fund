@@ -397,3 +397,27 @@ STATUS: ~70% of the mechanism built in sandbox; flip is gated on CF-S13 steps
 - FOLLOW-UP (Gui 2026-12-23): when steps 4-6 + the CF-S22 adversarial pass land,
   the coordinator reports the flip readiness here and asks for the merge word -
   the V3-16 flip never happens silently.
+
+### V3-17 · THE PROJECT LISTENING SPACE (Gui 2026-12-23, ordered; consolidates the patron-voice brainstorm)
+- PER-PROJECT PAGE (every project, like the transit map is per-project): one
+  'Listening' space with three channels: (1) PROPOSE - community drafts become
+  PROPOSED stones in the project's tray (V3-11 law unchanged: drafts fade in
+  the tray, endorsements = real energy per the trust ladder, the OWNER decides
+  promotion; nothing auto-builds from noise). (2) RESPOND - comments on
+  milestones and their outputs, visible to everyone, weigh by the commenter's
+  standing; (3) FLAGS - negative signal on a milestone (the 'vote down' Gui
+  described) with a reason; flags are per-milestone signals to the owner +
+  platform admins, never automatic cancellations (only owners cancel).
+- PLATFORM LISTENING: Compute Fund itself is a project - its listening space
+  ships first (dogfood: bug reports, feature suggestions) so the platform has
+  what it asks of its creators.
+- VOICING RULE (Gui's question, answered by the existing law): anyone may
+  write into a listening space (a bug report, a comment, a flag), but INFLUENCE
+  is real-energy only: standing + patronage scale the weight of comments,
+  endorsements and flags, exactly as the trust ladder already does. Words are
+  free; weight is earned. (No change from settled rules - Gui re-derived them.)
+- SIGNALS FOR OWNERS: the space exposes a per-project digest: top endorsed
+  drafts, weighted sentiment, flagged milestones - so creators receive
+  the community's voice as signal, not as noise.
+- BUILD: CF-S28 (ledger). No conflict with P2-06 (release comments) which this
+  supersedes for milestone-level commenting.
