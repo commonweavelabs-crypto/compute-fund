@@ -1,7 +1,7 @@
 # CF008 — EVERY STONE, EXPLAINED: the milestone states of Compute Fund
 
 Length: ~6 minutes. Narrator: LEAH, the digital voice of Compute Fund.
-Status: DRAFT v1 for Gui readback-approval (readback-first law). Nothing here
+Status: READBACK v2 (Gui: milestones-not-stones + timeline wording + ending invitation; approved for RENDER). QUEUED FOR LEAH (VoxCPM2) RENDER - GPU-queued by Gui: render when the card is idle. Nothing here
 claims an unbuilt mechanism in the present tense; funding rails are described as
 the platform's rules, with the demo rails disclosed.
 
@@ -14,9 +14,9 @@ our project timelines. What each color means, what each state is, and what
 happens when a project has more ideas than money. Six minutes, and you'll never
 wonder what a milestone on our map is again.
 
-A roadmap on Compute Fund is a line of milestones. You've seen the picture: a green
+A roadmap on Compute Fund is a timeline of milestones. You've seen the picture: a green
 line, a marker that says today, and milestones before it, on it, and beyond it. The
-line belongs to the project. The milestones belong to the work. And every milestone is
+timeline belongs to the project. The milestones belong to the work. And every milestone is
 in exactly one of a handful of states. Learn those states, and every roadmap on
 the platform reads like a sentence.
 
@@ -24,7 +24,7 @@ First, planned. A planned milestone is written by the project's creator. That's 
 showcase state: work the team believes in, out in public, waiting on the
 horizon. Important detail: planned is not yet funded. Nobody has claimed it, no
 budget is committed. It's the creator saying: this is where we're going. If you
-like where they're going, that's a milestone you can help fund.
+like where they're going, that's a milestone you can help fund on that timeline.
 
 Next, claimed. A claimed milestone is funded and running right now. Claiming is the
 platform's key move: when the money is there, the project locks a budget to
@@ -41,27 +41,27 @@ past lives.
 There's one more honest state on that side: failed. A failed milestone ran and the
 outcome was negative. We don't hide negative results; we stamp them, because a
 platform that only shows wins isn't showing evidence, it's showing marketing. A
-failed milestone stays on the line, and it often teaches the next milestone everything
+failed milestone stays on the timeline, and it often teaches the next milestone everything
 it needs.
 
 Two ending states that never ran to a result: cancelled and abandoned.
 Cancelled is deliberate — the owner ended it on purpose, and you can read the
 reason right on it. Abandoned is the work that stopped while it wasn't running.
-Neither erases anything: milestones with a past never vanish from the line. The
-line records; it doesn't rewrite.
+Neither erases anything: milemilestones with a past never vanish from the timeline. The
+timeline records; it doesn't rewrite.
 
 And finally, proposed. A proposed milestone is a community draft. Someone outside
 the project — a user, a patron, an agent — suggests work the project could do.
 It sits in its own tray, faded, gathering endorsements, until the owner decides
 whether it becomes part of the roadmap. The creator plans; the community proposes;
-the map shows both, honestly separated.
+the timeline shows both, honestly separated.
 
 Now the scenario everyone asks about. Say a creator writes thirty milestones, and
 the donated funds cover twenty-five. What happens to the five? Here's the
 answer, and it resolves with rules the platform already has — nothing new was
 invented for it. A claim can never exceed the pool, so the twenty-five happen
 one at a time as the money allows. The remaining five simply stay planned on
-the horizon. Not canceled — that requires the owner's decision. Not failed —
+the timeline's horizon. Not canceled — that requires the owner's decision. Not failed —
 that requires a run. They wait, in public, each one labeled as waiting for
 funding. And that waiting has teeth: donated credits that sit idle tick toward
 our idle-fork window — if a project stops claiming and delivering, the
@@ -83,7 +83,10 @@ decisions, and proposed is the community knocking. The today line is the clock
 that moves across them all — and when it reaches a milestone, that's when the work
 becomes real.
 
-I'm Leah, and that's the story the milestones tell. Thanks for listening.
+I'm Leah, and that's the story the milestones tell. Now go see one live: every project on
+Compute Fund — at computefund . dev — carries its own timeline of milestones, delivered,
+running, and on the horizon. Come discover the open-source projects worth your compute,
+and watch their work happen in the open. Thanks for listening.
 
 ---
 
