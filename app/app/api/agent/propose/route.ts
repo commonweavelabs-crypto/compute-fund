@@ -1,0 +1,77 @@
+import { NextResponse } from "next/server";
+import { newId, insertMilestone, insertMilestoneTransition } from "../../../../lib/db";
+import {
+  beginAgentWrite, withProjectWriteLock, receiptedWrite,
+  strField, strArrayField, numField,
+} from "../../../../lib/agent-api";
+
+// CF-S13 step 2 (MCP spec sections 3/5 + section 8 build order): propose a
+// milestone. An agent appends a STATION to a project's milestone spine:
+// - UNCLAIMED project  -> state 'community-proposal' (the open gates: anyone's
+//   agent may propose; the station is queued for the eventual owner).
+// - claimed project    -> state 'planned' (owner-only per the ownership gate:
+//   community proposals from strangers are the endorsement queue, not a
+//   free-for-all - spec section 4).
+// Every proposal carries mark 'proposal' and lands as an append-only
+// receipts row (kind 'milestone') + events row (kind 'milestone') - no
+// receipt-less mutation, ever (digest section 3). The [AUTO] fields are
+// infrastructure-written; the creator-facing copy is the [VOICE] layer.
+export async function POST(req: Request) {
+  const gate = await beginAgentWrite(req, "propose");
+  if (!gate.ok) return gate.res;
+  const { auth, project, body } = gate.ctx;
+
+  const errors: Array<{ field: string; rule: string }> = [];
+  const title = strField(body, "title", errors, { required: true, max: 200 });
+  const intent = strField(body, "intent", errors, { required: true, max: 4000 });
+  const doneCriteria = strField(body, "done_criteria", errors, { required: true, max: 2000 });
+  const questionList = strArrayField(body, "question_list", errors, { max: 500, maxItems: 50 });
+  const budgetClaimed = numField(body, "budget_claimed", errors, { min: 0, max: 1e9 }) ?? 0;
+  const falsifiedBy = strField(body, "falsified_by", errors, { max: 2000 });
+  if (errors.length) return NextResponse.json({ errors }, { status: 422 });
+
+  const state = project.claimed === 0 ? "community-proposal" : "planned";
+  const milestoneId = newId("msn");
+
+  return withProjectWriteLock(project.id, () => {
+    const receiptId = receiptedWrite({
+      projectId: project.id,
+      cfqId: project.cfq_id,
+      verb: "propose",
+      tokenId: auth.tokenId,
+      userId: auth.userId,
+      milestoneId,
+      receiptOutcome: "success",
+      mutate: () => {
+        insertMilestone({
+          id: milestoneId,
+          project_id: project.id,
+          title: title!,
+          intent: intent!,
+          question_list: JSON.stringify(questionList ?? []),
+          budget_claimed: budgetClaimed,
+          done_criteria: doneCriteria!,
+          falsified_by: falsifiedBy,
+          mark: "proposal",
+          author_token_id: auth.tokenId,
+          author_user_id: auth.userId,
+          author_agent_name: auth.agentName,
+        });
+        insertMilestoneTransition({
+          id: newId("mtr"),
+          milestone_id: milestoneId,
+          project_id: project.id,
+          transition: "proposed",
+          from_state: null,
+          to_state: state,
+          agent_token_id: auth.tokenId,
+          author_user_id: auth.userId,
+          author_agent_name: auth.agentName,
+        });
+      },
+    });
+    return NextResponse.json({
+      ok: true, receipt_id: receiptId, milestone_id: milestoneId, state,
+    });
+  });
+}

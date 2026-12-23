@@ -3,6 +3,10 @@
 
 PRAGMA journal_mode = WAL;
 PRAGMA foreign_keys = ON;
+-- CF-S13 step 2: concurrent processes (parallel build workers, a review
+-- instance) share this file; let a contended write WAIT for the lock instead
+-- of failing instantly with SQLITE_BUSY.
+PRAGMA busy_timeout = 5000;
 
 CREATE TABLE IF NOT EXISTS users (
   id            TEXT PRIMARY KEY,             -- uuid
@@ -58,7 +62,9 @@ CREATE TABLE IF NOT EXISTS receipts (
   cost_usd      REAL NOT NULL,
   outcome       TEXT NOT NULL,                -- success | failure
   output_hash   TEXT,                         -- sha256 of output artifact when any
-  api_key_id    TEXT                          -- virtual key id (gateway)
+  api_key_id    TEXT,                         -- virtual key id (gateway)
+  agent_token_id TEXT                         -- CF-S13 step 2: agent token behind an
+                                              -- agent-protocol write (NULL = human/system path)
 );
 
 CREATE TABLE IF NOT EXISTS virtual_keys (
@@ -117,9 +123,18 @@ CREATE INDEX IF NOT EXISTS idx_donations_project ON donations(project_id);
 CREATE TABLE IF NOT EXISTS events (
   id            TEXT PRIMARY KEY,             -- crypto.randomUUID (request-local)
   at            TEXT NOT NULL,                -- ISO-8601 UTC (new Date().toISOString())
-  kind          TEXT NOT NULL CHECK(kind IN ('view','fund','follow','claim')),
-  project_id    TEXT REFERENCES projects(id), -- null-able (e.g. view of unknown slug skipped, never stored without one)
-  user_id       TEXT                          -- session user when the moment has one (anon views = null)
+  kind          TEXT NOT NULL CHECK(kind IN ('view','fund','follow','claim','milestone')),
+  -- No FK clause on project_id, deliberately: this fire-and-forget stream has
+  -- always carried orphan rows in practice (the FK was per-connection
+  -- decoration; seeders bypass it), and the CF-S13 step-2 rebuild that extends
+  -- the CHECK must copy every row verbatim - which a clause-bearing table
+  -- cannot receive, because PRAGMA foreign_keys is a no-op inside a
+  -- transaction. The db.ts drift rebuild converges old databases to this
+  -- exact shape.
+  project_id    TEXT,                         -- null-able (e.g. view of unknown slug skipped, never stored without one)
+  user_id       TEXT,                         -- session user when the moment has one (anon views = null)
+  ref_id        TEXT                          -- CF-S13 step 2: the row the event is about
+                                              -- (milestone id for kind='milestone'); NULL for legacy kinds
 );
 CREATE INDEX IF NOT EXISTS idx_events_project ON events(project_id, at);
 CREATE INDEX IF NOT EXISTS idx_events_user ON events(user_id, at);
@@ -132,3 +147,75 @@ CREATE TABLE IF NOT EXISTS follows (
   PRIMARY KEY(user_id, project_id)
 );
 CREATE INDEX IF NOT EXISTS idx_follows_project ON follows(project_id);
+
+-- P2-09 failure analyses (append-only; POSITIONING-ACTIONS A3) --------------
+-- Falsified work gets PUBLISHED, not quietly deleted. Rides into the main tree
+-- with CF-S13 step 2 as the close-verb dependency (outcome=failure mints the
+-- public analysis; the A3 hook in the close route). The falsified_by
+-- observation is ALWAYS copied from the project's CFQ field of record - a
+-- receipt quotes the original falsifier, the body can never overwrite it.
+CREATE TABLE IF NOT EXISTS failure_analyses (
+  id            TEXT PRIMARY KEY,
+  project_id    TEXT NOT NULL REFERENCES projects(id),
+  cfq_id        TEXT NOT NULL,
+  milestone     TEXT,                        -- which milestone/claim was falsified (NULL = project-level)
+  attempted     TEXT NOT NULL,               -- what was attempted
+  found         TEXT NOT NULL,               -- what the check found
+  falsified_by  TEXT NOT NULL,               -- CFQ field-7 observation of record (copied from the project, never body-supplied)
+  aftermath     TEXT,                        -- what happens next (funds, lesson)
+  author_id     TEXT NOT NULL REFERENCES users(id),
+  ts            TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_failure_analyses_project ON failure_analyses(project_id, ts);
+
+-- CF-S13 step 2: the agent-to-platform milestone spine (MCP spec sections 3/5,
+-- digest section 3 append-only law, digest section 7: "Does NOT exist yet: a
+-- milestones table"). TWO append-only tables, INSERT-only everywhere - no
+-- UPDATE, no DELETE, ever:
+--   milestones           = the station HEADERS (propose writes one; a header is
+--                          never edited - it is the proposal as filed)
+--   milestone_transitions = the APPEND-ONLY event spine: every state move and
+--                          every note is a row; the station's CURRENT state is
+--                          the latest transition row (ordered by rowid, the true
+--                          sequence). Status transitions are RECORDED, never
+--                          overwritten (transit spec, HALF TWO).
+-- State vocabulary = the transit machine (TIMELINE-BRAINSTORM v2, cited by the
+-- MCP spec): planned | community-proposal | claimed | delivered | failed.
+-- cancelled/abandoned are owner/human states (cancel-never-delete) and are NOT
+-- agent-writable per spec section 3.
+CREATE TABLE IF NOT EXISTS milestones (
+  id            TEXT PRIMARY KEY,             -- msn_ + uuid (newId)
+  project_id    TEXT NOT NULL REFERENCES projects(id),
+  title         TEXT NOT NULL,                -- the work order, one line
+  intent        TEXT NOT NULL DEFAULT '',     -- what the work is for
+  question_list TEXT NOT NULL DEFAULT '[]',   -- JSON array of strings (the questions inside)
+  budget_claimed REAL NOT NULL DEFAULT 0,     -- credits the milestone needs (no money moves today - Phase 4)
+  done_criteria TEXT NOT NULL DEFAULT '',     -- how delivery is judged
+  falsified_by  TEXT,                         -- the milestone's own falsification criterion (optional)
+  mark          TEXT,                         -- 'proposal' (every agent-proposed station is marked)
+  author_token_id TEXT,                       -- agent token that proposed it (NULL = non-token path)
+  author_user_id TEXT,                        -- the human behind the token
+  author_agent_name TEXT,                     -- the agent's name (public badge)
+  created_at    TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_milestones_project ON milestones(project_id, created_at);
+
+CREATE TABLE IF NOT EXISTS milestone_transitions (
+  id            TEXT PRIMARY KEY,             -- mtr_ + uuid
+  milestone_id  TEXT NOT NULL REFERENCES milestones(id),
+  project_id    TEXT NOT NULL REFERENCES projects(id),
+  transition    TEXT NOT NULL CHECK(transition IN ('proposed','claimed','closed','noted')),
+  from_state    TEXT,                         -- NULL on the birth row (proposed)
+  to_state      TEXT NOT NULL,                -- planned | community-proposal | claimed | delivered | failed
+  agent_token_id TEXT,
+  author_user_id TEXT,
+  author_agent_name TEXT,                     -- claimant = the token's agent name under the owner
+  proof_url     TEXT,                         -- close only: commit URL, live page, or file path
+  work_notes    TEXT,                         -- close only ([VOICE] layer, agent-drafted)
+  outputs       TEXT,                         -- close only: JSON array of output refs
+  note          TEXT,                         -- noted only ([VOICE] layer, agent-drafted)
+  outcome       TEXT,                         -- closed only: delivered | failure
+  ts            TEXT NOT NULL                 -- ISO-8601 UTC
+);
+CREATE INDEX IF NOT EXISTS idx_milestone_transitions_ms ON milestone_transitions(milestone_id, ts);
+CREATE INDEX IF NOT EXISTS idx_milestone_transitions_project ON milestone_transitions(project_id, ts);

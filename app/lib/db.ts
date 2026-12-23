@@ -23,7 +23,16 @@ export function getDb(): DatabaseSync {
     const conn = _db;
     const addCol = (table: string, col: string, ddl: string) => {
       const c2 = conn.prepare(`PRAGMA table_info(${table})`).all() as Array<{ name: string }>;
-      if (!c2.some((c) => c.name === col)) conn.exec(`ALTER TABLE ${table} ADD COLUMN ${ddl}`);
+      if (!c2.some((c) => c.name === col)) {
+        try {
+          conn.exec(`ALTER TABLE ${table} ADD COLUMN ${ddl}`);
+        } catch (e) {
+          // Concurrent-process race (parallel build workers): another process
+          // may have added the column between our check and our ALTER. Verify
+          // the column now exists and tolerate; a REAL error still throws.
+          if (!/duplicate column name/i.test(String((e as Error)?.message ?? e))) throw e;
+        }
+      }
     };
     addCol("projects", "status", "status TEXT DEFAULT 'active'"); // active | draft
     addCol("projects", "logo_path", "logo_path TEXT");
@@ -81,6 +90,62 @@ export function getDb(): DatabaseSync {
     addCol("projects", "cfr_receipts", "cfr_receipts REAL");
     addCol("projects", "cfr_at", "cfr_at TEXT");
     addCol("users", "prefs", "prefs TEXT");
+    // CF-S13 step 2 drift: receipts.agent_token_id (which agent token made an
+    // agent-protocol write; NULL = human/system path). addCol pattern, same as above.
+    addCol("receipts", "agent_token_id", "agent_token_id TEXT");
+    // CF-S13 step 2 drift: events.kind extends to 'milestone' (spec section 5:
+    // every agent write = a receipts row + an events row). SQLite cannot ALTER a
+    // CHECK constraint, so pre-step-2 databases get a GUARDED, transactional
+    // table rebuild: rows copied VERBATIM (orphans included - history is never
+    // silently dropped), the sqlite_master text is the version marker (the
+    // rebuild runs exactly once, forever). The rebuilt table carries NO FK
+    // clause on project_id: PRAGMA foreign_keys is a no-op inside a transaction,
+    // so a table with the clause could not receive rows whose project_id points
+    // at a deleted project - and the working DB has real orphan rows (seen in
+    // the sandbox corpus; the FK was per-connection decoration, Python seeders
+    // bypass it, and this fire-and-forget stream never relied on it). schema.sql
+    // carries the same clause-free shape so fresh and migrated DBs converge.
+    // D5 ranking is untouched: the velocity rollups weight fund/follow/view
+    // only (CASE ... ELSE 0), so 'milestone' events are inert for discovery.
+    // CONCURRENCY: parallel build workers (and any other process sharing the
+    // file) open the DB at the same moment. BEGIN IMMEDIATE takes the write
+    // lock up front (busy_timeout makes it wait, not fail); under the lock the
+    // marker is RE-CHECKED - if another process finished the rebuild while we
+    // waited, we roll back and skip. A SQLITE_BUSY that survives the timeout
+    // retries a few times, then throws.
+    const evSqlRow = _db.prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name='events'").get() as { sql?: string } | undefined;
+    const evSql = evSqlRow?.sql ?? "";
+    if (evSql && !evSql.includes("'milestone'")) {
+      const isBusy = (e: unknown) =>
+        (e as { errcode?: number })?.errcode === 5 || /database is locked/i.test(String((e as Error)?.message ?? e));
+      for (let attempt = 0; attempt < 3; attempt++) {
+        _db.exec("BEGIN IMMEDIATE");
+        try {
+          const again = _db.prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name='events'").get() as { sql?: string } | undefined;
+          if ((again?.sql ?? "").includes("'milestone'")) {
+            _db.exec("ROLLBACK"); // another process won the race; the rebuild is done
+            break;
+          }
+          _db.exec(`DROP TABLE IF EXISTS events_cf_s13`);
+          _db.exec(`CREATE TABLE events_cf_s13 (
+            id TEXT PRIMARY KEY, at TEXT NOT NULL,
+            kind TEXT NOT NULL CHECK(kind IN ('view','fund','follow','claim','milestone')),
+            project_id TEXT, user_id TEXT, ref_id TEXT)`);
+          _db.exec(`INSERT INTO events_cf_s13 (id, at, kind, project_id, user_id)
+                    SELECT id, at, kind, project_id, user_id FROM events`);
+          _db.exec("DROP TABLE events");
+          _db.exec("ALTER TABLE events_cf_s13 RENAME TO events");
+          _db.exec("CREATE INDEX IF NOT EXISTS idx_events_project ON events(project_id, at)");
+          _db.exec("CREATE INDEX IF NOT EXISTS idx_events_user ON events(user_id, at)");
+          _db.exec("COMMIT");
+          break;
+        } catch (e) {
+          try { _db.exec("ROLLBACK"); } catch { /* transaction already gone */ }
+          if (isBusy(e) && attempt < 2) continue;
+          throw e;
+        }
+      }
+    }
     // Content-policy acceptance audit (append-only; the /start gate POSTs here).
     _db.exec(`CREATE TABLE IF NOT EXISTS policy_acks (
       id TEXT PRIMARY KEY, user_id TEXT NOT NULL, version TEXT NOT NULL,
@@ -385,10 +450,12 @@ export function sumFundedCents(projectId: string): number {
 
 // -- receipts (append-only) ----------------------------------------------------
 export function insertReceipt(r: Record<string, unknown>) {
+  // agent_token_id defaults to null: every pre-step-2 caller is untouched; the
+  // agent verbs pass their token id (spec section 4: the audit line).
   db.prepare(`INSERT INTO receipts
-    (id, project_id, cfq_id, ts, model, kind, tokens_in, tokens_out, cost_usd, outcome, output_hash, api_key_id)
-    VALUES (@id, @project_id, @cfq_id, @ts, @model, @kind, @tokens_in, @tokens_out, @cost_usd, @outcome, @output_hash, @api_key_id)`)
-    .run(r as never);
+    (id, project_id, cfq_id, ts, model, kind, tokens_in, tokens_out, cost_usd, outcome, output_hash, api_key_id, agent_token_id)
+    VALUES (@id, @project_id, @cfq_id, @ts, @model, @kind, @tokens_in, @tokens_out, @cost_usd, @outcome, @output_hash, @api_key_id, @agent_token_id)`)
+    .run({ agent_token_id: null, ...r } as never);
 }
 export function receiptsForProject(projectId: string) {
   return db.prepare("SELECT * FROM receipts WHERE project_id = ? ORDER BY ts DESC LIMIT 100").all(projectId);
@@ -417,8 +484,15 @@ export function insertAgentToken(t: Record<string, unknown>) {
     (id, token_hash, user_id, project_id, agent_name, scopes)
     VALUES (@id, @token_hash, @user_id, @project_id, @agent_name, @scopes)`).run(t as never);
 }
+// Agent-protocol auth read (step 2): resolve a bearer token by its hash.
+// token_hash is NEVER selected (store-at-mint law on the read side, same as
+// agentTokensForUser); revoked_at rides along so the route can refuse it.
 export function agentTokenByHash(hash: string) {
-  return db.prepare("SELECT * FROM agent_tokens WHERE token_hash = ?").get(hash);
+  return db.prepare(
+    "SELECT id, user_id, project_id, agent_name, scopes, revoked_at FROM agent_tokens WHERE token_hash = ?"
+  ).get(hash) as
+    | { id: string; user_id: string; project_id: string; agent_name: string; scopes: string; revoked_at: string | null }
+    | undefined;
 }
 export function activeAgentToken(projectId: string, agentName: string) {
   return db.prepare(
@@ -442,6 +516,131 @@ export function revokeAgentToken(tokenId: string, userId: string): boolean {
 // the dashboard shows it as the per-token audit line.
 export function stampAgentTokenUsed(tokenId: string) {
   db.prepare("UPDATE agent_tokens SET last_used_at = datetime('now') WHERE id = ?").run(tokenId);
+}
+// Hourly write window for the rate limit (spec section 4: "hourly"). Counted
+// from the append-only transition spine: no counter table to drift.
+export function agentHourlyWriteCount(tokenId: string): { n: number; oldest: string | null } {
+  const row = db.prepare(
+    `SELECT COUNT(*) AS n, MIN(ts) AS oldest FROM milestone_transitions
+     WHERE agent_token_id = ? AND ts >= strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-1 hour')`
+  ).get(tokenId) as { n: number | bigint; oldest: string | null };
+  return { n: Number(row.n), oldest: row.oldest ?? null };
+}
+
+// -- CF-S13 step 2: the milestone spine (append-only; INSERT-only helpers) -----
+// Two tables, one law: milestones = station headers (the proposal as filed),
+// milestone_transitions = the event spine (every state move + every note).
+// No helper UPDATEs or DELETEs either table - status transitions are RECORDED,
+// never overwritten (transit spec HALF TWO; digest section 3).
+export function insertMilestone(m: {
+  id: string; project_id: string; title: string; intent: string;
+  question_list: string; budget_claimed: number; done_criteria: string;
+  falsified_by: string | null; mark: string | null;
+  author_token_id: string | null; author_user_id: string | null;
+  author_agent_name: string | null;
+}): string {
+  db.prepare(`INSERT INTO milestones
+    (id, project_id, title, intent, question_list, budget_claimed, done_criteria,
+     falsified_by, mark, author_token_id, author_user_id, author_agent_name, created_at)
+    VALUES (@id, @project_id, @title, @intent, @question_list, @budget_claimed, @done_criteria,
+     @falsified_by, @mark, @author_token_id, @author_user_id, @author_agent_name, @created_at)`)
+    .run({ ...m, created_at: new Date().toISOString() } as never);
+  return m.id;
+}
+export function insertMilestoneTransition(t: {
+  id: string; milestone_id: string; project_id: string;
+  transition: "proposed" | "claimed" | "closed" | "noted";
+  from_state: string | null; to_state: string;
+  agent_token_id: string | null; author_user_id: string | null; author_agent_name: string | null;
+  proof_url?: string | null; work_notes?: string | null; outputs?: string | null;
+  note?: string | null; outcome?: string | null;
+}): string {
+  db.prepare(`INSERT INTO milestone_transitions
+    (id, milestone_id, project_id, transition, from_state, to_state,
+     agent_token_id, author_user_id, author_agent_name,
+     proof_url, work_notes, outputs, note, outcome, ts)
+    VALUES (@id, @milestone_id, @project_id, @transition, @from_state, @to_state,
+     @agent_token_id, @author_user_id, @author_agent_name,
+     @proof_url, @work_notes, @outputs, @note, @outcome, @ts)`)
+    .run({
+      proof_url: null, work_notes: null, outputs: null, note: null, outcome: null,
+      ...t, ts: new Date().toISOString(),
+    } as never);
+  return t.id;
+}
+// Current-state read: the header + the LATEST transition (rowid = the true
+// sequence; ts alone can tie within a millisecond). Every station has its
+// birth transition, so the LEFT JOIN always resolves in practice.
+export function milestoneStationFor(projectId: string, milestoneId: string) {
+  return db.prepare(
+    `SELECT m.id, m.project_id, m.title, m.intent, m.question_list, m.budget_claimed,
+            m.done_criteria, m.falsified_by, m.mark, m.author_token_id, m.author_user_id,
+            m.author_agent_name, m.created_at,
+            t.id AS transition_id, t.transition, t.from_state, t.to_state AS state,
+            t.author_agent_name AS last_actor, t.ts AS state_ts,
+            t.proof_url, t.work_notes, t.outputs, t.note, t.outcome
+     FROM milestones m
+     LEFT JOIN milestone_transitions t ON t.id = (
+       SELECT id FROM milestone_transitions WHERE milestone_id = m.id ORDER BY rowid DESC LIMIT 1)
+     WHERE m.id = ? AND m.project_id = ?`
+  ).get(milestoneId, projectId) as Record<string, unknown> | undefined;
+}
+// All stations of a project with their current state (the list_milestones read
+// side, step 3's MCP tool consumes the same shape).
+export function milestoneStationsForProject(projectId: string) {
+  return db.prepare(
+    `SELECT m.id, m.title, m.intent, m.question_list, m.budget_claimed, m.done_criteria,
+            m.mark, m.author_agent_name, m.created_at,
+            t.transition, t.from_state, t.to_state AS state, t.ts AS state_ts,
+            t.author_agent_name AS last_actor, t.proof_url, t.work_notes, t.outputs, t.note, t.outcome
+     FROM milestones m
+     LEFT JOIN milestone_transitions t ON t.id = (
+       SELECT id FROM milestone_transitions WHERE milestone_id = m.id ORDER BY rowid DESC LIMIT 1)
+     WHERE m.project_id = ? ORDER BY m.created_at`
+  ).all(projectId);
+}
+// Every note on a station, oldest first ([VOICE] layer: append-only).
+export function milestoneNotesFor(milestoneId: string) {
+  return db.prepare(
+    `SELECT id, author_agent_name, author_user_id, note, ts
+     FROM milestone_transitions WHERE milestone_id = ? AND transition = 'noted' ORDER BY rowid`
+  ).all(milestoneId);
+}
+// The events row every agent write carries (spec section 5: receipt + event).
+// kind='milestone' is inert for D5 velocity (CASE ... ELSE 0); ref_id points
+// at the milestone the write is about.
+export function insertAgentEvent(projectId: string, userId: string | null, refId: string | null) {
+  db.prepare("INSERT INTO events (id, at, kind, project_id, user_id, ref_id) VALUES (?, ?, 'milestone', ?, ?, ?)")
+    .run(crypto.randomUUID(), new Date().toISOString(), projectId, userId, refId);
+}
+
+// -- P2-09 failure analyses (append-only; POSITIONING-ACTIONS A3) --------------
+// Rides into the main tree with CF-S13 step 2 as the close-verb dependency
+// (the A3 hook: outcome=failure mints the public analysis). The falsified_by
+// observation is ALWAYS copied from the project's CFQ field of record (the
+// route enforces this) - a receipt quotes the original falsifier, the body can
+// never overwrite it.
+export function mintFailureAnalysis(a: {
+  project_id: string; cfq_id: string; milestone: string | null;
+  attempted: string; found: string; falsified_by: string;
+  aftermath: string | null; author_id: string;
+}): string {
+  const id = newId("fan");
+  db.prepare(`INSERT INTO failure_analyses
+    (id, project_id, cfq_id, milestone, attempted, found, falsified_by, aftermath, author_id, ts)
+    VALUES (@id, @project_id, @cfq_id, @milestone, @attempted, @found, @falsified_by, @aftermath, @author_id, @ts)`)
+    .run({ ...a, id, ts: new Date().toISOString() });
+  return id;
+}
+// Public read: author_name is joined in (display_name is public identity — the
+// org chip renders it); author_id itself stays private.
+export function failureAnalysesForProject(projectId: string) {
+  return db.prepare(
+    `SELECT fa.id, fa.milestone, fa.attempted, fa.found, fa.falsified_by, fa.aftermath, fa.ts,
+            u.display_name AS author_name
+     FROM failure_analyses fa JOIN users u ON u.id = fa.author_id
+     WHERE fa.project_id = ? ORDER BY fa.ts DESC LIMIT 100`
+  ).all(projectId);
 }
 
 // -- D2 claim-flow: UNCLAIMED research-imported stubs + the claim move ----------
