@@ -46,6 +46,7 @@
   "huggingface-hub",
   "model-optimizer",
   "claude-seo",
-  "muse-inference"
+  "muse-inference",
+  "nemotron"
  ]
 }
