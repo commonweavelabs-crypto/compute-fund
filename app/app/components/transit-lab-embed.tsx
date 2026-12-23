@@ -99,7 +99,10 @@ export function toLabData(stations: Station[]): unknown {
 // 16-step zoom, re-lands on every applyData) + zoom badge + V3-8 ranked
 // step-range grid/labels + cluster LOD (screen-space overlays outside the
 // zoom transform).
-const VERSION = 6;
+// v7 = V3-13: overdue planned stones — faded ring + 'DUE PASSED' tick + panel
+// 'OVERDUE - awaiting funding' badge + honest three-dates block (module edits
+// only; the payload shape here is unchanged).
+const VERSION = 7;
 
 export default function TransitLabEmbed({ stations }: { stations: Station[] }) {
   const frameRef = useRef<HTMLIFrameElement | null>(null);

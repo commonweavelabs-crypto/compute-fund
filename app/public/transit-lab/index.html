@@ -1,4 +1,4 @@
-<!-- LIVE MODULE v1.7 (2026-12-22): v1.6 + V3-7 locked default view (wheel=timeline scroll, full-height TODAY @40%, 16-step zoom) + zoom badge + V3-8 ranked grid/labels + cluster LOD. Revert artifact: v1.1-backup.html -->
+<!-- LIVE MODULE v1.8 (2026-12-22): v1.7 + V3-13 overdue planned stones (faded ring 0.5 + DUE PASSED tick + panel 'OVERDUE - awaiting funding' badge) + three-dates panel block (written/target/ran, '—' when absent). Revert artifact: v1.1-backup.html -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -156,7 +156,7 @@
 </head>
 <body>
 <header class="bar">
-  <div class="brand"><span class="mark">▚</span> COMPUTE FUND <span class="sub">/ PROJECT TRANSIT MAP</span><span class="pill" id="cf-dataset-pill" hidden>LIVE · LEDGER</span><span class="variant">V1.7 · STATE COLORS · SEARCH · V3-7 LOCKED DEFAULT · V3-8 GRID+CLUSTERS</span></div>
+  <div class="brand"><span class="mark">▚</span> COMPUTE FUND <span class="sub">/ PROJECT TRANSIT MAP</span><span class="pill" id="cf-dataset-pill" hidden>LIVE · LEDGER</span><span class="variant">V1.8 · STATE COLORS · SEARCH · V3-7 LOCKED DEFAULT · V3-8 GRID+CLUSTERS · V3-13 OVERDUE</span></div>
   <div id="summary" class="summary"></div>
 </header>
 <div class="toolbar">
@@ -742,6 +742,11 @@ function applyData(d){
       MS.forEach(m => { if(m.projectId === p.id) delete m.__peak; });
       if(del.length) del.reduce((a, b) => (b.__ord > a.__ord ? b : a)).__peak = true;
     });
+    /* V3-13: planned stones the clock HAS passed — their ledger ordinal sits
+       behind the running frontier (the newest in-flight milestone), unfunded.
+       Honest mark only: nothing moves, nothing is dropped (spec V3-13). */
+    const frontier = MS.reduce((a, m) => ((m.state === 'claimed' && m.__ord != null) ? Math.max(a, m.__ord) : a), -1);
+    MS.forEach(m => { delete m.__od; if(m.state === 'planned' && m.__ord != null && m.__ord >= 0 && m.__ord < frontier) m.__od = true; });
       TODAY = MS.length + 1;
       /* V3-7 DEFAULT VIEW: ranked/ordinal data always lands LOCKED on today —
          lock ON, ~16 ordinal steps visible (±8 around today) with the stones
@@ -1090,6 +1095,21 @@ function paintStation(s, g, today){
     el('circle', {class:'run-ar', cx, cy, r:r + 4.6, fill:'none', stroke:'var(--phos)',
                   'stroke-width':1.4, 'stroke-dasharray':'9 11', 'stroke-linecap':'round', opacity:.75}, g);
   } else if(m.state === 'planned'){
+    /* V3-13: a planned stone the clock passed (ordinal behind the running
+       frontier, still unfunded) keeps its hollow ring at HALF strength and
+       carries a tiny 'DUE PASSED' tick with an honest tooltip. The ring is
+       still exactly where the ledger put it — faded, not erased. */
+    if(m.__od){
+      g.classList.add('od');
+      g.setAttribute('opacity', ((p.id === sel ? 1 : styleOf(p.id).stOp) * .5).toFixed(2));
+      const tk = el('text', {class:'od-tick', x:cx, y:cy - r - 4.5, 'font-size':'6.5px',
+                             'letter-spacing':'.08em', fill:'var(--amber)', 'text-anchor':'middle'}, g);
+      tk.textContent = 'DUE PASSED';
+      const NS = 'http://www.w3.org/2000/svg';
+      const ti = tk.ownerDocument.createElementNS(NS, 'title');
+      ti.textContent = 'OVERDUE - awaiting funding';
+      tk.appendChild(ti);
+    }
     circ(r - .5, 'var(--bg)', 'var(--tx)', 1.8);      /* hollow off-white ring, dark fill */
   } else if(m.state === 'cancelled'){
     circ(r, 'var(--bg)', 'var(--red)', 1.6, '5 3');
@@ -1593,6 +1613,8 @@ function attach(g, s){
     if(m.state === 'proposed') extra = `<div class="m">+${m.supporters} supporters — in ${p.name}'s proposals tray</div>`;
     else if(m.state === 'claimed' && Date.parse(m.runDate) < TODAY)
       extra = `<div class="m" style="color:var(--amber)">past its date (${m.runDate})</div>`;
+    else if(m.state === 'planned' && m.__od)
+      extra = `<div class="m" style="color:var(--amber)">OVERDUE - awaiting funding</div>`;
     return `<div class="t">${esc(m.title)}</div>` +
            `<div class="m">${esc(p.name)} · <span style="color:${stateColor(m,p)}">${STATE_WORD[m.state]}</span></div>` +
            `<div class="m">${esc(dateTxt(m))} · budget ${m.budget} cr</div>` + extra;
@@ -1626,18 +1648,28 @@ function openPanel(m){
   const spent = rs.reduce((a, r) => a + (r.cost || 0), 0);
   const costN = rs.map(r => r.cost);
   const past = m.state === 'claimed' && m.runDate && Date.parse(m.runDate) < TODAY;
+  const odPlan = m.state === 'planned' && !!m.__od;   /* V3-13: the clock passed it, still unfunded */
   const sc = stateColor(m, p);
   let h = '';
   h += `<button class="close" id="panel-close" aria-label="close panel">CLOSE</button>`;
   h += `<div class="proj"><span class="dot" style="background:${p.color}"></span><span style="color:${p.color}">${esc(p.name)}</span>` +
        `<span class="stword" style="color:${sc};border-color:${sc}">${STATE_WORD[m.state]}</span>` +
-       (past ? `<span class="stword" style="color:var(--amber);border-color:var(--amber)">PAST ITS DATE</span>` : '') + `</div>`;
+       (past ? `<span class="stword" style="color:var(--amber);border-color:var(--amber)">PAST ITS DATE</span>` : '') +
+       (odPlan ? `<span class="stword" style="color:var(--amber);border-color:var(--amber)">OVERDUE - awaiting funding</span>` : '') + `</div>`;
   h += `<h2>${esc(m.title)}</h2>`;
 
   h += `<section><h4>WHAT IT WAS GOING TO RUN</h4><p>${esc(m.work || 'the ledger carries no further description for this milestone')}</p>` +
        `<p style="margin-top:6px"><span style="color:var(--tx-dim)">DONE WHEN:</span> ${esc(m.done || '—')}</p>` +
        `<div class="kv" style="margin-top:8px"><span class="k">RUN DATE</span><span class="v ${past?'amber':''}">${m.runDate ? esc(m.runDate) + (past ? ' — past its date' : '') : (m.state==='planned' ? 'no run date set — sits on the horizon' : '—')}</span></div>` +
        `<div class="kv"><span class="k">BUDGET</span><span class="v">${m.budget == null ? '—' : m.budget + ' cr'}</span></div></section>`;
+
+  /* V3-13: the three dates — written / target / ran. Honest fields only: '—'
+     when the ledger carries no date. RAN = the latest receipt moment. */
+  const ranDate = rs.reduce((a, r) => (r.at ? r.at : a), null);
+  h += `<section><h4>THE DATES</h4>` +
+       `<div class="kv"><span class="k">WRITTEN</span><span class="v">${m.writtenAt ? esc(m.writtenAt) : '—'}</span></div>` +
+       `<div class="kv"><span class="k">TARGET</span><span class="v">${m.runDate ? esc(m.runDate) : '—'}</span></div>` +
+       `<div class="kv"><span class="k">RAN</span><span class="v">${ranDate ? esc(ranDate) : '—'}</span></div></section>`;
 
   h += `<section><h4>WHAT ACTUALLY RAN</h4>`;
   if(rs.length){
