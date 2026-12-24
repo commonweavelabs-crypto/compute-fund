@@ -24,6 +24,8 @@ Note: after Leah VO renders, Gui approves for video treatment w/ initial frames.
 
 6. CF019-the-1.5b-tip-jar-that-isnt-one.md - APPROVED v4 (Gui: layers + public framing; 'Great, the script is much better')
 
+7. CF020-five-hobbies-reframe.md - APPROVED ('Yes please add this script to the queue') - the viral-hobbies reframe for the organic lane
+
 ## NEW SCRIPTS DRAFTED (readback-first)
 - CF014-fork-is-a-citation.md (DRAFT)
 - CF015-one-stone-story.md (DRAFT)
