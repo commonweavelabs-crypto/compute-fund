@@ -19,6 +19,7 @@ import { useEffect, useState } from "react";
 
 type Draft = {
   id: string; title: string; intent: string; state: string | null;
+  reason: string | null;
   created_at: string; author_name: string | null; author_standing: number;
   endorsements: number; endorsement_energy: number;
   via: "agent" | "community";
@@ -32,6 +33,7 @@ type Thread = {
 
 type View = {
   project: { slug: string; name: string };
+  is_owner: boolean;
   tray: Draft[];
   channels: { threads: Thread[]; report_count: number };
   digest: {
@@ -43,8 +45,69 @@ type View = {
     };
     top_drafts: Draft[];
     draft_count: number;
+    cancelled_count: number;
   };
 };
+
+// CF-S28 step 4 (spec V3-17): the OWNER-CANCEL door per tray draft - "only
+// owners cancel" (the payload's is_owner gates the control; the SERVER stays
+// the law - a stranger's POST 403s naming the rule). "cancelled/abandoned =
+// owner ended it, with a reason (stone stays on the line)" + cancel-never-
+// delete: the reason is REQUIRED (the flag-reason min-4 mirrored client-side)
+// and the cancelled stone STAYS in the tray, rendered honestly. Refresh-after-
+// post = the append-only law made visible: a NEW transition appears, nothing
+// edited in place. The honeypot input rides the family pattern (bots fill
+// the hidden email field -> the server 400s, nothing stored).
+function CancelDraftButton({ slug, milestoneId, onPosted }: {
+  slug: string; milestoneId: string; onPosted: () => void;
+}) {
+  const [reason, setReason] = useState("");
+  const [email, setEmail] = useState(""); // honeypot (the CF-S29 precedent) - humans never fill it
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const reasonOk = reason.trim().length >= 4;
+  async function cancel() {
+    setBusy(true); setMsg(null);
+    try {
+      const r = await fetch("/api/listen/cancel", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ project_slug: slug, milestone_id: milestoneId, reason, email }),
+      });
+      const j = await r.json().catch(() => ({}));
+      if (r.ok) {
+        setMsg({ ok: true, text: "cancelled - the stone stays on the line (cancel-never-delete); the reason is on the spine." });
+        setReason("");
+        onPosted();
+      } else {
+        setMsg({ ok: false, text: j.error ?? `the cancellation was refused (${r.status}).` });
+      }
+    } catch {
+      setMsg({ ok: false, text: "network error - nothing was stored." });
+    }
+    setBusy(false);
+  }
+  return (
+    <div style={{ marginTop: 8 }}>
+      <input className="mono" style={{ width: "100%", boxSizing: "border-box", padding: "6px 9px", borderRadius: 8, border: "1px solid rgba(128,128,128,0.35)", background: "rgba(128,128,128,0.06)", color: "inherit", fontSize: "0.74rem" }}
+        placeholder="cancel reason - REQUIRED (min 4)" value={reason}
+        onChange={(e) => setReason(e.target.value)} />
+      {/* honeypot: hidden from humans, bots fill it -> the server 400s (CF-S29 precedent) */}
+      <input type="text" name="email" value={email} onChange={(e) => setEmail(e.target.value)}
+        tabIndex={-1} autoComplete="off" aria-hidden="true"
+        style={{ position: "absolute", left: "-9999px", width: 1, height: 1, opacity: 0 }} />
+      <button type="button" disabled={busy || !reasonOk} onClick={cancel}
+        style={{ marginTop: 6, padding: "4px 10px", borderRadius: 8, border: "1px solid rgba(200,80,80,0.5)", background: "rgba(200,80,80,0.12)", cursor: "pointer", fontSize: "0.7rem" }}>
+        {busy ? "cancelling…" : "CANCEL - reason required"}
+      </button>
+      {msg && (
+        <p className="mono" style={{ fontSize: "0.7rem", margin: "6px 0 0", opacity: msg.ok ? 0.85 : 0.75 }}>
+          {msg.text}
+        </p>
+      )}
+    </div>
+  );
+}
 
 // CF-S28 step 3 (spec V3-17): the ENDORSE affordance per tray draft - a
 // signed-in user's endorsement is REAL ENERGY per the trust ladder. One
@@ -317,7 +380,20 @@ export default function ListenPage({ params }: { params: Promise<{ slug: string 
                   [{d.via} · {d.state ?? "—"} · by {d.author_name ?? "anonymous"} · standing {d.author_standing} · endorsed {d.endorsements}× (energy {d.endorsement_energy})]
                 </span>
                 <p style={{ margin: "6px 0 0", opacity: 0.85 }}>{d.intent}</p>
+                {/* CF-S28 step 4 (V3-11): the cancelled stone STAYS on the
+                    line - rendered honestly with the owner's reason. */}
+                {d.state === "cancelled" && (
+                  <p className="mono" style={{ fontSize: "0.7rem", margin: "6px 0 0", opacity: 0.8 }}>
+                    CANCELLED - reason: {d.reason ?? "—"} (the stone stays on the line - cancel-never-delete).
+                  </p>
+                )}
                 <EndorseButton slug={view.project.slug} milestoneId={d.id} signedIn={signedIn} onPosted={reload} />
+                {/* CF-S28 step 4: the owner's CANCEL door (the server stays
+                    the law - is_owner gates the control, a stranger's POST
+                    403s naming the rule; only the review lane is cancellable). */}
+                {view.is_owner && (d.state === "community-proposal" || d.state === "planned") && (
+                  <CancelDraftButton slug={view.project.slug} milestoneId={d.id} onPosted={reload} />
+                )}
               </div>
             ))}
             <form onSubmit={submitDraft} style={{ marginTop: 14 }}>
@@ -395,6 +471,13 @@ export default function ListenPage({ params }: { params: Promise<{ slug: string 
               {view.digest.top_drafts.length > 0 && (
                 <p style={{ margin: 0 }}>
                   top endorsed drafts (real energy first): {view.digest.top_drafts.map((d) => `${d.title} (${d.endorsements}× endorsed, energy ${d.endorsement_energy} · ${d.author_name ?? "anonymous"}, standing ${d.author_standing})`).join(" · ")}
+                </p>
+              )}
+              {/* CF-S28 step 4: the honest cancelled tally - a decided draft
+                  leaves the ranking (cancel-never-delete: the stone stays). */}
+              {view.digest.cancelled_count > 0 && (
+                <p style={{ margin: "6px 0 0" }}>
+                  cancelled: {view.digest.cancelled_count} (the stone stays on the line - cancel-never-delete; a decided draft is not a promotion candidate).
                 </p>
               )}
             </div>

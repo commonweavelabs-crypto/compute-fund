@@ -208,9 +208,14 @@ CREATE TABLE IF NOT EXISTS milestone_transitions (
   id            TEXT PRIMARY KEY,             -- mtr_ + uuid
   milestone_id  TEXT NOT NULL REFERENCES milestones(id),
   project_id    TEXT NOT NULL REFERENCES projects(id),
-  transition    TEXT NOT NULL CHECK(transition IN ('proposed','claimed','closed','noted')),
+  -- CF-S28 step 4: 'cancelled' joins the transition vocabulary (V3-17 'only
+  -- owners cancel' + cancel-never-delete: the stone stays on the line). The
+  -- owner's reason rides as DATA on the row that ended the station (the v2
+  -- brainstorm names the state 'cancelled-with-reason'; ONE state + the
+  -- reason as data - recorded on the CF-S28 ledger row).
+  transition    TEXT NOT NULL CHECK(transition IN ('proposed','claimed','closed','noted','cancelled')),
   from_state    TEXT,                         -- NULL on the birth row (proposed)
-  to_state      TEXT NOT NULL,                -- planned | community-proposal | claimed | delivered | failed
+  to_state      TEXT NOT NULL,                -- planned | community-proposal | claimed | delivered | failed | cancelled
   agent_token_id TEXT,
   author_user_id TEXT,
   author_agent_name TEXT,                     -- claimant = the token's agent name under the owner
@@ -219,6 +224,7 @@ CREATE TABLE IF NOT EXISTS milestone_transitions (
   outputs       TEXT,                         -- close only: JSON array of output refs
   note          TEXT,                         -- noted only ([VOICE] layer, agent-drafted)
   outcome       TEXT,                         -- closed only: delivered | failure
+  reason        TEXT,                         -- cancelled only: the owner's reason string (CF-S28 step 4)
   ts            TEXT NOT NULL                 -- ISO-8601 UTC
 );
 CREATE INDEX IF NOT EXISTS idx_milestone_transitions_ms ON milestone_transitions(milestone_id, ts);

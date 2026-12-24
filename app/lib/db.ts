@@ -163,6 +163,64 @@ export function getDb(): DatabaseSync {
       id TEXT PRIMARY KEY, kind TEXT NOT NULL, subject TEXT NOT NULL,
       body TEXT NOT NULL, email TEXT, user_id TEXT, url TEXT,
       status TEXT NOT NULL DEFAULT 'new', at TEXT NOT NULL DEFAULT (datetime('now')))`);
+    // CF-S28 step 4 drift: milestone_transitions.transition CHECK extends to
+    // 'cancelled' (the owner-cancel mechanic - V3-17 'only owners cancel' +
+    // cancel-never-delete: the reason rides as DATA on the transition row
+    // that ended the station). SQLite cannot ALTER a CHECK constraint, so
+    // pre-step-4 databases get the SAME guarded transactional rebuild as the
+    // events CHECK above: rows copied VERBATIM (history is never silently
+    // dropped), the sqlite_master text is the version marker (the rebuild
+    // runs exactly once, forever). FK clauses are per-connection decoration
+    // (no PRAGMA foreign_keys anywhere in this file), so the verbatim copy
+    // never trips them. The reason column rides the new table shape; the
+    // addCol below covers the race where a parallel process added it first.
+    const mtSqlRow = _db.prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name='milestone_transitions'").get() as { sql?: string } | undefined;
+    const mtSql = mtSqlRow?.sql ?? "";
+    if (mtSql && !mtSql.includes("'cancelled'")) {
+      const isBusy = (e: unknown) =>
+        (e as { errcode?: number })?.errcode === 5 || /database is locked/i.test(String((e as Error)?.message ?? e));
+      for (let attempt = 0; attempt < 3; attempt++) {
+        _db.exec("BEGIN IMMEDIATE");
+        try {
+          const again = _db.prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name='milestone_transitions'").get() as { sql?: string } | undefined;
+          if ((again?.sql ?? "").includes("'cancelled'")) {
+            _db.exec("ROLLBACK"); // another process won the race; the rebuild is done
+            break;
+          }
+          _db.exec(`DROP TABLE IF EXISTS milestone_transitions_cf_s28`);
+          _db.exec(`CREATE TABLE milestone_transitions_cf_s28 (
+            id TEXT PRIMARY KEY,
+            milestone_id TEXT NOT NULL REFERENCES milestones(id),
+            project_id TEXT NOT NULL REFERENCES projects(id),
+            transition TEXT NOT NULL CHECK(transition IN ('proposed','claimed','closed','noted','cancelled')),
+            from_state TEXT, to_state TEXT NOT NULL,
+            agent_token_id TEXT, author_user_id TEXT, author_agent_name TEXT,
+            proof_url TEXT, work_notes TEXT, outputs TEXT, note TEXT, outcome TEXT,
+            reason TEXT, ts TEXT NOT NULL)`);
+          _db.exec(`INSERT INTO milestone_transitions_cf_s28
+            (id, milestone_id, project_id, transition, from_state, to_state,
+             agent_token_id, author_user_id, author_agent_name,
+             proof_url, work_notes, outputs, note, outcome, ts)
+            SELECT id, milestone_id, project_id, transition, from_state, to_state,
+             agent_token_id, author_user_id, author_agent_name,
+             proof_url, work_notes, outputs, note, outcome, ts
+            FROM milestone_transitions`);
+          _db.exec("DROP TABLE milestone_transitions");
+          _db.exec("ALTER TABLE milestone_transitions_cf_s28 RENAME TO milestone_transitions");
+          _db.exec("CREATE INDEX IF NOT EXISTS idx_milestone_transitions_ms ON milestone_transitions(milestone_id, ts)");
+          _db.exec("CREATE INDEX IF NOT EXISTS idx_milestone_transitions_project ON milestone_transitions(project_id, ts)");
+          _db.exec("COMMIT");
+          break;
+        } catch (e) {
+          try { _db.exec("ROLLBACK"); } catch { /* transaction already gone */ }
+          if (isBusy(e) && attempt < 2) continue;
+          throw e;
+        }
+      }
+    }
+    // CF-S28 step 4: the owner's cancel reason (the addCol pattern - race
+    // tolerant; pre-existing rows stay NULL forever, no backfill).
+    addCol("milestone_transitions", "reason", "reason TEXT");
     const projCols = conn.prepare("PRAGMA table_info(projects)").all() as Array<{ name: string }>;
     if (!projCols.some((c) => c.name === "created_at")) {
       // backfill = slug timestamp: created_at takes the slug itself as a stable,
@@ -748,21 +806,25 @@ export function insertMilestone(m: {
 }
 export function insertMilestoneTransition(t: {
   id: string; milestone_id: string; project_id: string;
-  transition: "proposed" | "claimed" | "closed" | "noted";
+  // CF-S28 step 4: 'cancelled' joins the vocabulary (the owner-cancel door -
+  // the agent verb routes keep passing the four protocol verbs).
+  transition: "proposed" | "claimed" | "closed" | "noted" | "cancelled";
   from_state: string | null; to_state: string;
   agent_token_id: string | null; author_user_id: string | null; author_agent_name: string | null;
   proof_url?: string | null; work_notes?: string | null; outputs?: string | null;
   note?: string | null; outcome?: string | null;
+  reason?: string | null; // cancelled only: the owner's reason string (CF-S28 step 4)
 }): string {
   db.prepare(`INSERT INTO milestone_transitions
     (id, milestone_id, project_id, transition, from_state, to_state,
      agent_token_id, author_user_id, author_agent_name,
-     proof_url, work_notes, outputs, note, outcome, ts)
+     proof_url, work_notes, outputs, note, outcome, reason, ts)
     VALUES (@id, @milestone_id, @project_id, @transition, @from_state, @to_state,
      @agent_token_id, @author_user_id, @author_agent_name,
-     @proof_url, @work_notes, @outputs, @note, @outcome, @ts)`)
+     @proof_url, @work_notes, @outputs, @note, @outcome, @reason, @ts)`)
     .run({
       proof_url: null, work_notes: null, outputs: null, note: null, outcome: null,
+      reason: null,
       ...t, ts: new Date().toISOString(),
     } as never);
   return t.id;

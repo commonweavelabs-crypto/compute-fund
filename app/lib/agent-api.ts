@@ -250,7 +250,12 @@ export function withProjectWriteLock<T>(projectId: string, fn: () => T | Promise
 export function receiptedWrite(opts: {
   projectId: string;
   cfqId: string;
-  verb: WriteVerb;
+  // CF-S28 step 4: 'cancel' joins the verb vocabulary HERE only - the
+  // owner-human door (V3-17 'only owners cancel'). WRITE_VERBS and the four
+  // agent verb routes keep their WriteVerb type (the scopes law is untouched:
+  // no agent token can ever carry a 'cancel' scope - cancel-never-delete is
+  // an owner/human action, MCP spec section 3).
+  verb: WriteVerb | "cancel";
   // CF-S28: the community voice path rides the SAME single write path -
   // tokenId null = the human/system receipts law (the schema comment:
   // "NULL = human/system path"). The agent path always passes its token id

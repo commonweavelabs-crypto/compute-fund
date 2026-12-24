@@ -47,6 +47,10 @@ export type TrayDraft = {
   done_criteria: string;
   falsified_by: string | null;
   state: string | null;
+  // CF-S28 step 4: the owner's cancel reason - set ONLY on a cancelled
+  // station (the reason rides the transition that ended it; cancel-never-
+  // delete: the stone stays on the line, the tray keeps it).
+  reason: string | null;
   created_at: string;
   author_name: string | null;
   author_standing: number;
@@ -144,6 +148,52 @@ export function endorseDraft(a: {
   return { id, standing, created_at };
 }
 
+// CF-S28 step 4: the OWNER-CANCEL write law (spec V3-17: "flags are
+// per-milestone signals ... never automatic cancellations (only owners
+// cancel)"; V3-11 glossary: "cancelled/abandoned = owner ended it, with a
+// reason (stone stays on the line)"; cancel-never-delete). The route gates
+// first (sign-in, OWNER gate, review-lane target law, already-cancelled 409,
+// reason, rate limit); this is the write law only. The cancel is a spine
+// STATE WRITE - it rides receiptedWrite (the human/system path: tokenId
+// NULL, model 'owner-voice' honest attribution, the community-voice
+// sibling): NO receipt-less mutation, ever. INSERT-only: the cancel is a
+// NEW transition ('cancelled' + the reason as DATA on the row); the station
+// and its history are never UPDATEd/DELETEd - the stone stays on the line.
+export function ownerCancelDraft(a: {
+  projectId: string;
+  cfqId: string;
+  milestoneId: string;
+  fromState: string | null;
+  userId: string;
+  reason: string;
+}): { receiptId: string; state: string } {
+  const receiptId = receiptedWrite({
+    projectId: a.projectId,
+    cfqId: a.cfqId,
+    verb: "cancel", // widened ONLY here (receiptedWrite opts) - never a token scope
+    tokenId: null, // the owner-human path (receipts schema: NULL = human/system)
+    model: "owner-voice", // honest attribution - the community-voice sibling
+    userId: a.userId,
+    milestoneId: a.milestoneId,
+    receiptOutcome: "success",
+    mutate: () => {
+      insertMilestoneTransition({
+        id: newId("mtr"),
+        milestone_id: a.milestoneId,
+        project_id: a.projectId,
+        transition: "cancelled",
+        from_state: a.fromState,
+        to_state: "cancelled",
+        agent_token_id: null,
+        author_user_id: a.userId,
+        author_agent_name: null,
+        reason: a.reason,
+      });
+    },
+  });
+  return { receiptId, state: "cancelled" };
+}
+
 // The tray (PROPOSE channel): every mark-'proposal' station on the project's
 // spine - community AND agent drafts alike (V3-11: "community/agent drafts
 // for the OWNER'S review, living in the proposal tray") - with author +
@@ -157,7 +207,7 @@ export function trayForProject(projectId: string, slug: string): TrayDraft[] {
   const rows = db.prepare(
     `SELECT m.id, m.title, m.intent, m.question_list, m.budget_claimed, m.done_criteria,
             m.falsified_by, m.author_user_id, m.author_token_id, m.created_at,
-            t.to_state AS state, u.display_name AS author_name,
+            t.to_state AS state, t.reason AS reason, u.display_name AS author_name,
             (SELECT COUNT(*) FROM draft_endorsements e WHERE e.milestone_id = m.id) AS endorsements,
             (SELECT COALESCE(SUM(e.standing_snapshot), 0) FROM draft_endorsements e WHERE e.milestone_id = m.id) AS endorsement_energy
      FROM milestones m
@@ -170,7 +220,7 @@ export function trayForProject(projectId: string, slug: string): TrayDraft[] {
     id: string; title: string; intent: string; question_list: string;
     budget_claimed: number; done_criteria: string; falsified_by: string | null;
     author_user_id: string | null; author_token_id: string | null; created_at: string;
-    state: string | null; author_name: string | null;
+    state: string | null; reason: string | null; author_name: string | null;
     endorsements: number; endorsement_energy: number;
   }>;
   return rows.map((r) => {
@@ -188,6 +238,7 @@ export function trayForProject(projectId: string, slug: string): TrayDraft[] {
       done_criteria: r.done_criteria,
       falsified_by: r.falsified_by,
       state: r.state,
+      reason: r.reason,
       created_at: r.created_at,
       author_name: r.author_name,
       author_standing: r.author_user_id ? stoneWeight(r.author_user_id, slug) : 0,
@@ -292,11 +343,15 @@ export function ownerSignalsFor(projectId: string, slug: string, tray: TrayDraft
   ).all(projectId) as Array<{ kind: string; n: number; standing: number }>;
   const kindOf = (k: string) =>
     byKind.find((r) => r.kind === k) ?? { kind: k, n: 0, standing: 0 };
-  const topDrafts = [...tray].sort((a, b) =>
-    b.endorsement_energy - a.endorsement_energy
-    || b.author_standing - a.author_standing
-    || b.created_at.localeCompare(a.created_at)
-  ).slice(0, 10);
+  const topDrafts = [...tray]
+    // CF-S28 step 4: a DECIDED draft is not a promotion candidate - cancelled
+    // stones stay in the tray (cancel-never-delete) but leave the ranking.
+    .filter((d) => d.state !== "cancelled")
+    .sort((a, b) =>
+      b.endorsement_energy - a.endorsement_energy
+      || b.author_standing - a.author_standing
+      || b.created_at.localeCompare(a.created_at)
+    ).slice(0, 10);
   return {
     flagged_milestones: flaggedWithTitles,
     sentiment: {
@@ -306,5 +361,8 @@ export function ownerSignalsFor(projectId: string, slug: string, tray: TrayDraft
     },
     top_drafts: topDrafts,
     draft_count: tray.length,
+    // CF-S28 step 4: the honest cancelled tally - the stones stay on the
+    // line (cancel-never-delete), the digest counts them without ranking them.
+    cancelled_count: tray.filter((d) => d.state === "cancelled").length,
   };
 }

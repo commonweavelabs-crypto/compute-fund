@@ -44,6 +44,13 @@ export async function GET(req: Request, ctx: { params: Promise<{ slug: string }>
   const { slug } = await ctx.params;
   const project = await visibleProject(slug);
   if (!project) return NextResponse.json({ error: "Unknown project." }, { status: 404 });
+  // CF-S28 step 4: is_owner (server-computed from the session - the CANCEL
+  // control is the owner's door, V3-17 'only owners cancel'). The route
+  // already reads the cookie for the cacheComponents law; the payload stays
+  // the ONE public read (the digest law is unchanged - it ships to everyone,
+  // the owner's CANCEL door is gated at the WRITE route, never here).
+  const user = (await currentUser()) as { id: string } | null;
+  const isOwner = Boolean(user && project.owner_id === user.id);
   const tray = trayForProject(project.id, project.slug);
   const channels = channelsForProject(project.id, project.slug);
   const digest = ownerSignalsFor(project.id, project.slug, tray);
@@ -51,6 +58,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ slug: string }>
     {
       ok: true,
       project: { slug: project.slug, name: project.name },
+      is_owner: isOwner,
       tray,
       channels,
       digest,
