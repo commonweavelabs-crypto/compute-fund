@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { db } from "../../../lib/db";
 import { currentUser } from "../../../lib/auth";
-import { decisionsForMilestone, castVote } from "../../../lib/decisions";
+import { decisionsForMilestone, decisionsForProject, castVote } from "../../../lib/decisions";
 import { milestoneIdExistsForProject } from "../../../lib/milestones";
 
 // CF-S35 step 1: the decision API (spec V3-24 + V3-24.1, MILESTONE-TRANSIT-AGENT-SPEC.md
@@ -50,22 +50,29 @@ export async function GET(req: Request) {
   const url = new URL(req.url);
   const slug = (url.searchParams.get("project") ?? "").trim();
   const milestoneId = (url.searchParams.get("milestone") ?? "").trim();
-  if (!slug || !milestoneId) {
+  if (!slug) {
     return NextResponse.json(
-      { error: "Both project and milestone are required." }, { status: 400 }
+      { error: "project is required." }, { status: 400 }
     );
   }
   const project = await visibleProject(slug);
   if (!project) return NextResponse.json({ error: "Unknown project." }, { status: 404 });
-  if (!milestoneIdExistsForProject(project.id, milestoneId)) {
-    return NextResponse.json(
-      { error: "That milestone is not on this project (spine or ledger)." }, { status: 400 }
-    );
-  }
   const viewer = (await currentUser()) as { id: string } | null;
   const viewerIsOwner = !!viewer && viewer.id === project.owner_id;
-  // Lazy window evaluation happens inside the lib on every touch.
-  const decisions = decisionsForMilestone(project.id, milestoneId, viewerIsOwner);
+  // CF-S35 step 2: the milestone param is OPTIONAL - present = the step-1
+  // per-milestone feed (unchanged laws); absent = the project-wide feed (the
+  // same laws via the shared mapper, ONE SOURCE). Lazy window evaluation
+  // happens inside the lib on every touch.
+  if (milestoneId) {
+    if (!milestoneIdExistsForProject(project.id, milestoneId)) {
+      return NextResponse.json(
+        { error: "That milestone is not on this project (spine or ledger)." }, { status: 400 }
+      );
+    }
+    const decisions = decisionsForMilestone(project.id, milestoneId, viewerIsOwner, viewer?.id);
+    return NextResponse.json({ ok: true, count: decisions.length, decisions });
+  }
+  const decisions = decisionsForProject(project.id, viewerIsOwner, viewer?.id);
   return NextResponse.json({ ok: true, count: decisions.length, decisions });
 }
 

@@ -95,6 +95,10 @@ export type DecisionView = {
   created_at: string;
   resolved_at: string | null;
   tally: DecisionTally | null;
+  // CF-S35 step 2: viewer-relative state (the card renders without a second
+  // law - both flags are server-computed, ONE SOURCE in lib/decisions.ts).
+  voted: boolean;
+  manageable: boolean;
 };
 
 function iso(dt: Date): string {
@@ -557,10 +561,66 @@ export function reopenDecision(a: { decisionId: string; projectId: string }): De
 // The read path (lazy evaluation on every touch - the window machine lives
 // here, never in the routes). VISIBILITY LAW (V3-24.1): community + platform
 // decisions are public; owner-scope decisions are NEVER visible to non-owners.
+// ONE SOURCE: the per-milestone feed and the project-wide feed share the same
+// mapper + the same laws - never a second implementation.
+function manageableFor(scope: string, kind: string, viewerIsOwner: boolean): boolean {
+  // Derived beside resolveByOwner (the SAME file): the owner resolves everything
+  // EXCEPT community yesno/choice, which resolve by the vote law. The card
+  // gates its manage controls on this flag; the server law never moves.
+  return viewerIsOwner && !(scope === "community" && kind !== "text");
+}
+
+function decisionViewFromRow(
+  evaluated: DecisionRow,
+  projectId: string,
+  viewerIsOwner: boolean,
+  voted: boolean
+): DecisionView {
+  return {
+    id: evaluated.id,
+    milestone_id: evaluated.milestone_id,
+    scope: evaluated.scope,
+    question: evaluated.question,
+    kind: evaluated.kind,
+    options: JSON.parse(evaluated.options),
+    status: evaluated.status,
+    resolution: evaluated.resolution,
+    window_closes_at: evaluated.window_closes_at,
+    created_at: evaluated.created_at,
+    resolved_at: evaluated.resolved_at,
+    tally: evaluated.scope === "community" ? tallyFor(evaluated.id, projectId, evaluated.kind) : null,
+    // CF-S35 step 2: the viewer's own state - the card shows "your vote is
+    // recorded" instead of re-offering a vote the UNIQUE law would refuse.
+    voted,
+    manageable: manageableFor(evaluated.scope, evaluated.kind, viewerIsOwner),
+  };
+}
+
+// The viewer's own votes across a set of decisions - ONE batch query per read.
+function votedDecisionIds(userId: string | null | undefined, decisionIds: string[]): Set<string> {
+  const out = new Set<string>();
+  if (!userId || decisionIds.length === 0) return out;
+  const placeholders = decisionIds.map(() => "?").join(",");
+  const rows = db
+    .prepare(
+      `SELECT decision_id FROM decision_votes WHERE user_id = ? AND decision_id IN (${placeholders})`
+    )
+    .all(userId, ...decisionIds) as Array<{ decision_id: string }>;
+  for (const r of rows) out.add(r.decision_id);
+  return out;
+}
+
+// The visibility law, ONE SOURCE: an owner-scope decision is visible only
+// to the owner; everything else is public (V3-24.1).
+function ownerScopeVisible(r: DecisionRow, viewerIsOwner: boolean): boolean {
+  return r.scope !== "owner" || viewerIsOwner;
+}
+
 export function decisionsForMilestone(
   projectId: string,
   milestoneId: string,
-  viewerIsOwner: boolean
+  viewerIsOwner: boolean,
+  viewerId?: string | null
 ): DecisionView[] {
   const rows = db
     .prepare(
@@ -569,24 +629,38 @@ export function decisionsForMilestone(
        ORDER BY created_at, rowid`
     )
     .all(projectId, milestoneId) as DecisionRow[];
+  const visible = rows.filter((r) => ownerScopeVisible(r, viewerIsOwner)); // the community never sees owner-scope
+  const voted = votedDecisionIds(viewerId, visible.map((r) => r.id));
   const out: DecisionView[] = [];
-  for (const r of rows) {
-    if (r.scope === "owner" && !viewerIsOwner) continue; // the community never sees it
+  for (const r of visible) {
     const evaluated = evaluateDecision(r.id) ?? r;
-    out.push({
-      id: evaluated.id,
-      milestone_id: evaluated.milestone_id,
-      scope: evaluated.scope,
-      question: evaluated.question,
-      kind: evaluated.kind,
-      options: JSON.parse(evaluated.options),
-      status: evaluated.status,
-      resolution: evaluated.resolution,
-      window_closes_at: evaluated.window_closes_at,
-      created_at: evaluated.created_at,
-      resolved_at: evaluated.resolved_at,
-      tally: evaluated.scope === "community" ? tallyFor(evaluated.id, projectId, evaluated.kind) : null,
-    });
+    out.push(decisionViewFromRow(evaluated, projectId, viewerIsOwner, voted.has(r.id)));
+  }
+  return out;
+}
+
+// CF-S35 step 2: the project-wide feed - every decision on every milestone of
+// a project, the SAME laws (visibility + lazy window + tally + voted) via the
+// shared mapper. The milestone card surface consumes this: ONE fetch per page,
+// not one per card (the additive-fetch pattern of spend/runtime).
+export function decisionsForProject(
+  projectId: string,
+  viewerIsOwner: boolean,
+  viewerId?: string | null
+): DecisionView[] {
+  const rows = db
+    .prepare(
+      `SELECT * FROM milestone_decisions
+       WHERE project_id = ?
+       ORDER BY created_at, rowid`
+    )
+    .all(projectId) as DecisionRow[];
+  const visible = rows.filter((r) => ownerScopeVisible(r, viewerIsOwner));
+  const voted = votedDecisionIds(viewerId, visible.map((r) => r.id));
+  const out: DecisionView[] = [];
+  for (const r of visible) {
+    const evaluated = evaluateDecision(r.id) ?? r;
+    out.push(decisionViewFromRow(evaluated, projectId, viewerIsOwner, voted.has(r.id)));
   }
   return out;
 }

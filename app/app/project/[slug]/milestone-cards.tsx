@@ -2,7 +2,13 @@
 
 // Milestone cards: one card per milestone, read from the project's ledger file.
 // A card opens to show the status, what exists and what is missing, and the proof.
-import { useEffect, useState } from "react";
+// CF-S35 step 2: the decision card surface (spec V3-24) - a milestone holding a
+// PENDING DECISION renders an amber badge + question glyph on the closed summary;
+// opened, the card carries the inline YES/NO / multiple-choice / text forms, the
+// community tally, and the owner manage controls. The laws live server-side
+// (lib/decisions.ts ONE SOURCE): this surface renders the payload honestly and
+// names every refusal - never a second law implementation.
+import { useCallback, useEffect, useState } from "react";
 
 type Proof = { label: string; url: string };
 type Row = { id: string; title: string; status: string; note: string; proof: Proof[] };
@@ -19,6 +25,20 @@ type Implied = { available: boolean; usd_per_mtok: number | null; per_milestone?
 // transitions -> honest absence today; the renderer fires per milestone id the
 // payload carries (map-lane merge wave / CF-S31 deliver spine stations).
 type RuntimeStamp = { id: string; state: string; claim_ts: string | null; close_ts: string | null; runtime_seconds: number | null; closed_cycles: number; runs: number; tokens_in: number; tokens_out: number };
+// CF-S35 step 2: the decision payload (GET /api/decisions?project=<slug> - the
+// project-wide feed). Visibility, the lazy window, the tally, voted and
+// manageable are ALL server-computed (ONE SOURCE); the card renders them.
+type DecisionTally = {
+  voters: number; quorum_required: number; quorum_met: boolean;
+  yes_weight: number; no_weight: number; total_weight: number;
+  option_weights: Record<string, number>; answers: number;
+};
+type Decision = {
+  id: string; milestone_id: string; scope: string; question: string; kind: string;
+  options: string[]; status: string; resolution: string | null;
+  window_closes_at: string; created_at: string; resolved_at: string | null;
+  tally: DecisionTally | null; voted: boolean; manageable: boolean;
+};
 
 const GLYPH: Record<string, string> = { done: "✓", "in progress": "◧", open: "○", unverified: "?", "on hold": "❚❚" };
 
@@ -47,6 +67,162 @@ function humanDuration(sec: number) {
   return `${h}h ${m % 60}m`;
 }
 
+// CF-S35 step 2: one decision block inside an opened card. The form kind and
+// the manage controls follow the payload (scope/kind/status + the server's
+// voted and manageable flags): the server enforces every law, this surface
+// offers what the payload says the viewer may do and names every refusal.
+function DecisionBlock({ slug, decision, onDone }: {
+  slug: string;
+  decision: Decision;
+  onDone: () => void;
+}) {
+  const [pick, setPick] = useState<string | null>(null);
+  const [answer, setAnswer] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  const d = decision;
+
+  async function post(url: string, body: Record<string, unknown>) {
+    setBusy(true);
+    setMsg(null);
+    try {
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      const data = await res.json().catch(() => ({})) as { error?: string };
+      if (!res.ok) {
+        setMsg(data.error || `Request failed (${res.status}).`);
+        return;
+      }
+      setPick(null);
+      setAnswer("");
+      onDone(); // reload the feed: the voted flag, tally and status move server-side
+    } catch {
+      setMsg("Network error - try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const vote = (v: string) =>
+    post("/api/decisions", { project_slug: slug, decision_id: d.id, vote: v });
+  const manage = (action: string, ans?: string) =>
+    post("/api/decisions/manage", {
+      project_slug: slug, action, decision_id: d.id,
+      ...(ans != null && ans !== "" ? { answer: ans } : {}),
+    });
+
+  const pending = d.status === "pending";
+  const communityVote = d.scope === "community" && pending && !d.voted;
+  const btn = (extra?: React.CSSProperties): React.CSSProperties => ({
+    cursor: busy ? "wait" : "pointer",
+    border: "1px solid rgba(128,128,128,0.5)",
+    borderRadius: 6,
+    background: "rgba(128,128,128,0.12)",
+    color: "inherit",
+    fontSize: "0.74rem",
+    padding: "3px 10px",
+    marginRight: 6,
+    ...extra,
+  });
+
+  // The answer a manage-resolve carries (the owner's answer, per kind).
+  function resolveAnswer(): string | null {
+    if (d.kind === "yesno") return pick === "yes" || pick === "no" ? pick : null;
+    if (d.kind === "choice") return pick;
+    return answer.trim() || null;
+  }
+
+  return (
+    <div style={{ marginTop: 10, padding: "8px 10px", border: "1px solid rgba(217,119,6,0.45)", borderRadius: 8, background: "rgba(217,119,6,0.07)" }}>
+      <div className="mono" style={{ fontSize: "0.66rem", opacity: 0.85, marginBottom: 4 }}>
+        {d.scope === "owner" ? "OWNER DECISION" : d.scope === "platform" ? "PLATFORM DECISION" : "COMMUNITY VOTE"} · {d.kind.toUpperCase()} · {d.status === "pending" ? "PENDING" : d.status === "resolved" ? "RESOLVED" : "NOT PASSED"}
+        {pending ? ` · window closes ${d.window_closes_at}` : ""}
+      </div>
+      <div style={{ fontSize: "0.84rem", lineHeight: 1.45, marginBottom: 6 }}>{d.question}</div>
+
+      {communityVote && d.kind === "yesno" && (
+        <div>
+          <button type="button" className="mono" disabled={busy} style={btn()} onClick={() => vote("yes")}>YES</button>
+          <button type="button" className="mono" disabled={busy} style={btn()} onClick={() => vote("no")}>NO</button>
+        </div>
+      )}
+      {communityVote && d.kind === "choice" && (
+        <div>
+          {d.options.map(o => (
+            <button key={o} type="button" className="mono" disabled={busy}
+              style={btn(pick === o ? { background: "rgba(217,119,6,0.25)", borderColor: "rgba(217,119,6,0.6)" } : {})}
+              onClick={() => setPick(o)}>{o}</button>
+          ))}
+          <button type="button" className="mono" disabled={busy || !pick} style={btn({ fontWeight: 700 })} onClick={() => pick && vote(pick)}>SUBMIT</button>
+        </div>
+      )}
+      {communityVote && d.kind === "text" && (
+        <div>
+          <input className="mono" type="text" maxLength={500} value={answer} disabled={busy}
+            placeholder="your answer"
+            onChange={e => setAnswer(e.target.value)}
+            style={{ width: "100%", boxSizing: "border-box", border: "1px solid rgba(128,128,128,0.5)", borderRadius: 6, background: "rgba(128,128,128,0.08)", color: "inherit", fontSize: "0.76rem", padding: "4px 8px", marginBottom: 6 }} />
+          <div><button type="button" className="mono" disabled={busy || !answer.trim()} style={btn({ fontWeight: 700 })} onClick={() => vote(answer.trim())}>SUBMIT</button></div>
+        </div>
+      )}
+
+      {d.scope === "community" && pending && d.voted && (
+        <div className="mono" style={{ fontSize: "0.72rem", opacity: 0.85 }}>your vote is recorded - one vote per person (the UNIQUE law); the tally below is live</div>
+      )}
+
+      {pending && d.manageable && (
+        <div style={{ marginTop: communityVote ? 8 : 0 }}>
+          {d.kind !== "text" && (
+            <div style={{ marginBottom: 6 }}>
+              {(d.kind === "yesno" ? ["yes", "no"] : d.options).map(o => (
+                <button key={o} type="button" className="mono" disabled={busy}
+                  style={btn(pick === o ? { background: "rgba(217,119,6,0.25)", borderColor: "rgba(217,119,6,0.6)" } : {})}
+                  onClick={() => setPick(o)}>{o}</button>
+              ))}
+            </div>
+          )}
+          {d.kind === "text" && (
+            <input className="mono" type="text" maxLength={500} value={answer} disabled={busy}
+              placeholder="the resolution"
+              onChange={e => setAnswer(e.target.value)}
+              style={{ width: "100%", boxSizing: "border-box", border: "1px solid rgba(128,128,128,0.5)", borderRadius: 6, background: "rgba(128,128,128,0.08)", color: "inherit", fontSize: "0.76rem", padding: "4px 8px", marginBottom: 6 }} />
+          )}
+          <button type="button" className="mono" disabled={busy || resolveAnswer() == null}
+            style={btn({ fontWeight: 700 })}
+            onClick={() => { const a = resolveAnswer(); if (a != null) manage("resolve", a); }}>RESOLVE</button>
+          {d.status === "not_passed" && (
+            <button type="button" className="mono" disabled={busy} style={btn()} onClick={() => manage("reopen")}>REOPEN</button>
+          )}
+        </div>
+      )}
+
+      {d.status === "resolved" && (
+        <div className="mono" style={{ fontSize: "0.74rem", marginTop: 4 }}>
+          RESOLVED · {d.resolution ?? "no answer recorded"}{d.resolved_at ? ` · ${d.resolved_at}` : ""}
+        </div>
+      )}
+      {d.status === "not_passed" && !d.manageable && (
+        <div className="mono" style={{ fontSize: "0.72rem", opacity: 0.85, marginTop: 4 }}>NOT PASSED - the window closed without a passing result</div>
+      )}
+
+      {d.tally && d.scope === "community" && (
+        <div className="mono" style={{ fontSize: "0.68rem", opacity: 0.8, marginTop: 6 }}>
+          {d.kind === "text"
+            ? `${d.tally.answers} answer${d.tally.answers === 1 ? "" : "s"} collected`
+            : `${d.tally.voters} voter${d.tally.voters === 1 ? "" : "s"} · quorum ${d.tally.quorum_required}${d.tally.quorum_met ? " met" : " not met"}`}
+          {d.kind === "yesno" ? ` · yes ${d.tally.yes_weight} / no ${d.tally.no_weight} (standing-weighted)` : ""}
+          {d.kind === "choice" ? ` · ${Object.entries(d.tally.option_weights).map(([k, v]) => `${k} ${v}`).join(", ")}` : ""}
+        </div>
+      )}
+
+      {msg && <div className="mono" style={{ fontSize: "0.72rem", color: "#b45309", marginTop: 6 }}>{msg}</div>}
+    </div>
+  );
+}
+
 export default function MilestoneCards({ slug }: { slug: string }) {
   const [rows, setRows] = useState<Row[] | null>(null);
   const [spend, setSpend] = useState<Record<string, Spend>>({});
@@ -54,7 +230,24 @@ export default function MilestoneCards({ slug }: { slug: string }) {
   // CF-S34: per-station runtime + token stamps (a failed/absent fetch just
   // means no stamps - honest absence by construction).
   const [runtime, setRuntime] = useState<Record<string, RuntimeStamp>>({});
+  // CF-S35 step 2: the decision feed (project-wide, ONE fetch per page - the
+  // additive-fetch pattern of spend/runtime; a failed/absent fetch just means
+  // no decision state - honest absence by construction).
+  const [decisions, setDecisions] = useState<Record<string, Decision[]>>({});
   const [open, setOpen] = useState<string | null>(null);
+  const reloadDecisions = useCallback(() => {
+    fetch(`/api/decisions?project=${encodeURIComponent(slug)}`).then(r => r.json()).then(d => {
+      if (Array.isArray(d.decisions)) {
+        const map: Record<string, Decision[]> = {};
+        for (const x of d.decisions) {
+          if (!Array.isArray(map[x.milestone_id])) map[x.milestone_id] = [];
+          map[x.milestone_id].push(x);
+        }
+        setDecisions(map);
+      }
+    }).catch(() => {});
+  }, [slug]);
+  useEffect(() => { reloadDecisions(); }, [reloadDecisions]);
   useEffect(() => {
     let alive = true;
     fetch(`/api/milestones/${slug}`).then(r => r.json()).then(d => { if (alive && Array.isArray(d.rows)) setRows(d.rows); }).catch(() => {});
@@ -87,16 +280,25 @@ export default function MilestoneCards({ slug }: { slug: string }) {
   return (
     <div aria-label="milestone cards" style={{ marginTop: 12 }}>
       <p className="mono" style={{ opacity: 0.7, fontSize: "0.78rem", margin: "0 0 10px" }}>
-        {rows.length} milestones, each one a card. {summary}. Status is read from the project's milestone record; nothing is edited here.
+        {rows.length} milestones, each one a card. {summary}. Status is read from the project's milestone record; decisions are answered through the decision API - the milestone record itself is never edited here.
       </p>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(170px, 1fr))", gap: 10 }}>
-        {rows.map(r => { const s = spend[r.id]; const rt = runtime[r.id]; return (
+        {rows.map(r => { const s = spend[r.id]; const rt = runtime[r.id]; const decs = decisions[r.id] || []; const pendingDecision = decs.some(x => x.status === "pending"); return (
           <details key={r.id} open={open === r.id} onToggle={e => { if ((e.target as HTMLDetailsElement).open) setOpen(r.id); }}
             style={{ border: "1px solid rgba(128,128,128,0.35)", borderRadius: 10, padding: "10px 12px", background: "rgba(128,128,128,0.06)", alignSelf: "start" }}>
             <summary style={{ cursor: "pointer", listStyle: "none" }}>
               <span className="mono" title={r.status} style={{ marginRight: 6, opacity: r.status === "done" ? 1 : 0.8 }}>{GLYPH[r.status] ?? "·"}</span>
               <span className="mono" style={{ display: "block", fontSize: "0.68rem", opacity: 0.6 }}>{r.id} · {r.status}</span>
               <strong style={{ fontSize: "0.88rem", lineHeight: 1.3 }}>{r.title}</strong>
+              {/* CF-S35 step 2: the PENDING DECISION state - amber badge + question
+                  glyph in the state set, visible on the CLOSED summary (the spec
+                  V3-24: agent stalls render as visible decision cards, not silence). */}
+              {pendingDecision && (
+                <span className="mono" title="this milestone is waiting on a decision - open the card to answer"
+                  style={{ display: "inline-block", fontSize: "0.62rem", fontWeight: 700, color: "#b45309", background: "rgba(217,119,6,0.15)", border: "1px solid rgba(217,119,6,0.5)", borderRadius: 6, padding: "1px 6px", marginTop: 4 }}>
+                  ? PENDING DECISION
+                </span>
+              )}
               {/* CF-S24: the card stamp - real receipts numbers only; absent spend = nothing stamped */}
               {s && s.runs > 0 && (
                 <span className="mono" style={{ display: "block", fontSize: "0.68rem", opacity: 0.75, marginTop: 2 }}>
@@ -137,6 +339,12 @@ export default function MilestoneCards({ slug }: { slug: string }) {
                   {rt.closed_cycles > 1 ? ` · ${rt.closed_cycles} close cycles` : ""}
                 </div>
               )}
+              {/* CF-S35 step 2: the decision blocks - one per decision on this
+                  milestone (the feed law decides what the viewer sees: owner-scope
+                  decisions never reach a stranger's payload). */}
+              {decs.map(dec => (
+                <DecisionBlock key={dec.id} slug={slug} decision={dec} onDone={reloadDecisions} />
+              ))}
             </div>
           </details>
         ); })}
