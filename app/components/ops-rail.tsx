@@ -43,10 +43,36 @@ type RailView = {
   }>;
 };
 
+// CF-S43 step 1: the SPONSOR SUPPORT payload shape (the additive
+// sponsor_support block on the same door - spec §4.4). The badge law renders
+// through the server's ONE SOURCE (publicViewOf); this surface consumes it.
+type SponsorBadgeView = {
+  slug: string | null;
+  legal_name: string | null;
+  verified: boolean;
+  verified_at?: string | null;
+  logo_path: string | null;
+};
+
+type SponsorGiftView = {
+  id: string;
+  program: string | null;
+  amount_usd: number;
+  note: string | null;
+  received_at: string;
+  sponsor: SponsorBadgeView;
+};
+
+type SponsorSupportView = {
+  gifts: SponsorGiftView[];
+  totals: { gifts: number; amount_usd: number };
+};
+
 const SHOWN_LIMIT = 10; // the list shows the newest runs; the totals cover ALL
 
 export default function OpsRail({ slug }: { slug: string }) {
   const [rail, setRail] = useState<RailView | null>(null);
+  const [support, setSupport] = useState<SponsorSupportView | null>(null);
   const [gone, setGone] = useState(false);
 
   useEffect(() => {
@@ -56,9 +82,10 @@ export default function OpsRail({ slug }: { slug: string }) {
       .then((r) => {
         if (!alive) return;
         if (!r.ok) { setGone(true); return null; } // 404/403: no rail - honest absence
-        return r.json().then((d: { rail?: RailView }) => {
+        return r.json().then((d: { rail?: RailView; sponsor_support?: SponsorSupportView }) => {
           if (!alive) return;
           setRail(d.rail ?? null);
+          setSupport(d.sponsor_support ?? null);
         });
       })
       .catch(() => { if (alive) setGone(true); });
@@ -108,6 +135,43 @@ export default function OpsRail({ slug }: { slug: string }) {
             <p className="cfqf" style={{ opacity: 0.7 }}>
               …newest {SHOWN_LIMIT} of {rail.runs.length} runs shown; the totals above cover all of them.
             </p>
+          )}
+        </>
+      )}
+      {rail && (
+        <>
+          <div className="cfqhead" style={{ marginTop: 14 }}>
+            <span>SPONSOR SUPPORT</span>
+            <span className="cfqid">§4.4</span>
+          </div>
+          {!support || support.totals.gifts === 0 ? (
+            <p className="cfqf">
+              No sponsor gifts disclosed yet - sponsor-gifted platform credits
+              (NVIDIA Inception / MS for Startups programs) render here with
+              verified badges when they arrive. Badges follow the verified law
+              (§4.1): unverified org names render without badge. Stamps, never
+              steering.
+            </p>
+          ) : (
+            <>
+              <p className="cfqf">
+                Sponsor-gifted platform credits (§4.4) - {support.totals.gifts}{" "}
+                {support.totals.gifts === 1 ? "gift" : "gifts"} ·{" "}
+                ${support.totals.amount_usd.toFixed(2)} total. Badges follow
+                the verified law (§4.1); stamps, never steering.
+              </p>
+              <ul style={{ listStyle: "none", padding: 0, margin: "8px 0 0" }}>
+                {support.gifts.map((g) => (
+                  <li key={g.id} style={{ borderTop: "1px solid rgba(128,128,128,0.25)", padding: "6px 0", fontSize: "0.92em" }}>
+                    <span className="mono">{g.received_at.slice(0, 10)}</span> ·{" "}
+                    <b>{g.sponsor.legal_name ?? "Unknown sponsor account"}</b>{" "}
+                    {g.sponsor.verified ? "(VERIFIED)" : "(UNVERIFIED)"}
+                    {g.program ? <> · {g.program}</> : null} · ${g.amount_usd.toFixed(2)}
+                    {g.note ? <div style={{ opacity: 0.75 }}>{g.note}</div> : null}
+                  </li>
+                ))}
+              </ul>
+            </>
           )}
         </>
       )}

@@ -445,3 +445,30 @@ CREATE TABLE IF NOT EXISTS sponsors (
   created_at          TEXT NOT NULL             -- ISO-8601 UTC
 );
 CREATE INDEX IF NOT EXISTS idx_sponsors_user ON sponsors(user_id, created_at);
+
+-- CF-S43 step 1 (SPONSOR-LEDGER-SPEC.md §4.4 + §3): the SPONSOR SPOTLIGHT -
+-- sponsor-gifted platform credits (NVIDIA Inception / MS for Startups
+-- programs) disclosed on the operations rail ("Platform decisions (ops rail)
+-- disclose sponsor support on the OPS page" §3). The gift is a
+-- PLATFORM-LEVEL DISCLOSURE record: NOT a service run (the rail's service
+-- truth is untouched), NOT a donation (no project's stones - anti-capture
+-- §3), and NO compute receipt is minted for it (the CF-S41 money-law
+-- interpretation of record stands: the receipts law is the compute record).
+-- INSERT-ONLY: a wrong record is corrected by a NEW gift, never an edit (the
+-- V3-22 rail law). The badge law applies at RENDER time through
+-- lib/sponsors.ts publicViewOf (verified = badge + logo; unverified = name
+-- WITHOUT badge/logo - §4.1). Real gifts arrive at Phase 3 (CF-S39
+-- applications - Gui signature); until then the surface serves honest
+-- absence (never invented). program = free text (the receipts.kind
+-- precedent); amount_usd = the credit's USD face value (money/credit, NOT
+-- compute).
+CREATE TABLE IF NOT EXISTS sponsor_gifts (
+  id          TEXT PRIMARY KEY,         -- gft_ + uuid (newId)
+  sponsor_id  TEXT NOT NULL REFERENCES sponsors(id),  -- the gifting org (badge law at render)
+  program     TEXT,                     -- free text ('NVIDIA Inception' / 'MS for Startups' at Phase 3)
+  amount_usd  REAL NOT NULL,            -- the credit's USD face value (money/credit, NOT compute)
+  note        TEXT,                     -- free context (nullable - honest absence)
+  received_at TEXT NOT NULL             -- ISO-8601 UTC (the write law stamps it)
+);
+CREATE INDEX IF NOT EXISTS idx_sponsor_gifts_sponsor ON sponsor_gifts(sponsor_id, received_at);
+CREATE INDEX IF NOT EXISTS idx_sponsor_gifts_received ON sponsor_gifts(received_at);
