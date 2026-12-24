@@ -386,3 +386,27 @@ CREATE TABLE IF NOT EXISTS milestone_digests (
 );
 CREATE INDEX IF NOT EXISTS idx_milestone_digests_m ON milestone_digests(project_id, milestone_id, generated_at);
 CREATE INDEX IF NOT EXISTS idx_milestone_digests_project ON milestone_digests(project_id, generated_at);
+
+-- CF-S33 step 1 (V3-22, the self-funding answer): the PLATFORM OPERATIONS rail.
+-- Every platform service run (digest generation, insights, signal processing -
+-- and later services) is a SERVICE-RUN record = the metered receipt of the
+-- run's compute, shown on the ops line, aggregated as the platform's burn.
+-- Two rails, two meanings (the V3-22 law): the milestone timeline is creator
+-- work promise/proof; the operations rail is platform service truth. Funded
+-- by the platform pool (fee law) and platform donors, NEVER a project's
+-- stones. INSERT-ONLY: zero UPDATE/DELETE anywhere - the rail is append-only
+-- platform truth (a wrong record is corrected by a NEW run, never an edit).
+CREATE TABLE IF NOT EXISTS service_runs (
+  id            TEXT PRIMARY KEY,             -- srv_ + uuid
+  project_id    TEXT NOT NULL REFERENCES projects(id),  -- the rail lives on the project page (V3-22: Compute Fund's own page; later, project pages running platform services)
+  kind          TEXT NOT NULL,                -- the platform service type (V3-22 names digest / insight / signal as the first types; FREE TEXT - the receipts.kind precedent, no CHECK so future services need no rebuild)
+  model         TEXT NOT NULL,                -- honest attribution of the compute that ran the service
+  tokens_in     INTEGER NOT NULL,             -- metered (V3-22: the SERVICE-RUN record IS the metered receipt; the caller supplies metered values - the gateway hook is the named future connection)
+  tokens_out    INTEGER NOT NULL,
+  cost_usd      REAL NOT NULL,
+  detail        TEXT NOT NULL,                -- what the run did (the proof-law precedent: a record without substance is never stored)
+  ran_at        TEXT NOT NULL,                -- ISO-8601 UTC
+  receipt_id    TEXT                          -- the metered-receipt linkage (the receipts row this run stamped; kind 'service_run', milestone_id NULL = the documented platform-ops precedent)
+);
+CREATE INDEX IF NOT EXISTS idx_service_runs_project ON service_runs(project_id, ran_at);
+CREATE INDEX IF NOT EXISTS idx_service_runs_kind ON service_runs(project_id, kind);
