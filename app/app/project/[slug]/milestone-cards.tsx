@@ -339,6 +339,15 @@ export default function MilestoneCards({ slug }: { slug: string }) {
                   {rt.closed_cycles > 1 ? ` · ${rt.closed_cycles} close cycles` : ""}
                 </div>
               )}
+              {/* CF-S31: OPEN FULL PAGE - the milestone full page (/p/<slug>/<mid>):
+                  the receipt chain + comment stack + state history + the stamps,
+                  reached from the card panel (spec V3-20; the CF-S28 listening space
+                  embeds these pages). Encode: ledger ids can carry spaces and slashes
+                  ("(value-audit 11/25 - a3)"). */}
+              <a href={`/p/${slug}/${encodeURIComponent(r.id)}`} className="mono"
+                style={{ display: "inline-block", marginTop: 8, fontSize: "0.72rem", color: "inherit", textDecoration: "underline" }}>
+                OPEN FULL PAGE →
+              </a>
               {/* CF-S35 step 2: the decision blocks - one per decision on this
                   milestone (the feed law decides what the viewer sees: owner-scope
                   decisions never reach a stranger's payload). */}
@@ -347,18 +356,14 @@ export default function MilestoneCards({ slug }: { slug: string }) {
               ))}
               {/* CF-S28 step 2 (V3-18 'rooms open with CF-S28' / 'tell the truth
                   today'): the COMMENT wiring - VIEW COMMENTS -> the permanent
-                  public thread; COMMENT -> the listening room where the composer
+                  public thread (the milestone full page's comment stack,
+                  V3-19/V3-20); COMMENT -> the listening room where the composer
                   lives (V3-17 'Voicing open'), hash-anchored to this milestone's
-                  thread. Encode: ledger ids carry spaces/slashes. PORT ADAPTATION
-                  OF RECORD (claim 9add973, interpretation (b)): the sandbox wired
-                  VIEW COMMENTS -> /p/<slug>/<mid> (the CF-S31 page); main has no
-                  CF-S31 page yet - today VIEW COMMENTS points at the CF-S29
-                  comments surface (the thread anchor in the listening room) and
-                  retargets to /p/<slug>/<mid> when the CF-S31 page lands. Tell-
-                  the-truth note: a project with no published row lands on the
-                  destination's honest absence state (the 404 names the rule). */}
+                  thread. Encode: ledger ids carry spaces/slashes. Tell-the-truth
+                  note: a project with no published row lands on the destination's
+                  honest absence state (the 404 names the rule). */}
               <span className="mono" style={{ display: "block", marginTop: 6, fontSize: "0.72rem" }}>
-                <a href={`/listen/${encodeURIComponent(slug)}#${encodeURIComponent(r.id)}`}
+                <a href={`/p/${slug}/${encodeURIComponent(r.id)}`}
                   style={{ color: "inherit", textDecoration: "underline", marginRight: 12 }}>
                   VIEW COMMENTS →
                 </a>

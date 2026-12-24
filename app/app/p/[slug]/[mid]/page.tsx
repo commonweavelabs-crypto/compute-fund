@@ -1,0 +1,343 @@
+// CF-S31 step 1: the milestone full page (spec V3-20,
+// MILESTONE-TRANSIT-AGENT-SPEC.md, main tree): every milestone gets its own
+// page - the full receipt chain, the comment stack + digest slot, the state
+// history, and the RUN TIME + TOKENS stamps. Reached from the milestone card
+// panel via OPEN FULL PAGE; the CF-S28 listening space embeds these pages.
+//
+// The page is a CONSUMER, never a second implementation (modular law):
+// receipts = the CF-S24 spine (db.receiptsForMilestone, agent name joined),
+// history = the milestone_transitions spine (db.milestoneHistoryFor, rowid =
+// the true sequence), comments = the CF-S29 spine (lib/comments), stamps =
+// the CF-S34 ONE SOURCE (db.milestoneRuntimeStamps + db.milestoneSpendRollup),
+// ids resolve against BOTH canonical domains - the protocol spine OR the
+// ledger (lib/milestones; the same one-source law the CF-S24 gateway binding
+// uses). An id that exists in neither is a 404: rows are never invented.
+//
+// HONEST SLOTS recorded on the row: output EMBEDS (docs/images/3D/video) ride
+// the R3 artifact rail (row R3, not yet built - refs render as recorded, never
+// fake embeds), the AI digest rides CF-S30, the comment composer is the CF-S28
+// voice surface - this page renders the permanent public thread only (V3-19).
+//
+// cacheComponents law (the p/[slug] pattern): instant=false + top-level
+// headers()/connection() awaits make this a single runtime pass per request -
+// served at request time (the dynamic law), never prerendered at build time.
+import { headers } from "next/headers";
+import { connection } from "next/server";
+import { notFound } from "next/navigation";
+import type { CSSProperties } from "react";
+import {
+  db,
+  milestoneStationFor,
+  milestoneHistoryFor,
+  receiptsForMilestone,
+  milestoneRuntimeStamps,
+  milestoneSpendRollup,
+} from "../../../../lib/db";
+import { milestonesFor } from "../../../../lib/milestones";
+import { milestoneCommentsFor } from "../../../../lib/comments";
+import { currentUser } from "../../../../lib/auth";
+
+export const instant = false;
+
+// Honest money stamp (the milestone-cards law): 2 decimals at >= 1 cent,
+// 4 below - a $0.004 run must not round to a silent $0.00.
+function money(n: number): string {
+  if (n >= 0.01) return `$${n.toFixed(2)}`;
+  if (n > 0) return `$${n.toFixed(4)}`;
+  return "$0.00";
+}
+function humanDuration(sec: number): string {
+  const s = Math.round(sec);
+  if (s < 60) return `${s}s`;
+  const m = Math.floor(s / 60);
+  if (m < 60) return `${m}m ${s % 60}s`;
+  const h = Math.floor(m / 60);
+  return `${h}h ${m % 60}m`;
+}
+// A JSON array column (question_list / outputs) is honest or absent: a bad
+// payload renders nothing rather than throwing (the ledger-parse precedent).
+function jsonList(v: unknown): string[] {
+  if (typeof v !== "string" || !v.trim()) return [];
+  try {
+    const parsed = JSON.parse(v);
+    return Array.isArray(parsed) ? parsed.map((x) => String(x)) : [];
+  } catch {
+    return [];
+  }
+}
+
+const card: CSSProperties = {
+  border: "1px solid var(--border, #d8d2c4)",
+  borderRadius: 10,
+  padding: "14px 16px",
+  marginBottom: 14,
+  background: "var(--bg-soft, #faf7f0)",
+};
+const mono: CSSProperties = { fontFamily: "var(--font-mono, monospace)", fontSize: "0.8rem" };
+const h2: CSSProperties = {
+  fontFamily: "var(--font-mono, monospace)",
+  fontSize: "0.78rem",
+  textTransform: "uppercase",
+  letterSpacing: "0.08em",
+  color: "var(--fg-muted, #6b6353)",
+  margin: "0 0 10px",
+};
+
+export default async function MilestoneFullPage({
+  params,
+}: {
+  params: Promise<{ slug: string; mid: string }>;
+}) {
+  // cacheComponents: a single runtime pass per request, nothing at build time.
+  await headers();
+  await connection();
+  const { slug, mid } = await params;
+
+  // -- pubproj laws (the verbatim milestones-runtime pattern): unknown or
+  // takedown-hidden -> 404; a draft is private to its owner. ---------------
+  const project = db
+    .prepare("SELECT id, slug, name, status, hidden_at, owner_id FROM projects WHERE slug = ?")
+    .get(slug) as
+    | { id: string; slug: string; name: string; status: string | null; hidden_at: string | null; owner_id: string | null }
+    | undefined;
+  if (!project || project.hidden_at) notFound();
+  if (project.status === "draft") {
+    const user = await currentUser();
+    if (!user || (user as { id: string }).id !== project.owner_id) notFound();
+  }
+
+  // -- id resolution: spine station OR ledger row (the ONE SOURCE law) -----
+  const pid = String(project.id);
+  const station = milestoneStationFor(pid, mid) as Record<string, unknown> | undefined;
+  const ledger = milestonesFor(slug);
+  const ledgerRow = ledger?.rows.find((r) => r.id === mid);
+  if (!station && !ledgerRow) notFound();
+
+  // -- the read-time data (dynamic law: served at request time) ------------
+  const receipts = receiptsForMilestone(pid, mid);
+  const history = milestoneHistoryFor(mid);
+  const comments = milestoneCommentsFor(pid, mid);
+  const stamp = milestoneRuntimeStamps(pid).find((s) => s.id === mid);
+  const spend = milestoneSpendRollup(pid).find((s) => s.milestone_id === mid);
+
+  const title = (station?.title as string) ?? ledgerRow?.title ?? mid;
+  const state = (station?.state as string) ?? (ledgerRow ? `ledger: ${ledgerRow.status}` : "");
+  const agent = (station?.author_agent_name as string | null) ?? null;
+  const proposedAt = (station?.created_at as string) ?? null;
+  const outputs = history
+    .flatMap((t) => jsonList(t.outputs))
+    .filter(Boolean);
+
+  return (
+    <main style={{ maxWidth: 860, margin: "0 auto", padding: "32px 20px 64px", lineHeight: 1.55 }}>
+      {/* breadcrumb: back to the project page */}
+      <p className="mono" style={{ ...mono, marginBottom: 6 }}>
+        <a href={`/p/${slug}`}>{project.name}</a> / {mid}
+      </p>
+
+      <h1 style={{ margin: "0 0 6px", fontSize: "1.5rem" }}>{title}</h1>
+      <p className="mono" style={{ ...mono, margin: "0 0 18px" }}>
+        <span style={{ border: "1px solid var(--border, #d8d2c4)", borderRadius: 999, padding: "2px 10px" }}>
+          {state}
+        </span>{" "}
+        {(station?.mark as string | null) === "proposal" && (
+          <span style={{ border: "1px solid var(--border, #d8d2c4)", borderRadius: 999, padding: "2px 10px", marginLeft: 6 }}>
+            community proposal
+          </span>
+        )}
+        {agent && (
+          <span style={{ marginLeft: 6 }}>
+            by <span style={{ border: "1px solid var(--border, #d8d2c4)", borderRadius: 999, padding: "2px 10px" }}>agent: {agent}</span>
+          </span>
+        )}
+        {proposedAt && <span style={{ marginLeft: 6 }}>filed {proposedAt}</span>}
+      </p>
+
+      {/* -- station facts (protocol spine) / ledger facts (the manual path) */}
+      {station ? (
+        <section style={card}>
+          <h2 style={h2}>The station</h2>
+          {(station.intent as string) && <p style={{ margin: "0 0 8px" }}>{station.intent as string}</p>}
+          {jsonList(station.question_list).length > 0 && (
+            <ul style={{ margin: "0 0 8px", paddingLeft: 18 }}>
+              {jsonList(station.question_list).map((q, i) => (
+                <li key={i}>{q}</li>
+              ))}
+            </ul>
+          )}
+          <p className="mono" style={mono}>
+            claimed budget: ${Number(station.budget_claimed ?? 0).toFixed(2)}
+            {(station.falsified_by as string | null) ? ` · falsified by: ${station.falsified_by as string}` : ""}
+          </p>
+          {(station.done_criteria as string) && (
+            <p className="mono" style={{ ...mono, margin: "6px 0 0" }}>done when: {station.done_criteria as string}</p>
+          )}
+        </section>
+      ) : (
+        <section style={card}>
+          <h2 style={h2}>The ledger row</h2>
+          {/* Honest absence, named: the manual path is first-class (MCP spec
+              section 1) - the ledger file IS the record for ledger rows, and
+              the protocol spine carries no transitions for them. */}
+          <p style={{ margin: "0 0 8px" }}>
+            This milestone lives in the ledger (the manual path is first-class - MCP spec section 1).
+            The ledger file itself is the record:
+          </p>
+          <p style={{ margin: "0 0 8px" }}>{ledgerRow?.note}</p>
+          {ledgerRow && ledgerRow.proof.length > 0 && (
+            <p className="mono" style={mono}>
+              {ledgerRow.proof.map((p, i) => (
+                <span key={i}>
+                  {i > 0 && " · "}
+                  <a href={p.url}>{p.label}</a>
+                </span>
+              ))}
+            </p>
+          )}
+          <p className="mono" style={{ ...mono, margin: "8px 0 0", color: "var(--fg-muted, #6b6353)" }}>
+            state history: the protocol spine carries no transitions for ledger rows - the ledger row above
+            (its status + note) IS the state, and the file is the history (honest absence, never invented).
+          </p>
+        </section>
+      )}
+
+      {/* -- RUN TIME + TOKENS stamps (the CF-S34 ONE SOURCE, rendered) ----- */}
+      {(() => {
+        const rt = stamp && stamp.runtime_seconds != null ? Number(stamp.runtime_seconds) : null;
+        const tin = stamp ? Number(stamp.tokens_in ?? 0) : 0;
+        const tout = stamp ? Number(stamp.tokens_out ?? 0) : 0;
+        const runs = stamp ? Number(stamp.runs ?? 0) : 0;
+        const spendCost = spend ? Number(spend.cost_total_usd ?? 0) : 0;
+        const spendPerRun = spend ? Number(spend.cost_per_run_usd ?? 0) : 0;
+        const spendRuns = spend ? Number(spend.runs ?? 0) : 0;
+        return (
+          <section style={card}>
+            <h2 style={h2}>Runtime + tokens</h2>
+            {rt != null ? (
+              <p className="mono" style={mono}>
+                RUN TIME {humanDuration(rt)} ({rt}s claim→close, one cycle)
+                {" · "}TOKENS BURNED {tin}→{tout}
+                {" · "}{runs} run{runs === 1 ? "" : "s"} on record
+              </p>
+            ) : station ? (
+              <p className="mono" style={{ ...mono, color: "var(--fg-muted, #6b6353)" }}>
+                never closed - no RUN TIME yet (honest absence; a claim without a close contributes nothing)
+              </p>
+            ) : (
+              <p className="mono" style={{ ...mono, color: "var(--fg-muted, #6b6353)" }}>
+                no protocol transitions - no RUN TIME stamp (the ledger row carries none; honest absence)
+              </p>
+            )}
+            {spend && (
+              <p className="mono" style={{ ...mono, margin: "8px 0 0", color: "var(--fg-muted, #6b6353)" }}>
+                spend rollup (the CF-S24 surface, same source): {money(spendCost)} total ·{" "}
+                {spendRuns} run{spendRuns === 1 ? "" : "s"} · {money(spendPerRun)}/run
+              </p>
+            )}
+          </section>
+        );
+      })()}
+
+      {/* -- the receipt chain (the audit line, CF-S24) --------------------- */}
+      <section style={card}>
+        <h2 style={h2}>Receipt chain</h2>
+        {receipts.length === 0 ? (
+          <p className="mono" style={{ ...mono, color: "var(--fg-muted, #6b6353)" }}>
+            no milestone-bound receipts yet (receipts bind at write time - the CF-S24 law)
+          </p>
+        ) : (
+          receipts.map((r) => (
+            <div key={String(r.id)} style={{ borderBottom: "1px solid var(--border, #d8d2c4)", padding: "8px 0" }}>
+              <p className="mono" style={mono}>
+                {String(r.ts)} · {String(r.kind)} · {String(r.model)}
+                {" · "}{Number(r.tokens_in)}→{Number(r.tokens_out)} tokens
+                {" · "}{money(Number(r.cost_usd))}
+                {" · "}{String(r.outcome)}
+                {" · by "}{(r.agent_name as string | null) ?? "platform"}
+                {r.output_hash ? ` · output ${String(r.output_hash).slice(0, 12)}…` : ""}
+              </p>
+            </div>
+          ))
+        )}
+      </section>
+
+      {/* -- state history (the transitions spine; ledger = honest absence) -- */}
+      {station && (
+        <section style={card}>
+          <h2 style={h2}>State history</h2>
+          {history.length === 0 ? (
+            <p className="mono" style={{ ...mono, color: "var(--fg-muted, #6b6353)" }}>
+              no transitions on record (honest absence)
+            </p>
+          ) : (
+            history.map((t) => (
+              <div key={String(t.id)} style={{ borderBottom: "1px solid var(--border, #d8d2c4)", padding: "8px 0" }}>
+                <p className="mono" style={mono}>
+                  {String(t.ts)} · {String(t.transition)} · {String(t.from_state ?? "(birth)")} → {String(t.to_state ?? "—")}
+                  {(t.author_agent_name as string | null) ? ` · by ${String(t.author_agent_name)}` : ""}
+                  {(t.outcome as string | null) ? ` · ${String(t.outcome)}` : ""}
+                </p>
+                {(t.proof_url as string | null) && (
+                  <p className="mono" style={{ ...mono, margin: "4px 0 0" }}>
+                    proof: <a href={String(t.proof_url)}>{String(t.proof_url)}</a>
+                  </p>
+                )}
+                {(t.work_notes as string | null) && <p style={{ margin: "4px 0 0" }}>{String(t.work_notes)}</p>}
+                {(t.note as string | null) && <p style={{ margin: "4px 0 0" }}>{String(t.note)}</p>}
+              </div>
+            ))
+          )}
+        </section>
+      )}
+
+      {/* -- outputs (recorded refs; embeds ride R3) ------------------------ */}
+      <section style={card}>
+        <h2 style={h2}>Outputs</h2>
+        {outputs.length === 0 ? (
+          <p className="mono" style={{ ...mono, color: "var(--fg-muted, #6b6353)" }}>
+            no outputs on record
+          </p>
+        ) : (
+          outputs.map((o, i) => (
+            <p key={i} className="mono" style={{ ...mono, margin: "0 0 4px" }}>
+              {/^https?:\/\//.test(o) ? <a href={o}>{o}</a> : o}
+            </p>
+          ))
+        )}
+        <p className="mono" style={{ ...mono, margin: "8px 0 0", color: "var(--fg-muted, #6b6353)" }}>
+          embeds (docs/images/3D/video) ride the R3 artifact rail - row R3, not yet built; refs render as
+          recorded, never fake embeds (honest absence).
+        </p>
+      </section>
+
+      {/* -- the comment stack (the CF-S29 spine, read-only here) ----------- */}
+      <section style={card}>
+        <h2 style={h2}>Comments</h2>
+        {comments.length === 0 ? (
+          <p className="mono" style={{ ...mono, color: "var(--fg-muted, #6b6353)" }}>no comments yet</p>
+        ) : (
+          comments.map((c) => (
+            <div key={c.id} style={{ borderBottom: "1px solid var(--border, #d8d2c4)", padding: "8px 0" }}>
+              <p className="mono" style={mono}>
+                {c.author_name ?? "anonymous"} · {c.kind} · standing {c.standing_snapshot} · {c.created_at}
+                {c.kind === "flag" || c.kind === "report" ? ` · reason: ${c.reason ?? "(none given)"}` : ""}
+              </p>
+              <p style={{ margin: "4px 0 0", whiteSpace: "pre-wrap" }}>{c.body}</p>
+            </div>
+          ))
+        )}
+        <p className="mono" style={{ ...mono, margin: "10px 0 0", color: "var(--fg-muted, #6b6353)" }}>
+          voicing (the composer) lives in the{" "}
+          <a href={`/listen/${encodeURIComponent(slug)}`} style={{ color: "inherit" }}>CF-S28 listening room</a>{" "}
+          - live: comment + flag forms ride the CF-S29 spine per thread (CF-S28 step 2); the AI digest rides CF-S30. This stack
+          is the permanent public thread (V3-19): individual comments stay readable forever.
+        </p>
+      </section>
+
+      <footer className="mono" style={{ ...mono, color: "var(--fg-muted, #6b6353)" }}>
+        served at request time (dynamic law) · ids resolve against the protocol spine and the ledger · rows
+        are never invented
+      </footer>
+    </main>
+  );
+}

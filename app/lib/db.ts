@@ -868,6 +868,31 @@ export function milestoneNotesFor(milestoneId: string) {
   ).all(milestoneId);
 }
 
+// -- CF-S31: the milestone full page reads -------------------------------------
+// Two read-only helpers over the EXISTING spines (modular law: the page is a
+// consumer, never a second implementation). The receipt chain for ONE milestone
+// (the audit line - the agent name joined for display; receipts bind at write
+// time, CF-S24) + the full transition history (rowid = the true sequence; the
+// raw source of the CF-S34 stamp law). Both work across BOTH canonical id
+// domains - spine stations AND ledger rows (the receipts spine carries either).
+export function receiptsForMilestone(projectId: string, milestoneId: string): Array<Record<string, unknown>> {
+  return db.prepare(
+    `SELECT r.id, r.ts, r.model, r.kind, r.tokens_in, r.tokens_out, r.cost_usd,
+            r.outcome, r.output_hash, r.agent_token_id, t.agent_name AS agent_name
+     FROM receipts r
+     LEFT JOIN agent_tokens t ON t.id = r.agent_token_id
+     WHERE r.project_id = ? AND r.milestone_id = ?
+     ORDER BY r.ts, r.rowid`
+  ).all(projectId, milestoneId) as Array<Record<string, unknown>>;
+}
+export function milestoneHistoryFor(milestoneId: string): Array<Record<string, unknown>> {
+  return db.prepare(
+    `SELECT id, transition, from_state, to_state, author_agent_name, author_user_id,
+            proof_url, work_notes, outputs, note, outcome, ts
+     FROM milestone_transitions WHERE milestone_id = ? ORDER BY rowid`
+  ).all(milestoneId) as Array<Record<string, unknown>>;
+}
+
 // -- CF-S34: runtime + token stamps on closed milestones ---------------------
 // RUN TIME = the claim->close WALL CLOCK from the milestone_transitions spine
 // (rowid = the true sequence; ts alone can tie within a millisecond). Per
