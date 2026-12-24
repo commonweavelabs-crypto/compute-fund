@@ -75,3 +75,29 @@ Notes for render (not part of the narration):
   interview (Theo Jaffee, Sofia Puccini).
 - Claims-check: recorded - fund-self path phrased as design intent
   ('funded by itself' = the fee/ops-rail law V3-22, present as plan).
+
+## CASE STUDY ADDENDUM (Gui request, 2026-12-23): how Nous/Hermes is actually funded
+- License correction for any future script: Hermes Agent IS open source -
+  MIT, released Feb 2026 (their own note). GitHub shows license 'NOASSERTION'
+  because of a non-standard file, but the license is MIT. (Gui's 'I don't think
+  it's open source' -> corrected: it is; it is also a business.)
+- Funding: NOT donations, NO GitHub Sponsors (no FUNDING.yml, no sponsors
+  page). Venture capital: $158M total across 4 rounds ($5M + $15M seed 2024;
+  $50M Series A Apr 2025 via Paradigm; $90M Series B Oct 2026 at $1.5B
+  valuation - Robot Ventures lead; NVIDIA, Microsoft M12, Samsung, USV, Menlo,
+  YC, 1789 Capital).
+- Revenue: ~$36M annualized mid-Sept 2026 (WSJ via TechCrunch; company says
+  passing $100M by year-end - unaudited). Model: free agent (MIT) + paid
+  USAGE: Nous Portal tiers ($20/$100/$200 per month) + pay-as-you-go
+  inference credits + Hermes Cloud hosted agents + Tool Gateway billing +
+  Business/Enterprise (Microsoft Teams/Azure, Nov 2026). ~2.5% of global
+  token usage claimed; 24M+ clones; ~270K stars.
+- GitHub as a donation channel? GitHub Sponsors exists as product, but Nous
+  does not use it - and 'community funds them' is a misimpression: the
+  community funds ITSELF by spending usage credits (Nous resells models).
+  Competitor analysis: the free-agent + usage-billing model overlaps one
+  mechanism (metering -> receipts) but targets convenience; Compute Fund
+  funds WORK with patronage and origin receipts. Adjacent, not rival.
+- LEAH VIDEO CANDIDATE: CF019 'THE 1.5-BILLION-DOLLAR TIP JAR THAT ISN'T ONE'
+  (how an open tool becomes a business by billing what it USES - and why
+  Compute Fund bills what it BUILDS). Draft on Gui's word.
