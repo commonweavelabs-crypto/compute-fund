@@ -27,6 +27,11 @@ export default function LiveProjectPanel({ slug, isOwner }: { slug: string; isOw
   // optimistic toggle (flip immediately, revert on failure; 401 = sign-in note).
   const [following, setFollowing] = useState<boolean | null>(null);
   const [followCount, setFollowCount] = useState<number | null>(null);
+  // CF-S41 step 3: the checkout-side sponsor picker. Data = the holder's OWN
+  // rows (GET /api/sponsors); anon (401) or no rows = honest absence - the
+  // picker never renders and the panel is byte-identical for everyone else.
+  const [mySponsors, setMySponsors] = useState<{ id: string; legal_name: string; verified_at: string | null }[] | null>(null);
+  const [pickSponsor, setPickSponsor] = useState("");
   // The claim moves real ownership: right after it lands, the claimant is the owner
   // even before the page's next /api/ownerof round-trip picks it up.
   const ownerNow = isOwner || iClaimed;
@@ -39,6 +44,16 @@ export default function LiveProjectPanel({ slug, isOwner }: { slug: string; isOw
     let alive = true;
     fetch("/api/session").then(r => (r.ok ? r.json() : null)).then(d => {
       if (alive && d?.user) setMe({ display_name: d.user.display_name });
+    }).catch(() => {});
+    return () => { alive = false; };
+  }, []);
+  // CF-S41 step 3: the picker data (the holder's own sponsor rows). Anon 401
+  // -> d null -> the picker never renders (the sign-in law is the server's,
+  // never a client guess).
+  useEffect(() => {
+    let alive = true;
+    fetch("/api/sponsors").then(r => (r.ok ? r.json() : null)).then(d => {
+      if (alive && Array.isArray(d?.sponsors)) setMySponsors(d.sponsors);
     }).catch(() => {});
     return () => { alive = false; };
   }, []);
@@ -86,9 +101,14 @@ useEffect(() => {
 
   async function fund(tier: "25" | "100" | "500") {
     setBusy(tier);
+    // CF-S41 step 3: the picker rides the SAME door. An explicit pick IS the
+    // event's attribution (attribution:true - the per-event override law);
+    // no pick = the byte-identical pre-CF-S41 path.
+    const body: Record<string, unknown> = { projectId: slug, tier };
+    if (pickSponsor) { body.sponsor_id = pickSponsor; body.attribution = true; }
     const res = await fetch("/api/fund", {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ projectId: slug, tier }),
+      body: JSON.stringify(body),
     });
     const d = await res.json().catch(() => ({}));
     setBusy("");
@@ -101,7 +121,12 @@ useEffect(() => {
       setNote(<>Sign in to fund this project — <a href={`/login?next=${encodeURIComponent(`/p/${slug}`)}`}>you come right back</a>.</>);
       return;
     }
-    if (res.ok) { setNote(`+$${tier} demo payment recorded. In live mode this is a real card charge.`); refresh(); }
+    if (res.ok) {
+      setNote(d.attributed
+        ? `+$${tier} demo payment recorded — attributed to your verified sponsor (the append-only donation event carries it). In live mode this is a real card charge.`
+        : `+$${tier} demo payment recorded. In live mode this is a real card charge.`);
+      refresh();
+    }
     else setNote(d.error ?? "Funding failed.");
   }
   async function issueKey() {
@@ -203,6 +228,31 @@ useEffect(() => {
           {followCount ? ` · ${followCount}` : ""}
         </button>
       </div>
+      {/* CF-S41 step 3: the optional attribution picker (the holder's own
+          rows). The badge law is visible: an UNVERIFIED row renders WITHOUT
+          badge/logo styling and is not selectable (the server VERIFIED law is
+          the truth - the client only prevents the known-dead pick). A
+          text-only picker renders NO logo for anyone. */}
+      {mySponsors && mySponsors.length > 0 && (
+        <div className="tier-row" style={{ marginTop: 8, alignItems: "center", gap: 8 }}>
+          <label className="onedim" htmlFor="cf-sponsor-pick">Attribute this funding (optional):</label>
+          <select
+            id="cf-sponsor-pick" className="inp" value={pickSponsor}
+            onChange={e => setPickSponsor(e.target.value)}
+            aria-label="Attribute this funding to one of your sponsor accounts"
+          >
+            <option value="">no attribution</option>
+            {mySponsors.map(s => {
+              const verified = !!s.verified_at;
+              return (
+                <option key={s.id} value={s.id} disabled={!verified}>
+                  {s.legal_name}{verified ? " — VERIFIED" : " — UNVERIFIED (verify at /account/sponsors to attribute)"}
+                </option>
+              );
+            })}
+          </select>
+        </div>
+      )}
       <div className="tier-row">
         {(["25","100","500"] as const).map(t => (
           <button key={t} className="tier-btn" onClick={() => fund(t)} disabled={busy === t} aria-label={`Fund ${t} dollars, demo`}>
