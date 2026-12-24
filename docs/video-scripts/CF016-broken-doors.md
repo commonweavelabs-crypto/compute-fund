@@ -54,6 +54,7 @@ I'm Leah, and the door's open. Thanks for listening.
 
 ---
 
-Notes: the compilation anonymizes channels; the two concrete examples are the
+Notes: compilation anonymizes channels; the two concrete examples are the
 archetype case studies (kubLbppwEaE + the case-study pattern from link-archive)
 without naming channels. Honesty rules hold. No catchphrases.
+- Claims-check (2026-12-23, hard gate): 'choose a stone, fund it' REMOVED -> backers back the project (digest §1/16); impersonation door added (verified identity = projects owned by the creator, receipts). No direct-stone-funding claims remain (grep clean).
