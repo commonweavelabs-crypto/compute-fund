@@ -33,3 +33,33 @@ A8. MEASURE NOTHING WITHOUT AN ARTIFACT: remove/never add engagement metrics unl
 - Leading with funding instead of verification.
 - Any metric without an artifact behind it.
 - Treating the donation as the product (it's the input).
+
+## VENTURE-READINESS GAME PLAN (Gui order 2026-12-23: "make ourselves worthy of VC")
+Compatibility verdict (with our business model and laws): OPEN-SOURCE IS
+VC-COMPATIBLE (Nous/Hermes proves it: MIT agent + $1.5B valuation). What
+investors buy is METRICS + REVENUE PATH, not licenses. Conflicts with our laws:
+(1) patronage must never be sold as securities/returns - VC-compatible if we
+sell EQUITY in the platform, not patronage stakes; (2) community governance
+stays - standard founder control is compatible; (3) the fee law (our 1-2% ops
+fee) = our revenue line, exactly what VCs want to see per-project recurring;
+(4) partner token giveaways (NVIDIA/Microsoft credits) = SPONSORSHIP/GRANTS,
+not patronage - compatible, disclosed per-receipt. DILUTION: VC means a board
+and obligations - we do NOT want it before real metrics; we want the PATH.
+THE PATH (milestones CF-S38..CF-S40):
+- STAGE 1 - METRICS THAT MATTER (investors read usage, not stars): retained
+  creators (2+ milestones), funded-projects count, receipts volume/month,
+  token-metered runtime share, patronage retention. All derivable from our
+  receipts/ledger spine (CF-S24 linkage powers the investor dashboard).
+- STAGE 2 - REVENUE PATH ON PAPER: the 1-2% ops fee over funded volume +
+  Spotlight/creator services; document unit economics in docs/BUSINESS-MODEL.md
+  (one-pager: usage -> revenue, no securities).
+- STAGE 3 - PARTNER GIVEAWAYS (Gui's dream, doable NOW without VC):
+  Nvidia Inception (free credits/hardware for startups), Microsoft for
+  Startups (Azure credits), Google for Startups - credits become patronage
+  tokens we GIVE to funded projects (sponsor receipts, disclosed per V3-22).
+  Requires: a real company + live product + traction numbers = Stage 1.
+- STAGE 4 - THE RAISE (later): only after Stage 1-3 metrics exist; prefer
+  grants/sponsorships first (no dilution), equity last.
+Honesty law for the pitch: NEVER present patronage as investment returns
+(the no-returns law); the pitch sells the PLATFORM (metrics + fee), not
+donations-as-equity.
