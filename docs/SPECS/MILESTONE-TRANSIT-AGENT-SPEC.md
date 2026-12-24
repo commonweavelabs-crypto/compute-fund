@@ -530,3 +530,21 @@ compute show up')
   CF-S34 runtime stamps; CF-S35 is next in the chain). Until CF-S35 ships, the
   hero and every sign-off gate stays a pending note in the ledger; nothing
   was lost.
+
+### V3-25 · EVENT-GATED MILESTONES (the gate mechanism; Gui 2026-12-23 goodnight order)
+Some milestones must not run until an EXTERNAL EVENT fires (e.g. GO-LIVE =
+site served off Gui's machine onto external hosting). Law:
+- Ledger status carries the gate INLINE: `gated:GO-LIVE` (any gate name);
+  the chain-runner + watchdog only ever resume/claim rows that are not
+  gated - a gated row is invisible to the queue until its gate fires.
+- A gate FIRES when the coordinator (or an admin action) records the event in
+  the runlog/ledger (e.g. 'GO-LIVE committed 2027-xx-xx: hosting off-machine');
+  at that moment the row flips from `gated:X` to `open` in a single commit.
+- Why not a timer: the event is real-world, not clock-based; timers imply a
+  date we don't control. Gated rows are NOT skipped forever - they are parked
+  pending a named, verifiable event.
+- The world already has this pattern: CI 'manual gates'/'deployment approvals'
+  - ours is the same idea, applied to a milestone queue.
+- GO-LIVE definition (recorded): first deploy serving the platform from
+  EXTERNAL hosting (off the founder's machine). Until then, the platform is
+  in public beta on local hosting - which is exactly what the ledger says.
