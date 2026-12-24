@@ -11,7 +11,7 @@
 ## NEW QUEUE (awaiting Leah/VoxCPM2 renders - GPU-queued, run when Quinn's card idles)
 1. CF011-every-stone.md - Gui READBACK v2 approved (milestones-not-stones + timeline wording + invitation)
 2. CF012-get-found-get-funded.md - Gui READBACK approved ('save for render')
-3. CF013-from-idea-to-milestone.md - Gui readback PENDING (one word: render)
+3. CF013-from-idea-to-milestone.md - Gui READBACK APPROVED ('Good') -> render queue
 4. CF015-one-stone-story.md - Gui READBACK v2 APPROVED (definitions-first rewrite) - 'commit both rewrites and add to queue'
 5. CF016-broken-doors.md - Gui READBACK v2 APPROVED (fund-flow fix + impersonation door + definitions-first) - same order
 Note: after Leah VO renders, Gui approves for video treatment w/ initial frames.
