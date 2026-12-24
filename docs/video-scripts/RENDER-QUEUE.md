@@ -22,6 +22,8 @@ Note: after Leah VO renders, Gui approves for video treatment w/ initial frames.
   vox_work/spotlight-series/ (script + readback + github screenshot + info per
   episode folder) - agent build in progress.
 
+6. CF019-the-1.5b-tip-jar-that-isnt-one.md - APPROVED v4 (Gui: layers + public framing; 'Great, the script is much better')
+
 ## NEW SCRIPTS DRAFTED (readback-first)
 - CF014-fork-is-a-citation.md (DRAFT)
 - CF015-one-stone-story.md (DRAFT)
