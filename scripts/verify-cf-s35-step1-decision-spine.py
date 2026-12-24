@@ -8,7 +8,10 @@ listen are CF-S29-family surfaces ABSENT from main: the sandbox asserts 200
 because CF-S29 is built there; main's honest state is 404'; the CF-S29 step 1
 port (BUILD STEP 1, this tree) makes comments LIVE, so the BY-DESIGN update
 asserts comments 200 + listen still 404 (CF-S28 unported) - asserted, never
-assumed; the docstring laws-list line updated to match. NO token-shape
+assumed; the docstring laws-list line updated to match. SECOND BY-DESIGN
+update (CF-S28 step 1 port, this tree): /api/listen/[slug] is now LIVE, so
+check 17 asserts listen 200 - asserted, never assumed; the laws-list line
+updated to match. NO token-shape
 class here (this harness authenticates with forged cf_session cookies via
 CF_AUTH_SECRET, not cfa_ bearer tokens). Gui's row text: 'DECISION CARDS: pending-decision
 state + inline forms + agent ask_decision'; the spec of record's STATUS line
@@ -60,8 +63,9 @@ Laws exercised (the check list below names them):
     DELETE 405 on the routes
   - pubproj laws: unknown 404 / hidden 404 / draft stranger 404 / owner 200
   - regressions: comments 200 (the CF-S29 step 1 port makes the spine live on
-    main) + cost-averages + milestones-runtime 200 + listen 404 (CF-S28
-    unported - asserted, never assumed; the BY-DESIGN law update of check 17)
+    main) + cost-averages + milestones-runtime 200 + listen 200 (the CF-S28
+    step 1 port makes the listening space live - asserted, never assumed;
+    the BY-DESIGN law update of check 17, second update)
   - the tracked DB is never touched (size + mtime identical; never opened)
 
 Runs against a THROWAWAY copy of compute-fund.db (server pointed at it via
@@ -610,17 +614,19 @@ def main():
         # 17: regressions - the neighbouring surfaces stay green. MAIN-port
         # adaptation (recorded, BY-DESIGN update - CF-S29 step 1): the old law
         # asserted comments/listen STAY 404 (CF-S29-family absent from main);
-        # the CF-S29 step 1 port makes comments LIVE, so the new honest law:
-        # comments 200 (the real-corpus feed), listen still 404 (CF-S28
-        # unported), cost-averages + milestones-runtime still 200.
+        # the CF-S29 step 1 port makes comments LIVE. SECOND BY-DESIGN update
+        # (CF-S28 step 1 port, this tree): /api/listen/[slug] is LIVE, so the
+        # new honest law: comments 200 (the real-corpus feed), listen 200
+        # (the real-corpus listening payload), cost-averages +
+        # milestones-runtime still 200.
         s_c1, _ = req("GET", "/api/comments?project=compute-fund&milestone=M-01")
         s_c2, _ = req("GET", "/api/listen/compute-fund")
         s_c3, _ = req("GET", "/api/cost-averages")
         s_c4, _ = req("GET", "/api/milestones-runtime/compute-fund")
         check("17 regressions: comments 200 (CF-S29 step 1 live)"
               " + cost-averages 200 + milestones-runtime 200"
-              " + listen 404 (CF-S28 unported)",
-              s_c1 == 200 and s_c2 == 404 and s_c3 == 200 and s_c4 == 200,
+              " + listen 200 (CF-S28 step 1 live)",
+              s_c1 == 200 and s_c2 == 200 and s_c3 == 200 and s_c4 == 200,
               f"{s_c1}/{s_c2}/{s_c3}/{s_c4}")
 
         # 18: the tracked DB is untouched (size + mtime; never opened).

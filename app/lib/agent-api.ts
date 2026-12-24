@@ -251,7 +251,15 @@ export function receiptedWrite(opts: {
   projectId: string;
   cfqId: string;
   verb: WriteVerb;
-  tokenId: string;
+  // CF-S28: the community voice path rides the SAME single write path -
+  // tokenId null = the human/system receipts law (the schema comment:
+  // "NULL = human/system path"). The agent path always passes its token id
+  // (behavior untouched - the four verbs + the MCP tools + the CLI front
+  // this code unchanged).
+  tokenId: string | null;
+  // CF-S28: honest attribution - the community receipt stamps
+  // 'community-voice'; the agent path keeps the 'agent-protocol' default.
+  model?: string;
   userId: string;
   milestoneId: string;
   receiptOutcome: "success" | "failure";
@@ -266,7 +274,7 @@ export function receiptedWrite(opts: {
       project_id: opts.projectId,
       cfq_id: opts.cfqId,
       ts: new Date().toISOString(),
-      model: "agent-protocol",
+      model: opts.model ?? "agent-protocol",
       kind: "milestone",
       tokens_in: 0,
       tokens_out: 0,

@@ -129,3 +129,35 @@ export function ownerCommentsFeed(
     )
     .all(...params) as OwnerFeedItem[];
 }
+
+export type ProjectFeedItem = {
+  id: string;
+  milestone_id: string;
+  author_name: string | null;
+  standing_snapshot: number;
+  kind: string;
+  reason: string | null;
+  body: string;
+  created_at: string;
+};
+
+// CF-S32 step 1 (spec V3-21, the creator insight view): the PROJECT-scoped read
+// of the same spine - every comment/flag/report on one project, newest first,
+// author names + standing weights joined. Same SQL family as ownerCommentsFeed
+// (this file stays the ONE source of truth for the comment laws - the file's
+// own header: "later transports ... call into here"); the dashboard aggregates,
+// never reimplements.
+export function projectCommentsFeed(projectId: string, limit = 200): ProjectFeedItem[] {
+  const lim = Math.min(Math.max(Math.floor(limit) || 200, 1), 500);
+  return db
+    .prepare(
+      `SELECT c.id, c.milestone_id,
+              u.display_name AS author_name, c.standing_snapshot, c.kind, c.reason, c.body, c.created_at
+       FROM milestone_comments c
+       LEFT JOIN users u ON u.id = c.author_user_id
+       WHERE c.project_id = ?
+       ORDER BY c.created_at DESC, c.rowid DESC
+       LIMIT ?`
+    )
+    .all(projectId, lim) as ProjectFeedItem[];
+}
