@@ -17,11 +17,14 @@ the creator believes in it, the world can read it, and it's waiting on the
 timeline's horizon. Nothing is promised beyond the creator's intention - and
 that intention, in the open, is the first honest act.
 
-Then someone backs it. When support arrives, the stone's state flips:
-"claimed." This is the platform's key move - the budget locks to that piece
-of work, and a small clock appears beside the stone. You, watching at home,
-can see that this isn't an idea anymore. A promise has money attached and a
-clock ticking beside it.
+Then the work begins. When a project's support allows it, the creator claims
+the stone, and its state flips: "claimed." This is the platform's key move -
+the budget locks to that piece of work, and a small clock appears beside the
+stone. You, watching at home, can see that this isn't an idea anymore. A
+promise has resources attached and a clock ticking beside it. (One rule worth
+praising, in passing: patrons back the project and its plan - the roadmap's
+own honesty decides what runs next, so the crowd never pressures a creator
+into skipping the hard parts.)
 
 The stone runs. And while it runs, the audience isn't asked to believe
 anything. The stone's record grows: the milestone's page carries the dates -

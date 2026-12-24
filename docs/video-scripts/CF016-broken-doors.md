@@ -30,10 +30,20 @@ map. The donation is real, but the work is a rumor.
 Three doors, one common broken hinge: none of them connect money to work. And
 that hinge is what Compute Fund replaces. On our platform, a door is a
 roadmap: your next pieces of work, public, specific, one per stone. Backers
-choose a stone, fund it, and when it runs, the door opens on a receipt: proof
-of what happened, hash-checked, permanent. Backers are remembered - standing,
-names, history beside the work they made possible. It's simple, and it's
-strange only because nobody built it before.
+back the project, and when pieces of that work run, the door opens on a
+receipt: proof of what happened, hash-checked, permanent. Backers are
+remembered - standing, names, history beside the work they made possible.
+It's simple, and it's strange only because nobody built it before.
+
+And one more broken door that no tip button ever repaired: trust in WHO you
+are funding. A tip link is just text under a video - and the same video that
+moved forty thousand hearts can be re-uploaded by a stranger wearing someone
+else's work, a copied title, and their own payment button. The audience pays;
+the original creator still gets nothing. On Compute Fund the project carries
+its own verified identity: owned by the creator, written as milestones, proven
+by receipts - so the support can't be hijacked by whoever uploads last.
+Knowing your patronage reaches the people doing the work you love isn't a
+feature. It's the point.
 
 If you've tried every door and found them all broken - try the one that
 shows you what's on the other side. computefund . dev: bring your project,
