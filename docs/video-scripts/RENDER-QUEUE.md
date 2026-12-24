@@ -26,6 +26,8 @@ Note: after Leah VO renders, Gui approves for video treatment w/ initial frames.
 
 7. CF020-five-hobbies-reframe.md - APPROVED ('Yes please add this script to the queue') - the viral-hobbies reframe for the organic lane
 
+8. CF021-5-million-new-beginnings.md - APPROVED ('Add it to the queue!') - the market-stats macro pitch, primary-source verified (5.76M apps)
+
 ## NEW SCRIPTS DRAFTED (readback-first)
 - CF014-fork-is-a-citation.md (DRAFT)
 - CF015-one-stone-story.md (DRAFT)
