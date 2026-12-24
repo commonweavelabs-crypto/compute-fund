@@ -32,6 +32,14 @@ The harness pins:
   - cleanup: tree-kill FIRST (step-5 harness note), no leftovers.
 
 Harness: dev server :3135, throwaway copy cf-verify-cfs28s3.db via CF_DB_PATH.
+
+MAIN-port provenance (CF-S28 step 3 port, claim a73eb4b, build f10e504):
+byte-identical copy of the sandbox b70e109 blob (sha256[:16]
+cbb1aaf06a40e551 both sides); FIRST RUN on main 17/17 ALL PASS with ZERO
+environment divergence - no hunks beyond this note; the note-edited file
+RE-RUN green (the final-rerun law). No product-side adaptations: every file
+landed byte-identical (the staged numstat mirrors the sandbox diff per file:
+138/0 + 66/3 + 58/6 + 28/0 + 485/0).
 """
 import hashlib
 import hmac
