@@ -34,6 +34,7 @@ import { POST as proposeRoute } from "../app/api/agent/propose/route";
 import { POST as claimRoute } from "../app/api/agent/claim/route";
 import { POST as closeRoute } from "../app/api/agent/close/route";
 import { POST as noteRoute } from "../app/api/agent/note/route";
+import { POST as askDecisionRoute } from "../app/api/agent/ask-decision/route";
 
 export type ToolOutcome = { ok: true; data: unknown } | { ok: false; error: string };
 
@@ -653,5 +654,24 @@ export const MCP_TOOLS: McpTool[] = [
       required: ["slug", "milestone_id", "note"],
     },
     run: (args, req) => callVerbRoute("note", noteRoute, req, args),
+  },
+  // -- CF-S35 step 3: the agent-stall verb (the NINTH tool; spec V3-24) ----
+  // Same one-source-of-truth pattern: the tool fronts the REST verb handler.
+  {
+    name: "ask_decision",
+    description:
+      "Open a decision card on a milestone - the agent-stall door (spec V3-24): when the agent is blocked waiting for the owner's answer, the question becomes a visible pending-decision card instead of silence. The ask is OWNER-scoped (the community never sees it - V3-24.1; the owner answers it). Kind yesno|choice|text; a choice needs 2-12 options. The owner's agent only (verified-owner law). " + WRITE_TOKEN_NOTE,
+    inputSchema: {
+      type: "object",
+      properties: {
+        slug: { type: "string", description: "The project slug (the token is scoped to ONE project)." },
+        milestone_id: { type: "string", description: "The milestone the question is about (a spine station or a ledger row id)." },
+        question: { type: "string", description: "The question for the owner (4-1000 characters)." },
+        kind: { type: "string", enum: ["yesno", "choice", "text"], description: "yesno = yes/no answer; choice = pick from options; text = a one-line answer." },
+        options: { type: "array", items: { type: "string" }, description: "The choices (2-12 items, each max 200 characters) - required when kind is 'choice'." },
+      },
+      required: ["slug", "milestone_id", "question", "kind"],
+    },
+    run: (args, req) => callVerbRoute("ask-decision", askDecisionRoute, req, args),
   },
 ];

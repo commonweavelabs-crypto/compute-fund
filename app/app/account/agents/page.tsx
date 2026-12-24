@@ -28,7 +28,7 @@ type LogData = {
   };
   writes: LogWrite[];
 };
-const SCOPES = ["propose", "claim", "close", "note"] as const;
+const SCOPES = ["propose", "claim", "close", "note", "ask_decision"] as const; // CF-S35 step 3: the agent-stall scope
 
 export default function AgentsPage() {
   const [me, setMe] = useState<Me>(null);
@@ -152,7 +152,7 @@ export default function AgentsPage() {
                       onChange={(e) => setScopes(e.target.checked ? [...scopes, s] : scopes.filter((x) => x !== s))} />
                     {s}
                     <span className="mono" style={{ opacity: 0.55, fontSize: "0.75rem" }}>
-                      {s === "propose" ? "append a planned milestone" : s === "claim" ? "claim a planned milestone" : s === "close" ? "close with proof (receipt law)" : "append a note"}
+                      {s === "propose" ? "append a planned milestone" : s === "claim" ? "claim a planned milestone" : s === "close" ? "close with proof (receipt law)" : s === "ask_decision" ? "open a decision card for the owner (agent stall door)" : "append a note"}
                     </span>
                   </label>
                 ))}

@@ -6,11 +6,18 @@ import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import {
   db, newId, agentTokenByHash, stampAgentTokenUsed, agentHourlyWriteCount,
+  agentHourlyDecisionOpens,
   insertReceipt, insertAgentEvent,
 } from "./db";
 
 export const WRITE_VERBS = ["propose", "claim", "close", "note"] as const;
 export type WriteVerb = (typeof WRITE_VERBS)[number];
+
+// CF-S35 step 3: ask_decision joins the gate chain as a fifth agent verb via
+// a WIDENED type (the step-4 cancel precedent: WRITE_VERBS keeps the four
+// milestone verbs - ask_decision is a fifth token scope, default-OFF at
+// /account/agents, and rides its own receipt stream for the hourly cap).
+export type AgentVerb = WriteVerb | "ask_decision";
 
 // Hourly cap per token. Spec section 4 says "hourly" without a number; this
 // build's choice: 60 writes per token per hour - generous for real milestone
@@ -74,13 +81,27 @@ export function honeypotTripped(body: Record<string, unknown>): boolean {
 //   on claimed ones - community proposals from strangers are the site's
 //   endorsement queue, NOT a free-for-all for agents.
 function ownershipOk(
-  auth: AgentAuth, project: AgentProject, verb: WriteVerb
+  auth: AgentAuth, project: AgentProject, verb: AgentVerb
 ): { ok: true } | { ok: false; reason: string } {
   if (verb === "claim" || verb === "close") {
     if (project.owner_id !== auth.userId) {
       return {
         ok: false,
         reason: "Only the project owner's agent can claim or close milestones (verified-owner law, the claim law).",
+      };
+    }
+    return { ok: true };
+  }
+  // CF-S35 step 3: ask_decision rides the verified-owner law - the question
+  // is addressed to the OWNER, so a stranger's agent cannot open an
+  // owner-private question on someone else's project. On UNCLAIMED projects
+  // the owner is the system user, so no token can ask there (consistent with
+  // claim/close - the open-gates surface stays propose/note).
+  if (verb === "ask_decision") {
+    if (project.owner_id !== auth.userId) {
+      return {
+        ok: false,
+        reason: "Only the project owner's agent can ask decisions (verified-owner law): the question is addressed to the owner - a stranger's agent cannot open an owner-private question on someone else's project.",
       };
     }
     return { ok: true };
@@ -96,8 +117,14 @@ function ownershipOk(
 
 // Rate limit (spec section 4: "hourly"; section 3 refusal: 429 + Retry-After).
 // Counted from the append-only transition spine - no counter table to drift.
-function rateLimitGate(auth: AgentAuth): { ok: true } | { ok: false; res: NextResponse } {
-  const { n, oldest } = agentHourlyWriteCount(auth.tokenId);
+function rateLimitGate(auth: AgentAuth, verb: AgentVerb): { ok: true } | { ok: false; res: NextResponse } {
+  // CF-S35 step 3: decision opens are NOT transitions, so the transitions
+  // counter cannot see them - the ask_decision door counts its OWN receipt
+  // stream (receipts kind 'decision' by token). Same cap, same 429 shape;
+  // the four milestone verbs keep their counter untouched.
+  const { n, oldest } = verb === "ask_decision"
+    ? agentHourlyDecisionOpens(auth.tokenId)
+    : agentHourlyWriteCount(auth.tokenId);
   if (n < MAX_WRITES_PER_HOUR) return { ok: true };
   let retryAfter = 3600;
   if (oldest) {
@@ -119,7 +146,7 @@ function rateLimitGate(auth: AgentAuth): { ok: true } | { ok: false; res: NextRe
 // The honeypot fake-success returns ok:false with the fake 200 as the
 // response (nothing stored, no write performed).
 export async function beginAgentWrite(
-  req: Request, verb: WriteVerb
+  req: Request, verb: AgentVerb
 ): Promise<{ ok: true; ctx: WriteCtx } | { ok: false; res: NextResponse }> {
   const body = (await req.json().catch(() => ({}))) as Record<string, unknown>;
   if (honeypotTripped(body)) {
@@ -197,7 +224,7 @@ export async function beginAgentWrite(
     return { ok: false, res: NextResponse.json({ error: own.reason }, { status: 403 }) };
   }
   // -- rate limit last: the deterministic gates answer first.
-  const rate = rateLimitGate(auth);
+  const rate = rateLimitGate(auth, verb);
   if (!rate.ok) return rate;
   return { ok: true, ctx: { auth, project, body } };
 }

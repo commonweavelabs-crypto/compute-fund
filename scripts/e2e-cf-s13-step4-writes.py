@@ -54,7 +54,7 @@ PORT = 3117
 BASE_URL = f"http://127.0.0.1:{PORT}"
 
 READ_TOOLS = ["get_project", "list_milestones", "search_open_data", "search_projects"]
-WRITE_TOOLS = ["propose_milestone", "claim_milestone", "close_milestone", "append_note"]
+WRITE_TOOLS = ["propose_milestone", "claim_milestone", "close_milestone", "append_note", "ask_decision"]  # CF-S35 step 3: ask_decision
 
 U_OWNER = "u_e2e_ag4b_owner"
 U_OUTSIDER = "u_e2e_ag4b_outsider"
@@ -320,14 +320,15 @@ def main():
               "agent_token_id" in cols and "'milestone'" in ev_sql,
               f"agent_token_id={'agent_token_id' in cols} ev_check={'milestone' in ev_sql}")
 
-        # 3: tools/list -> 8 tools (4 read + 4 write) with schemas
+        # 3: tools/list -> 9 tools (4 read + 5 write) with schemas
+        #    (CF-S35 step 3 added ask_decision - the agent-stall verb)
         s, d, sid = new_session()
         s, b, _ = mcp_post({"jsonrpc": "2.0", "id": 2, "method": "tools/list"}, session=sid)
         d = js(b) or {}
         tools = (d.get("result") or {}).get("tools") or []
         by_name = {t.get("name"): t for t in tools}
         names = sorted(by_name)
-        check("3 tools/list -> the 8 tools (4 read + 4 write) with schemas",
+        check("3 tools/list -> the 9 tools (4 read + 5 write) with schemas",
               s == 200 and names == sorted(READ_TOOLS + WRITE_TOOLS)
               and all(t.get("description") and t.get("inputSchema") for t in tools),
               f"names={names}")

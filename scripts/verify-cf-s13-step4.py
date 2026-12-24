@@ -44,7 +44,7 @@ PORT = 3117
 BASE_URL = f"http://127.0.0.1:{PORT}"
 
 READ_TOOLS = ["get_project", "list_milestones", "search_open_data", "search_projects"]
-WRITE_TOOLS = ["append_note", "claim_milestone", "close_milestone", "propose_milestone"]
+WRITE_TOOLS = ["append_note", "ask_decision", "claim_milestone", "close_milestone", "propose_milestone"]  # CF-S35 step 3: ask_decision (the agent-stall verb)
 
 U_OWNER = "u_e2e_ag4_owner"
 U_OUTSIDER = "u_e2e_ag4_outsider"
@@ -301,7 +301,7 @@ def main():
         # 2: GET metadata -> EIGHT tools (4 read + 4 write)
         s, b, _ = http_req("GET", BASE_URL + "/api/mcp")
         meta = js(b) or {}
-        check("2 GET /api/mcp -> metadata carries 8 tools (4 read + 4 write)",
+        check("2 GET /api/mcp -> metadata carries 9 tools (4 read + 5 write)",
               s == 200 and meta.get("name") == "computefund-mcp"
               and set(meta.get("tools") or []) == set(READ_TOOLS) | set(WRITE_TOOLS),
               f"status={s} tools={meta.get('tools')}")
@@ -314,7 +314,8 @@ def main():
             print("FATAL: no session id - the rest cannot run")
             return 1
 
-        # 4: tools/list -> exactly the 8 tools; write schemas name required
+        # 4: tools/list -> exactly the 9 tools (CF-S35 step 3 added
+        #    ask_decision - the agent-stall verb); write schemas name required
         s, b, _ = mcp_post({"jsonrpc": "2.0", "id": 2, "method": "tools/list"}, session=sid)
         d = js(b) or {}
         tools = (d.get("result") or {}).get("tools") or []
@@ -329,8 +330,10 @@ def main():
                  == ["slug", "milestone_id", "proof_url", "outcome"])
             and (by_name.get("append_note", {}).get("inputSchema", {}).get("required")
                  == ["slug", "milestone_id", "note"])
+            and (by_name.get("ask_decision", {}).get("inputSchema", {}).get("required")
+                 == ["slug", "milestone_id", "question", "kind"])
         )
-        check("4 tools/list -> the 8 tools, write schemas name the required fields",
+        check("4 tools/list -> the 9 tools, write schemas name the required fields",
               s == 200 and names == sorted(READ_TOOLS + WRITE_TOOLS) and req_ok,
               f"names={names}")
 

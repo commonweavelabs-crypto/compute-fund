@@ -8,10 +8,10 @@ import { currentUser } from "../../../lib/auth";
 //   POST /api/agents          - mint {projectId, agentName, scopes[]} for the signer's OWN project
 // Token shape: cfa_ + 32 hex chars (16 random bytes). The raw token is shown
 // exactly once, in the mint response; only its SHA-256 hash is stored.
-// Scopes default OFF: read is always on; propose/claim/close/note must be
+// Scopes default OFF: read is always on; propose/claim/close/note/ask_decision must be
 // granted explicitly by the owner. One ACTIVE token per (project, agent).
 
-export const AGENT_SCOPES = ["propose", "claim", "close", "note"] as const;
+export const AGENT_SCOPES = ["propose", "claim", "close", "note", "ask_decision"] as const; // CF-S35 step 3: the agent-stall scope (spec V3-24)
 
 export async function GET() {
   const user = await currentUser();

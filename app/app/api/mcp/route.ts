@@ -98,7 +98,7 @@ export async function GET(req: Request) {
     name: MCP_SERVER_INFO.name,
     version: MCP_SERVER_INFO.version,
     description:
-      "Compute Fund agent interface (MCP). Read tools are public (no token); the four WRITE tools (propose_milestone/claim_milestone/close_milestone/append_note) take the same cfa_ bearer token on the Authorization header - the same laws as the REST routes /api/agent/* (one source of truth, two transports). Spec of record: docs/SPECS/MCP-SPEC-COMPUTE-FUND.md.",
+      "Compute Fund agent interface (MCP). Read tools are public (no token); the four WRITE tools (propose_milestone/claim_milestone/close_milestone/append_note) and ask_decision (the agent-stall door, spec V3-24) take the same cfa_ bearer token on the Authorization header - the same laws as the REST routes /api/agent/* (one source of truth, two transports). Spec of record: docs/SPECS/MCP-SPEC-COMPUTE-FUND.md.",
     protocolVersion: MCP_PROTOCOL_VERSIONS[0],
     supportedProtocolVersions: [...MCP_PROTOCOL_VERSIONS],
     capabilities: { tools: { listChanged: false } },
@@ -168,7 +168,7 @@ export async function POST(req: Request) {
           capabilities: { tools: { listChanged: false } },
           serverInfo: { name: MCP_SERVER_INFO.name, version: MCP_SERVER_INFO.version },
           instructions:
-            "Compute Fund agent interface. Read tools are public (no token). Milestone writes ride the four WRITE tools (propose_milestone/claim_milestone/close_milestone/append_note) or the REST routes /api/agent/* - both take the cfa_ bearer token minted at /account/agents (Authorization: Bearer <token> on the MCP request; write scopes default OFF). Spec of record: docs/SPECS/MCP-SPEC-COMPUTE-FUND.md.",
+            "Compute Fund agent interface. Read tools are public (no token). Milestone writes ride the four WRITE tools (propose_milestone/claim_milestone/close_milestone/append_note) or the REST routes /api/agent/* - both take the cfa_ bearer token minted at /account/agents (Authorization: Bearer <token> on the MCP request; write scopes default OFF). Agent decisions ride ask_decision or /api/agent/ask-decision (spec V3-24: the stall becomes a visible decision card). Spec of record: docs/SPECS/MCP-SPEC-COMPUTE-FUND.md.",
         },
       },
       { status: 200, headers: { "Mcp-Session-Id": newSid } }

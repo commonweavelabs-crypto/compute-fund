@@ -714,6 +714,18 @@ export function agentHourlyWriteCount(tokenId: string): { n: number; oldest: str
   return { n: Number(row.n), oldest: row.oldest ?? null };
 }
 
+// CF-S35 step 3: the ask_decision door's hourly counter. Decision opens are
+// NOT transitions, so the transitions-based counter above cannot see them;
+// the decision receipts ARE the append-only stream to count (no counter
+// table to drift). Same 1-hour window basis as agentHourlyWriteCount.
+export function agentHourlyDecisionOpens(tokenId: string): { n: number; oldest: string | null } {
+  const row = db.prepare(
+    `SELECT COUNT(*) AS n, MIN(ts) AS oldest FROM receipts
+     WHERE agent_token_id = ? AND kind = 'decision' AND ts >= strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-1 hour')`
+  ).get(tokenId) as { n: number | bigint; oldest: string | null };
+  return { n: Number(row.n), oldest: row.oldest ?? null };
+}
+
 // -- CF-S13 step 2: the milestone spine (append-only; INSERT-only helpers) -----
 // Two tables, one law: milestones = station headers (the proposal as filed),
 // milestone_transitions = the event spine (every state move + every note).
