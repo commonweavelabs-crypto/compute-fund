@@ -320,3 +320,31 @@ CREATE TABLE IF NOT EXISTS milestone_comments (
 );
 CREATE INDEX IF NOT EXISTS idx_milestone_comments_m ON milestone_comments(project_id, milestone_id, created_at);
 CREATE INDEX IF NOT EXISTS idx_milestone_comments_project ON milestone_comments(project_id, created_at);
+
+-- CF-S28 step 3: the draft-endorsement mechanic (spec V3-17: "endorsements =
+-- real energy per the trust ladder, the OWNER decides promotion; nothing
+-- auto-builds from noise"). One row per endorsement of a PROPOSED tray draft:
+-- an endorsement is a VOTE OF ENERGY, not a speech act - UNIQUE(milestone_id,
+-- user_id): one per person per draft (a re-endorsement is not a correction;
+-- the signal stays what it was). INSERT-ONLY LAW (the milestone_comments
+-- precedent): no UPDATE, no DELETE anywhere in code. standing_snapshot = the
+-- trust-ladder weight (dollars funded on the project - the stoneWeight law,
+-- lib/stacks.ts) AT POST TIME, frozen at the moment of writing (the settled
+-- CF-S29 signal-family law): words are free, weight is earned (V3-17 voicing
+-- rule). user_id NOT NULL = the sign-in law (an endorsement carries
+-- attribution + weight; anonymous voice rides the comment/flag channels per
+-- the settled CF-S29 law). milestone_id = the PROPOSED station's spine id (no
+-- FK clause per the milestone_comments precedent: existence + mark='proposal'
+-- validated against the project's spine at the route - the tray law). The
+-- tray stays chronological (the queue law V3-11); ranking by energy lives in
+-- the owner digest only (lib/listening.ts ownerSignalsFor).
+CREATE TABLE IF NOT EXISTS draft_endorsements (
+  id                TEXT PRIMARY KEY,          -- end_ + uuid
+  project_id        TEXT NOT NULL REFERENCES projects(id),
+  milestone_id      TEXT NOT NULL,             -- the PROPOSED station's spine id (route-validated: mark='proposal' in this project)
+  user_id           TEXT NOT NULL REFERENCES users(id),  -- sign-in law: attribution
+  standing_snapshot REAL NOT NULL DEFAULT 0,   -- stoneWeight at post time (the CF-S29 signal-family law)
+  created_at        TEXT NOT NULL,             -- ISO-8601 UTC
+  UNIQUE(milestone_id, user_id)                -- one endorsement per person per draft
+);
+CREATE INDEX IF NOT EXISTS idx_draft_endorsements_m ON draft_endorsements(project_id, milestone_id);

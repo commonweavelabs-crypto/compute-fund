@@ -22,6 +22,16 @@
 // the settled CF-S29 law (anonymous allowed, standing 0); community
 // PROPOSALS carry attribution (sign-in required - the draft names its
 // author so the trust ladder can weigh it).
+//
+// CF-S28 step 3 (spec V3-17): the DRAFT-ENDORSEMENT mechanic - "endorsements
+// = real energy per the trust ladder, the OWNER decides promotion; nothing
+// auto-builds from noise". An endorsement of a PROPOSED tray draft is a
+// SIGNAL (the CF-S29 family: the signal table IS the append-only record -
+// no receipts row, no receipted spine touched); standing = stoneWeight AT
+// POST TIME (the settled signal law, frozen at the moment of writing).
+// Sign-in required (the endorsement carries attribution + weight - the
+// step-1 interpretation (a) family). One endorsement per person per draft
+// (the UNIQUE law: a vote of energy, not a speech act).
 import { db, newId, insertMilestone, insertMilestoneTransition } from "./db";
 import { receiptedWrite } from "./agent-api";
 import { stoneWeight } from "./stacks";
@@ -40,6 +50,8 @@ export type TrayDraft = {
   created_at: string;
   author_name: string | null;
   author_standing: number;
+  endorsements: number;
+  endorsement_energy: number;
   via: "agent" | "community";
 };
 
@@ -105,16 +117,49 @@ export function communityPropose(a: {
   return { milestoneId, receiptId, state };
 }
 
+// CF-S28 step 3: the endorsement write law. The route gates first (sign-in,
+// pubproj, the mark='proposal' tray gate, the duplicate check, the rate
+// limit); this is the write law only. INSERT-ONLY (the append-only law):
+// an endorsement is a vote of energy - UNIQUE(milestone_id, user_id) makes
+// a re-endorsement structurally impossible (the route pre-checks inside the
+// same withProjectWriteLock window; the constraint is the backstop).
+// standing = stoneWeight AT POST TIME (the settled CF-S29 signal-family
+// law: the weight freezes at the moment of writing - words are free,
+// weight is earned).
+export function endorseDraft(a: {
+  projectId: string;
+  milestoneId: string;
+  userId: string;
+}): { id: string; standing: number; created_at: string } {
+  const p = db.prepare("SELECT slug FROM projects WHERE id = ?").get(a.projectId) as
+    { slug: string } | undefined;
+  const standing = p ? stoneWeight(a.userId, p.slug) : 0;
+  const id = newId("end");
+  const created_at = new Date().toISOString();
+  db.prepare(
+    `INSERT INTO draft_endorsements
+       (id, project_id, milestone_id, user_id, standing_snapshot, created_at)
+     VALUES (?, ?, ?, ?, ?, ?)`
+  ).run(id, a.projectId, a.milestoneId, a.userId, standing, created_at);
+  return { id, standing, created_at };
+}
+
 // The tray (PROPOSE channel): every mark-'proposal' station on the project's
 // spine - community AND agent drafts alike (V3-11: "community/agent drafts
 // for the OWNER'S review, living in the proposal tray") - with author +
 // current state + the author's standing at query time (the settled
 // trust-ladder law; D5: weights are computed at query time, never stored).
+// CF-S28 step 3: the tray also carries each draft's endorsement count +
+// energy (SUM of standing snapshots) as LABELS - the tray stays
+// CHRONOLOGICAL (the queue law V3-11: "drafts fade in the tray"); ranking
+// by energy lives in the owner digest only (ownerSignalsFor).
 export function trayForProject(projectId: string, slug: string): TrayDraft[] {
   const rows = db.prepare(
     `SELECT m.id, m.title, m.intent, m.question_list, m.budget_claimed, m.done_criteria,
             m.falsified_by, m.author_user_id, m.author_token_id, m.created_at,
-            t.to_state AS state, u.display_name AS author_name
+            t.to_state AS state, u.display_name AS author_name,
+            (SELECT COUNT(*) FROM draft_endorsements e WHERE e.milestone_id = m.id) AS endorsements,
+            (SELECT COALESCE(SUM(e.standing_snapshot), 0) FROM draft_endorsements e WHERE e.milestone_id = m.id) AS endorsement_energy
      FROM milestones m
      LEFT JOIN milestone_transitions t ON t.id = (
        SELECT id FROM milestone_transitions WHERE milestone_id = m.id ORDER BY rowid DESC LIMIT 1)
@@ -126,6 +171,7 @@ export function trayForProject(projectId: string, slug: string): TrayDraft[] {
     budget_claimed: number; done_criteria: string; falsified_by: string | null;
     author_user_id: string | null; author_token_id: string | null; created_at: string;
     state: string | null; author_name: string | null;
+    endorsements: number; endorsement_energy: number;
   }>;
   return rows.map((r) => {
     let ql: string[] = [];
@@ -145,6 +191,8 @@ export function trayForProject(projectId: string, slug: string): TrayDraft[] {
       created_at: r.created_at,
       author_name: r.author_name,
       author_standing: r.author_user_id ? stoneWeight(r.author_user_id, slug) : 0,
+      endorsements: r.endorsements,
+      endorsement_energy: r.endorsement_energy,
       via: r.author_token_id ? "agent" : "community",
     };
   });
@@ -217,10 +265,12 @@ export function channelsForProject(projectId: string, slug: string): {
 // The owner signal digest (V3-17: "top endorsed drafts, weighted sentiment,
 // flagged milestones" - SIGNALS FOR OWNERS). Mechanical standing-weighted
 // counts ONLY: the AI sentiment summary (AI-SUMMARY labeled, cost visible)
-// is CF-S30's layer. Draft ranking = real energy (author standing at query
-// time, the settled trust-ladder law) because the draft-endorsement mechanic
-// does not exist yet - named here as honest absence, never invented;
-// nothing auto-builds from a ranking either way (the owner decides).
+// is CF-S30's layer. CF-S28 step 3: top drafts now rank by endorsement
+// ENERGY first (SUM of standing snapshots - "endorsements = real energy per
+// the trust ladder"), author standing at query time the tie-breaker (the
+// step-1 law kept secondary) - the 'top endorsed drafts' wording is real
+// now, never invented; nothing auto-builds from a ranking either way (the
+// owner decides promotion).
 export function ownerSignalsFor(projectId: string, slug: string, tray: TrayDraft[]) {
   const flagged = db.prepare(
     `SELECT milestone_id, COUNT(*) AS flags, COALESCE(SUM(standing_snapshot), 0) AS standing_total
@@ -243,7 +293,9 @@ export function ownerSignalsFor(projectId: string, slug: string, tray: TrayDraft
   const kindOf = (k: string) =>
     byKind.find((r) => r.kind === k) ?? { kind: k, n: 0, standing: 0 };
   const topDrafts = [...tray].sort((a, b) =>
-    b.author_standing - a.author_standing || b.created_at.localeCompare(a.created_at)
+    b.endorsement_energy - a.endorsement_energy
+    || b.author_standing - a.author_standing
+    || b.created_at.localeCompare(a.created_at)
   ).slice(0, 10);
   return {
     flagged_milestones: flaggedWithTitles,

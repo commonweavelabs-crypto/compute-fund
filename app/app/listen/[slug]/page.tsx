@@ -11,11 +11,16 @@
 // carries the payload (DOM-level rendering is browser-lane, recorded).
 // The PROPOSE form posts /api/listen/propose (sign-in required - the draft
 // carries attribution; a 401 tells the visitor to sign in).
+// CF-S28 step 3 (spec V3-17): the ENDORSE affordance per tray draft - "endorsements
+// = real energy per the trust ladder, the OWNER decides promotion; nothing
+// auto-builds from noise". The tray carries each draft's endorsement count +
+// energy as labels; the digest's top-drafts line ranks by energy.
 import { useEffect, useState } from "react";
 
 type Draft = {
   id: string; title: string; intent: string; state: string | null;
   created_at: string; author_name: string | null; author_standing: number;
+  endorsements: number; endorsement_energy: number;
   via: "agent" | "community";
 };
 
@@ -40,6 +45,63 @@ type View = {
     draft_count: number;
   };
 };
+
+// CF-S28 step 3 (spec V3-17): the ENDORSE affordance per tray draft - a
+// signed-in user's endorsement is REAL ENERGY per the trust ladder. One
+// endorsement per person per draft (the UNIQUE law; the server 409s a
+// duplicate, naming the rule). Refresh-after-post = the append-only law
+// made visible: the energy label updates on the next payload, nothing
+// edited in place. Anonymous = the honest sign-in hint (an endorsement
+// carries attribution + weight - the step-1 interpretation (a) family).
+function EndorseButton({ slug, milestoneId, signedIn, onPosted }: {
+  slug: string; milestoneId: string; signedIn: boolean; onPosted: () => void;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  const btnStyle: React.CSSProperties = {
+    padding: "4px 10px", borderRadius: 8, border: "1px solid rgba(128,128,128,0.4)",
+    background: "rgba(128,128,128,0.1)", cursor: "pointer", fontSize: "0.7rem",
+  };
+  if (!signedIn) {
+    return (
+      <p className="mono" style={{ fontSize: "0.68rem", opacity: 0.55, margin: "8px 0 0" }}>
+        sign in to endorse - an endorsement carries your attribution and weight (words are free; weight is earned).
+      </p>
+    );
+  }
+  async function endorse() {
+    setBusy(true); setMsg(null);
+    try {
+      const r = await fetch("/api/listen/endorse", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ project_slug: slug, milestone_id: milestoneId }),
+      });
+      const j = await r.json().catch(() => ({}));
+      if (r.ok) {
+        setMsg(`endorsed - standing ${j.standing} (real energy; the owner decides promotion, nothing auto-builds from noise).`);
+        onPosted();
+      } else {
+        setMsg(j.error ?? `the endorsement was refused (${r.status}).`);
+      }
+    } catch {
+      setMsg("network error - nothing was stored.");
+    }
+    setBusy(false);
+  }
+  return (
+    <div style={{ marginTop: 8 }}>
+      <button type="button" disabled={busy} onClick={endorse} style={btnStyle}>
+        {busy ? "endorsing…" : "ENDORSE (real energy)"}
+      </button>
+      {msg && (
+        <p className="mono" style={{ fontSize: "0.7rem", margin: "6px 0 0", opacity: 0.8 }}>
+          {msg}
+        </p>
+      )}
+    </div>
+  );
+}
 
 // CF-S28 step 2 (spec V3-17/V3-18): the per-milestone composer - the CF-S31
 // page's named slot FILLED ('voicing (the composer) lives in the CF-S28
@@ -243,7 +305,7 @@ export default function ListenPage({ params }: { params: Promise<{ slug: string 
           <section style={{ marginBottom: 30 }}>
             <h2 className="mono" style={{ fontSize: "0.9rem", margin: "0 0 8px" }}>PROPOSE — the tray</h2>
             <p className="mono" style={{ fontSize: "0.74rem", opacity: 0.7, margin: "0 0 12px" }}>
-              community drafts awaiting the owner&apos;s review ({view.tray.length} in the tray).
+              community drafts awaiting the owner&apos;s review ({view.tray.length} in the tray) — endorsements are real energy; the owner decides promotion, nothing auto-builds from noise.
             </p>
             {view.tray.length === 0 && (
               <p className="mono" style={{ fontSize: "0.76rem", opacity: 0.6 }}>the tray is empty — be the first to draft.</p>
@@ -252,9 +314,10 @@ export default function ListenPage({ params }: { params: Promise<{ slug: string 
               <div key={d.id} className="mono" style={{ fontSize: "0.78rem", border: "1px solid rgba(128,128,128,0.3)", borderRadius: 10, padding: "10px 12px", marginBottom: 10, background: "rgba(128,128,128,0.05)" }}>
                 <strong>{d.title}</strong>{" "}
                 <span style={{ opacity: 0.6, fontSize: "0.7rem" }}>
-                  [{d.via} · {d.state ?? "—"} · by {d.author_name ?? "anonymous"} · standing {d.author_standing}]
+                  [{d.via} · {d.state ?? "—"} · by {d.author_name ?? "anonymous"} · standing {d.author_standing} · endorsed {d.endorsements}× (energy {d.endorsement_energy})]
                 </span>
                 <p style={{ margin: "6px 0 0", opacity: 0.85 }}>{d.intent}</p>
+                <EndorseButton slug={view.project.slug} milestoneId={d.id} signedIn={signedIn} onPosted={reload} />
               </div>
             ))}
             <form onSubmit={submitDraft} style={{ marginTop: 14 }}>
@@ -331,7 +394,7 @@ export default function ListenPage({ params }: { params: Promise<{ slug: string 
               )}
               {view.digest.top_drafts.length > 0 && (
                 <p style={{ margin: 0 }}>
-                  top drafts (real energy first): {view.digest.top_drafts.map((d) => `${d.title} (${d.author_name ?? "anonymous"}, standing ${d.author_standing})`).join(" · ")}
+                  top endorsed drafts (real energy first): {view.digest.top_drafts.map((d) => `${d.title} (${d.endorsements}× endorsed, energy ${d.endorsement_energy} · ${d.author_name ?? "anonymous"}, standing ${d.author_standing})`).join(" · ")}
                 </p>
               )}
             </div>
