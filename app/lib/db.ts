@@ -735,6 +735,86 @@ export function milestoneNotesFor(milestoneId: string) {
      FROM milestone_transitions WHERE milestone_id = ? AND transition = 'noted' ORDER BY rowid`
   ).all(milestoneId);
 }
+
+// -- CF-S34: runtime + token stamps on closed milestones ---------------------
+// RUN TIME = the claim->close WALL CLOCK from the milestone_transitions spine
+// (rowid = the true sequence; ts alone can tie within a millisecond). Per
+// close cycle: runtime = close.ts - the most recent preceding claim's ts.
+// A close without a preceding claim contributes NOTHING (honest - the verbs
+// make that sequence impossible, but the data law never invents a clock;
+// a malformed ts degrades the same way, never crashes). Claimed-but-never-
+// closed = no runtime (honest absence). Agents NEVER self-report runtime -
+// this is computed from the spine at read time, from existing data only.
+// TOKENS = ONE SOURCE: the CF-S24 receipts rollup (db.milestoneSpendRollup),
+// never a second implementation.
+export type MilestoneRuntimeStamp = {
+  id: string;
+  title: string;
+  state: string;                    // the station's current state (latest transition)
+  claim_ts: string | null;          // first claim (display)
+  close_ts: string | null;          // last close (display)
+  runtime_seconds: number | null;   // sum of close-cycle durations; null = never closed
+  closed_cycles: number;
+  runs: number;                     // CF-S24 rollup numbers for this station
+  tokens_in: number;
+  tokens_out: number;
+};
+
+export function milestoneRuntimeStamps(projectId: string): MilestoneRuntimeStamp[] {
+  const stations = db.prepare(
+    `SELECT m.id, m.title, t.to_state AS state
+     FROM milestones m
+     LEFT JOIN milestone_transitions t ON t.id = (
+       SELECT id FROM milestone_transitions WHERE milestone_id = m.id ORDER BY rowid DESC LIMIT 1)
+     WHERE m.project_id = ? ORDER BY m.created_at`
+  ).all(projectId) as Array<{ id: string; title: string; state: string | null }>;
+  if (stations.length === 0) return [];
+  const byStation = new Map<string, Array<{ transition: string; ts: string }>>();
+  for (const t of db.prepare(
+    `SELECT milestone_id, transition, ts FROM milestone_transitions
+     WHERE project_id = ? ORDER BY rowid`
+  ).all(projectId) as Array<{ milestone_id: string; transition: string; ts: string }>) {
+    const arr = byStation.get(t.milestone_id) ?? [];
+    arr.push({ transition: t.transition, ts: t.ts });
+    byStation.set(t.milestone_id, arr);
+  }
+  const spend = new Map(milestoneSpendRollup(projectId).map(s => [s.milestone_id, s]));
+  const out: MilestoneRuntimeStamp[] = [];
+  for (const st of stations) {
+    let runtimeMs = 0;
+    let cycles = 0;
+    let lastClaimTs: string | null = null;
+    let firstClaimTs: string | null = null;
+    let lastCloseTs: string | null = null;
+    for (const t of byStation.get(st.id) ?? []) {
+      if (t.transition === "claimed") {
+        lastClaimTs = t.ts;
+        if (firstClaimTs === null) firstClaimTs = t.ts;
+      } else if (t.transition === "closed") {
+        lastCloseTs = t.ts;
+        if (lastClaimTs !== null) {
+          const dtMs = new Date(t.ts).getTime() - new Date(lastClaimTs).getTime();
+          if (dtMs > 0) { runtimeMs += dtMs; cycles += 1; }
+        }
+        lastClaimTs = null; // one claim per close cycle
+      }
+    }
+    const s = spend.get(st.id);
+    out.push({
+      id: st.id,
+      title: st.title,
+      state: st.state ?? "planned",
+      claim_ts: firstClaimTs,
+      close_ts: lastCloseTs,
+      runtime_seconds: cycles > 0 ? runtimeMs / 1000 : null,
+      closed_cycles: cycles,
+      runs: s ? s.runs : 0,
+      tokens_in: s ? s.tokens_in : 0,
+      tokens_out: s ? s.tokens_out : 0,
+    });
+  }
+  return out;
+}
 // The events row every agent write carries (spec section 5: receipt + event).
 // kind='milestone' is inert for D5 velocity (CASE ... ELSE 0); ref_id points
 // at the milestone the write is about.

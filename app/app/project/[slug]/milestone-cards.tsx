@@ -13,6 +13,12 @@ type Spend = { milestone_id: string; runs: number; tokens_in: number; tokens_out
 // electricity estimate for zero-cost self-hosted runs. NEVER cash: the stamp
 // says implied, and no profile means the step-1 wording (honest absence).
 type Implied = { available: boolean; usd_per_mtok: number | null; per_milestone?: Record<string, number> };
+// CF-S34: per-station runtime + token stamps (public /api/milestones-runtime/<slug> -
+// RUN TIME = claim->close wall clock from the protocol spine, automatic;
+// TOKENS = the CF-S24 receipts rollup, ONE SOURCE). Ledger-only rows carry no
+// transitions -> honest absence today; the renderer fires per milestone id the
+// payload carries (map-lane merge wave / CF-S31 deliver spine stations).
+type RuntimeStamp = { id: string; state: string; claim_ts: string | null; close_ts: string | null; runtime_seconds: number | null; closed_cycles: number; runs: number; tokens_in: number; tokens_out: number };
 
 const GLYPH: Record<string, string> = { done: "✓", "in progress": "◧", open: "○", unverified: "?", "on hold": "❚❚" };
 
@@ -29,11 +35,25 @@ function money(n: number) {
 function impliedMoney(n: number) {
   return `$${n.toFixed(4)}`;
 }
+// CF-S34: human wall-clock duration for the RUN TIME stamp (honest units:
+// seconds < 1m, minutes < 1h, hours above; never a rounded-away precision
+// claim - the raw seconds live in the API payload).
+function humanDuration(sec: number) {
+  const s = Math.round(sec);
+  if (s < 60) return `${s}s`;
+  const m = Math.floor(s / 60);
+  if (m < 60) return `${m}m ${s % 60}s`;
+  const h = Math.floor(m / 60);
+  return `${h}h ${m % 60}m`;
+}
 
 export default function MilestoneCards({ slug }: { slug: string }) {
   const [rows, setRows] = useState<Row[] | null>(null);
   const [spend, setSpend] = useState<Record<string, Spend>>({});
   const [implied, setImplied] = useState<Implied | null>(null);
+  // CF-S34: per-station runtime + token stamps (a failed/absent fetch just
+  // means no stamps - honest absence by construction).
+  const [runtime, setRuntime] = useState<Record<string, RuntimeStamp>>({});
   const [open, setOpen] = useState<string | null>(null);
   useEffect(() => {
     let alive = true;
@@ -50,6 +70,15 @@ export default function MilestoneCards({ slug }: { slug: string }) {
         setImplied(d.implied as Implied);
       }
     }).catch(() => {});
+    // CF-S34: the runtime + token stamps - a failed/absent fetch just means
+    // no stamps (honest absence by construction).
+    fetch(`/api/milestones-runtime/${slug}`).then(r => r.json()).then(d => {
+      if (alive && Array.isArray(d.stations)) {
+        const map: Record<string, RuntimeStamp> = {};
+        for (const st of d.stations) map[st.id] = st;
+        setRuntime(map);
+      }
+    }).catch(() => {});
     return () => { alive = false; };
   }, [slug]);
   if (!rows || rows.length === 0) return null;
@@ -61,7 +90,7 @@ export default function MilestoneCards({ slug }: { slug: string }) {
         {rows.length} milestones, each one a card. {summary}. Status is read from the project's milestone record; nothing is edited here.
       </p>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(170px, 1fr))", gap: 10 }}>
-        {rows.map(r => { const s = spend[r.id]; return (
+        {rows.map(r => { const s = spend[r.id]; const rt = runtime[r.id]; return (
           <details key={r.id} open={open === r.id} onToggle={e => { if ((e.target as HTMLDetailsElement).open) setOpen(r.id); }}
             style={{ border: "1px solid rgba(128,128,128,0.35)", borderRadius: 10, padding: "10px 12px", background: "rgba(128,128,128,0.06)", alignSelf: "start" }}>
             <summary style={{ cursor: "pointer", listStyle: "none" }}>
@@ -95,6 +124,17 @@ export default function MilestoneCards({ slug }: { slug: string }) {
                     : (s.zero_cost_runs > 0 && implied?.available && implied.usd_per_mtok != null
                         ? <>self-hosted @ implied {impliedMoney(implied.usd_per_mtok)} / Mtok · {s.runs} run{s.runs === 1 ? "" : "s"} · implied = node-electricity estimate, NOT cash paid</>
                         : <>{s.runs} run{s.runs === 1 ? "" : "s"} · no platform-metered cost on record</>)}
+                </div>
+              )}
+              {/* CF-S34: the RUN TIME + TOKENS BURNED stamp - fires per milestone id
+                  the payload carries; honest absence when the station never closed
+                  (ledger-only rows carry no transitions - nothing stamped). */}
+              {rt && rt.runtime_seconds != null && (
+                <div className="mono" style={{ fontSize: "0.72rem", opacity: 0.85, marginTop: 8 }}
+                  title="RUN TIME = claim->close wall clock from the protocol spine (automatic - agents never self-report runtime); TOKENS = milestone-bound receipts (CF-S24 ONE SOURCE)">
+                  RUN TIME {humanDuration(rt.runtime_seconds)}
+                  {rt.runs > 0 ? ` · TOKENS BURNED ${rt.tokens_in}→${rt.tokens_out}` : ""}
+                  {rt.closed_cycles > 1 ? ` · ${rt.closed_cycles} close cycles` : ""}
                 </div>
               )}
             </div>
