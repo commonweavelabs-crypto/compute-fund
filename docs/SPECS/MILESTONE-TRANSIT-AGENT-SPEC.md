@@ -548,3 +548,21 @@ site served off Gui's machine onto external hosting). Law:
 - GO-LIVE definition (recorded): first deploy serving the platform from
   EXTERNAL hosting (off the founder's machine). Until then, the platform is
   in public beta on local hosting - which is exactly what the ledger says.
+
+### V3-26 · DEPENDENCIES & ADD-ONS (Gui 2026-12-24, answered with a pushback toward simplicity)
+- DEPENDENCY-ORDERED milestones: EXIST implicitly by the ledger's claim-first
+  order (rows run in queue order), so a full dependency GRAPH is OVERKILL by
+  default (Gui's instinct: keep it simple - confirmed). When a row truly must
+  wait for another specific row, the DEPENDENCY IS A NOTE in its ledger line:
+  'Depends: <ID>' - and the claim law extends: claiming a row whose Depends
+  target is not closed is REFUSED (naming the dependency); no new state, no
+  graph rendering, no new milestones type. The legend/map stay untouched.
+- ADJACENT/ADD-ON work: NO new stacked-milestone type. If extra work belongs
+  with a claimed milestone, it goes in the queue as its OWN milestone (the
+  ledger is the sequence) - stacking two stones into one unit would break the
+  one-commit-one-stone law, hide attribution, and complicate receipts for
+  zero benefit. Add-ons ride as follow-on rows (the CF-S13 step pattern is
+  the existing proof this scales).
+- GATED (V3-25) is the only new milestone-family type: external real-world
+  event, unclaimable until the gate fires; now VISIBLE on the map + legend
+  (v1.9: amber gate icon row).
