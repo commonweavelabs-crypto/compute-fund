@@ -3,10 +3,12 @@
 VERIFICATION script (Quinn, 2026-12-23, MAIN port of the proven sandbox harness
 compute-fund-quinn ea031bc, sandbox claim 44c45f6; chain-runner fast resume, main
 claim 73f291b). Differs from the sandbox blob ONLY by (a) this MAIN-port provenance
-note and (b) the check-17 regression-surface adaptation (comments + listen are
-CF-S29-family surfaces ABSENT from main: the sandbox asserts 200 because CF-S29 is
-built there; main's honest state is 404 - asserted, never assumed; the docstring
-laws-list line updated to match). NO token-shape
+note and (b) the check-17 regression-surface adaptation - ORIGINALLY 'comments +
+listen are CF-S29-family surfaces ABSENT from main: the sandbox asserts 200
+because CF-S29 is built there; main's honest state is 404'; the CF-S29 step 1
+port (BUILD STEP 1, this tree) makes comments LIVE, so the BY-DESIGN update
+asserts comments 200 + listen still 404 (CF-S28 unported) - asserted, never
+assumed; the docstring laws-list line updated to match. NO token-shape
 class here (this harness authenticates with forged cf_session cookies via
 CF_AUTH_SECRET, not cfa_ bearer tokens). Gui's row text: 'DECISION CARDS: pending-decision
 state + inline forms + agent ask_decision'; the spec of record's STATUS line
@@ -57,9 +59,9 @@ Laws exercised (the check list below names them):
   - insert-only votes: zero UPDATE/DELETE on decision_votes in code; PUT/
     DELETE 405 on the routes
   - pubproj laws: unknown 404 / hidden 404 / draft stranger 404 / owner 200
-  - regressions: cost-averages + milestones-runtime 200 on main (comments/listen
-    are CF-S29-family surfaces absent from main - 404 asserted, the sandbox
-    expects 200 where CF-S29 is built)
+  - regressions: comments 200 (the CF-S29 step 1 port makes the spine live on
+    main) + cost-averages + milestones-runtime 200 + listen 404 (CF-S28
+    unported - asserted, never assumed; the BY-DESIGN law update of check 17)
   - the tracked DB is never touched (size + mtime identical; never opened)
 
 Runs against a THROWAWAY copy of compute-fund.db (server pointed at it via
@@ -606,18 +608,19 @@ def main():
               f"{s_u}/{s_h}/{s_ds}/{s_do}")
 
         # 17: regressions - the neighbouring surfaces stay green. MAIN-port
-        # adaptation (recorded): comments + listen are CF-S29-family surfaces
-        # ABSENT from main (the sandbox expects 200 because CF-S29 is built
-        # there; main's honest state is 404 - route absent), so this asserts
-        # they STAY 404 (the decision spine must not make them worse) and 200
-        # for the surfaces main actually has.
+        # adaptation (recorded, BY-DESIGN update - CF-S29 step 1): the old law
+        # asserted comments/listen STAY 404 (CF-S29-family absent from main);
+        # the CF-S29 step 1 port makes comments LIVE, so the new honest law:
+        # comments 200 (the real-corpus feed), listen still 404 (CF-S28
+        # unported), cost-averages + milestones-runtime still 200.
         s_c1, _ = req("GET", "/api/comments?project=compute-fund&milestone=M-01")
         s_c2, _ = req("GET", "/api/listen/compute-fund")
         s_c3, _ = req("GET", "/api/cost-averages")
         s_c4, _ = req("GET", "/api/milestones-runtime/compute-fund")
-        check("17 regressions: cost-averages 200 + milestones-runtime 200"
-              " (comments/listen 404 = CF-S29-family absent from main)",
-              s_c1 == 404 and s_c2 == 404 and s_c3 == 200 and s_c4 == 200,
+        check("17 regressions: comments 200 (CF-S29 step 1 live)"
+              " + cost-averages 200 + milestones-runtime 200"
+              " + listen 404 (CF-S28 unported)",
+              s_c1 == 200 and s_c2 == 404 and s_c3 == 200 and s_c4 == 200,
               f"{s_c1}/{s_c2}/{s_c3}/{s_c4}")
 
         # 18: the tracked DB is untouched (size + mtime; never opened).

@@ -290,3 +290,33 @@ CREATE TABLE IF NOT EXISTS decision_votes (
   UNIQUE(decision_id, user_id)                 -- one vote per person per decision
 );
 CREATE INDEX IF NOT EXISTS idx_decision_votes_d ON decision_votes(project_id, decision_id);
+
+-- CF-S29 step 1: the comments spine (spec V3-19, MILESTONE-TRANSIT-AGENT-SPEC.md
+-- main tree): one row per post, keyed (project, milestone, author, standing).
+-- INSERT-ONLY LAW: no UPDATE, no DELETE anywhere in code - a correction is a
+-- NEW post; the old row stays forever (the digest section-3 append-only law).
+-- kind: comment | flag | report. A flag carries a REQUIRED reason (the CHECK
+-- below enforces it at the DB level; lib/comments.ts + the route enforce it at
+-- the request level - defense in depth): flags are per-milestone negative
+-- signals with a reason, never anonymous downvotes, and never auto-cancellations.
+-- standing_snapshot = the trust-ladder weight (dollars funded on the project -
+-- the stoneWeight law, lib/stacks.ts) AT POST TIME: words are free, weight is
+-- earned (V3-17 voicing rule), frozen at the moment of writing. Anonymous posts
+-- (the report-page cookie-free precedent) carry standing 0. Individual comments
+-- stay permanently public (V3-19): the summary never replaces the thread.
+CREATE TABLE IF NOT EXISTS milestone_comments (
+  id                TEXT PRIMARY KEY,          -- cmt_ + uuid
+  project_id        TEXT NOT NULL REFERENCES projects(id),
+  milestone_id      TEXT NOT NULL,             -- spine id OR ledger row id (no FK clause: ledger ids are not rows here - the events-table precedent; existence is validated against the project's spine+ledger at the route, milestones.ts milestoneIdExistsForProject)
+  author_user_id    TEXT,                      -- NULL = anonymous (report-page precedent)
+  standing_snapshot REAL NOT NULL DEFAULT 0,   -- stoneWeight at post time; 0 for anonymous
+  kind              TEXT NOT NULL CHECK(kind IN ('comment','flag','report')),
+  reason            TEXT,                      -- REQUIRED for kind='flag'; NULL for comment/report
+  body              TEXT NOT NULL,
+  created_at        TEXT NOT NULL,             -- ISO-8601 UTC
+  -- the flag-reason law at the DB level (defense in depth with the route):
+  -- a flag without a reason is structurally impossible.
+  CHECK(kind <> 'flag' OR (reason IS NOT NULL AND length(trim(reason)) > 0))
+);
+CREATE INDEX IF NOT EXISTS idx_milestone_comments_m ON milestone_comments(project_id, milestone_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_milestone_comments_project ON milestone_comments(project_id, created_at);
