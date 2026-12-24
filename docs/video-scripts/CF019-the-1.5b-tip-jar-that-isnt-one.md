@@ -12,19 +12,18 @@ Hermes Cloud + Tool Gateway + Business/Enterprise).
 [LEAH]
 
 Here's a number that should stop everyone who works in the open: one point
-five billion dollars. That's the valuation just put on the company behind a
-FREE, open-source AI agent - an MIT-licensed tool the whole world can copy,
-which has been cloned more than twenty-four million times and, by the
-company's own estimates, drives about two and a half percent of all global AI
-usage. Ninety million dollars of new investment just went in, led by one of
-the biggest names in venture capital, with the chipmaker of record and one of
-the biggest software companies on earth among the backers.
+five billion dollars. And here's WHO earned it: Nous Research - the company
+behind the Hermes Agent, the free, open-source AI agent you may have heard
+running other creators' builds. Their agent is MIT-licensed: the whole world
+can copy it, and it's been cloned more than twenty-four million times - by
+their own estimates, it drives about two and a half percent of all global AI
+usage. And this month, Nous Research raised ninety million dollars at that one
+point five billion valuation - led by one of the bigger venture firms in the
+business, with Nvidia and Microsoft's own investment arm among the backers.
 
-A free tool. Copied by millions. Worth one and a half billion. Either that's
-madness, or there's a business model hiding in it that every open creator
-should understand.
-
-Here's the model, straight. The company doesn't charge for the tool, and it
+A free tool, from an openly run company. Copied by millions. Worth one and a
+half billion. Either that's madness - or there's a business model hiding in it
+that every open creator should understand.Here's the model, straight. The company doesn't charge for the tool, and it
 doesn't sell donations. It charges for what the tool uses. Around that free
 agent sits a stack of paid doors: subscription plans from twenty to two
 hundred dollars a month, pay-as-you-go credits for the models the agent
@@ -35,28 +34,27 @@ buys. The paid part collects what that reach consumes. Roughly thirty-six
 million a year so far, by the reports - from electricity nobody watches,
 metered honestly by machines.
 
-And here's the honest contrast, because I told you I'd always give you both
-sides. That model monetizes what agents USE: every token, every subscription,
-every hour of someone else's cloud. It's brilliant - and it has a ceiling the
-open world rarely talks about. The platform is not the product. The product is
-the bill.
+And here's the honest contrast - and one thing I want to be careful to say,
+because Nous Research is NOT the enemy of this story. They built something the
+open world needed, and they built it open. Where they live, though, is a
+different layer than we do. Hermes is a personal agent: a tool one person, or
+one company, adopts to do its own work. What Nous sells is what that personal
+agent consumes - the tokens, the hosting, the convenience. Individual agents,
+individual bills.
 
-Compute Fund sits on the other axis. We exist to monetize what WORK produces:
-patronage that attaches to milestones and stays in the record; receipts that
-are permanent, public, and checkable; standing that a creator keeps forever -
-instead of usage that evaporates when the month closes. We don't sell compute.
-We keep the proof that compute became something. And the same metering that
-makes their model work - the honest, machine-counted receipt - is exactly what
-makes ours possible: token counts, costs, and checksums, stamped in public,
-so the community can fund the work with its eyes open.
+Compute Fund is not a personal agent, and we don't sell personal AI. We are
+the community layer underneath: the shared timeline where work gets proposed,
+funded and proven in public, with the community giving direction to what gets
+built and sharing the compute, the ideas, and the receipts together. Community-
+shared intelligence, as a layer of the stack - which means we don't compete
+with Nous any more than a public square competes with a private office. They
+keep personal AI running. We're building the place where community work gets
+backed and its record survives.
 
-Two models, one lesson: metering is the new trust. Whichever side of the
-market you build on, the record is the wealth. The question every creator
-should be asking now isn't which model is bigger - it's: which one leaves YOU
-something permanent? A bill. Or a body of work the world can check, back, and
-remember.
-
-I'm Leah, and we chose permanent. Come build your record at computefund
+Two models, one lesson: metering is the new trust. Whichever layer you build
+on, the record is the wealth. And the question every creator should ask now
+isn't which model is bigger - it's: which one leaves YOU something permanent?
+A bill. Or a body of work the world can check, back, and remember.I'm Leah, and we chose permanent. Come build your record at computefund
 dot dev. Thanks for listening.
 
 ---
