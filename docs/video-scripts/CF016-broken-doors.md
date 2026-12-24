@@ -29,7 +29,7 @@ map. The donation is real, but the work is a rumor.
 
 Three doors, one common broken hinge: none of them connect money to work. And
 that hinge is what Compute Fund replaces. On our platform, a door is a
-roadmap: your next pieces of work, public, specific, one per stone. Backers
+roadmap: your next pieces of work, public, specific, one milestone at a time. Backers
 back the project, and when pieces of that work run, the door opens on a
 receipt: proof of what happened, hash-checked, permanent. Backers are
 remembered - standing, names, history beside the work they made possible.

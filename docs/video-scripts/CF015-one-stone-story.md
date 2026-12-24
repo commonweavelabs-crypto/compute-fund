@@ -5,12 +5,14 @@ Status: DRAFT v1 - readback-first for Gui approval.
 
 [LEAH]
 
-Today: one milestone. Not a platform tour - a single stone, followed from the
-moment it was a sentence in someone's notebook to the moment it became a
-checked, public receipt. By the end, you'll know exactly what every part of
-our timeline is for, because you'll have seen one pass through all of it.
-
-The stone is born when a creator writes it down. On Compute Fund, "writing it
+Today: one milestone. So first, define it. In plain English, a milestone is a
+significant point in a project - a piece of progress worth marking. On Compute
+Fund, a milestone is the smallest unit of your plan: one piece of work, with a
+name, a scope, and a place on your project's timeline. And a timeline is
+exactly what it sounds like: the public page where your project's work is laid
+out in order, past and future, like a subway map of your idea. On that
+timeline, each milestone is drawn as a small stone - so from here on I'll call
+them stones. That's the picture. Now follow one.The stone is born when a creator writes it down. On Compute Fund, "writing it
 down" isn't a moodboard or a hope - a milestone has a name, a scope, and an
 honest place on the roadmap. From birth, it's public. Its state is "planned":
 the creator believes in it, the world can read it, and it's waiting on the
@@ -43,7 +45,7 @@ trusting with anyone's support.
 
 From a sentence in a notebook to checked public proof. No DMs required, no
 trust demanded, nothing hidden. One stone - planned, claimed, run, and closed
-- and the line it sits on tells you everything without a single word of
+- and the timeline it sits on tells you everything without a single word of
 marketing.
 
 That's what our milestones are. I'm Leah. Pick up a stone - yours. Thanks
