@@ -21,3 +21,13 @@ Rule: every video = problem -> solution format when covering community concerns.
 | 14 | Free AI - three honest ways | Counter-programming for the 200K-view SMS-bypass reels: open weights locally, honest free tiers, funded compute on the platform - same models, zero ToS violations, zero hijack risk. Entry id 1EJA391KEo = the evidence. | idea |
 
 | 15 | AI made output infinite (value theory) | Alex M H Smith's value theory applied to Compute Fund: output infinite -> value migrates to provenance/trust/community/maintenance; pollution corner warning; our honest audit (VALUE-AUDIT doc). Script drafted: CF-R02. | draft |
+
+## Project Spotlight series (Gui 2026-12-23, the organic-content lane)
+A playlist of project reviews/discoveries: an interesting open-source project
+per episode, told through what makes it special (the story, the tech, the
+community), closing with "this project is on Compute Fund - find it, fork it,
+fund it." Organic, clickable, not a tutorial. Sources: the freshly-vetted
+link-archive (imports lane). Scripts: CF-SPOT-01..  (write on Gui's pick).
+Also queued idea: viral-exercise reframe series (CF017 = episode 1: the
+10-goals exercise -> milestones; future: other viral productivity rituals
+reframed 'set in stone' on Compute Fund).
