@@ -223,3 +223,70 @@ CREATE TABLE IF NOT EXISTS milestone_transitions (
 );
 CREATE INDEX IF NOT EXISTS idx_milestone_transitions_ms ON milestone_transitions(milestone_id, ts);
 CREATE INDEX IF NOT EXISTS idx_milestone_transitions_project ON milestone_transitions(project_id, ts);
+
+-- CF-S35 step 1: the decision spine (spec V3-24 + V3-24.1, MILESTONE-TRANSIT-AGENT-SPEC.md
+-- main tree - "milestones ask, the interface answers"). One row per decision a
+-- milestone (or its owning agent) opens: the stone gains a PENDING DECISION
+-- state, an inline form (YES/NO, multiple choice, or one-line text), and a
+-- RESOLUTION that closes the state and stamps the answer as a receipted event
+-- (V3-24: "the decision itself is audit history like everything else").
+-- SCOPE LAW (V3-24.1): owner = owner-private (dashboard + the card for the
+-- owner; the community NEVER sees an owner-private decision); community =
+-- public voting with weights = standing (the real-energy law); platform =
+-- surfaces on the Compute Fund stone itself. The owner decides which scope
+-- the decision opens as. Project-manager decisions are owner-credentialed
+-- ONLY - the community never sees an owner-private decision.
+-- KIND LAW: yesno | choice | text - the question text + options come from
+-- whoever opened it (owner or agent), rendered 'easy to answer' by law.
+-- STATUS LAW: pending -> resolved | not_passed. The quorum/not_passed machine
+-- is the COMMUNITY VOTE LAW (V3-24.1): below quorum the window extends; no
+-- quorum ever -> 'not passed' after the window (the owner can re-open).
+CREATE TABLE IF NOT EXISTS milestone_decisions (
+  id            TEXT PRIMARY KEY,             -- dec_ + uuid
+  project_id    TEXT NOT NULL REFERENCES projects(id),
+  milestone_id  TEXT NOT NULL,                -- spine id (route-validated; no FK clause per the milestone_comments precedent)
+  scope             TEXT NOT NULL CHECK(scope IN ('owner','community','platform')),
+  question        TEXT NOT NULL,
+  kind            TEXT NOT NULL CHECK(kind IN ('yesno','choice','text')),
+  options         TEXT NOT NULL DEFAULT '[]', -- JSON array of strings (choice)
+  status          TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','resolved','not_passed')),
+  resolution      TEXT,                       -- the answer (yes/no | the option | the text answer | the owner's pick)
+  resolution_receipt_id TEXT,                 -- the receipted-event stamp (V3-24 audit history; NULL while pending)
+  opened_by_user_id TEXT,                     -- the owner (or the user behind an agent token) who opened it
+  opened_by_agent_token_id TEXT,              -- agent-opened decisions (ask_decision, a named later step); NULL = owner path
+  window_closes_at TEXT NOT NULL,             -- ISO-8601 UTC; below quorum the window extends (V3-24.1)
+  window_extensions INTEGER NOT NULL DEFAULT 0, -- how many times the window has been extended (this build's choice: once)
+  created_at TEXT NOT NULL,                   -- ISO-8601 UTC
+  resolved_at TEXT                            -- ISO-8601 UTC on resolution (NULL while pending)
+);
+CREATE INDEX IF NOT EXISTS idx_milestone_decisions_m ON milestone_decisions(project_id, milestone_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_milestone_decisions_project ON milestone_decisions(project_id, created_at);
+
+-- CF-S35 step 1: THE VOTE LAW's record (V3-24.1). One row per vote, UNIQUE
+-- (decision_id, user_id): one vote per person per decision (the
+-- draft_endorsements precedent - a re-vote is not a correction; the signal
+-- stays what it was). INSERT-ONLY LAW (the milestone_comments/draft_endorsements
+-- family): no UPDATE, no DELETE anywhere in code - the vote table IS the
+-- append-only record, and it carries NO receipts row (the endorsement
+-- precedent: a vote is a SIGNAL, not a spine write). standing_snapshot = the
+-- trust-ladder weight (dollars funded on the project - the stoneWeight law,
+-- lib/stacks.ts) AT VOTE TIME, frozen at the moment of writing (the settled
+-- CF-S29 signal-family law): approval is MORE THAN 50% of STANDING-WEIGHTED
+-- votes, never dollar-for-dollar - weights are the standing/patronage ladder.
+-- user_id NOT NULL = the sign-in law (a vote carries attribution + weight;
+-- anonymous voice rides the comment/flag channels per the settled CF-S29 law).
+-- kind yesno: 'yes'/'no'; kind choice: one of the options; kind text: the
+-- voter's one-line answer (the decision COLLECTS answers; the owner picks the
+-- winner at resolve time - 'public voting' as majority law applies to
+-- yesno/choice).
+CREATE TABLE IF NOT EXISTS decision_votes (
+  id                TEXT PRIMARY KEY,          -- vot_ + uuid
+  decision_id       TEXT NOT NULL,             -- milestone_decisions spine id (route-validated; no FK clause per the family precedent)
+  project_id        TEXT NOT NULL REFERENCES projects(id),
+  user_id           TEXT NOT NULL REFERENCES users(id),  -- sign-in law: attribution
+  standing_snapshot REAL NOT NULL DEFAULT 0,   -- stoneWeight at vote time (the CF-S29 signal-family law)
+  vote              TEXT NOT NULL,             -- 'yes'/'no' | an option | the one-line text answer
+  created_at        TEXT NOT NULL,             -- ISO-8601 UTC
+  UNIQUE(decision_id, user_id)                 -- one vote per person per decision
+);
+CREATE INDEX IF NOT EXISTS idx_decision_votes_d ON decision_votes(project_id, decision_id);
