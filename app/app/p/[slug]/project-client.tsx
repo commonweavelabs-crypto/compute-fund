@@ -8,6 +8,7 @@ import { useParams } from "next/navigation";
 import Link from "next/link";
 import LiveProjectPanel from "../../../components/LiveProjectPanel";
 import ListeningEntry from "../../../components/listening-entry";
+import OpsRail from "../../../components/ops-rail";
 
 type Meta = { cfq_id: string; name: string; question: string; deliverable: string; done_criteria: string; falsified_by: string; deadline: string; status?: string; logo_path?: string | null; repo_url?: string | null; links?: { label: string; url: string }[]; one_liner?: string; story?: string | null; roadmap?: string | null };
 
@@ -94,6 +95,10 @@ function DbProjectInner() {
       </section>
       <LiveProjectPanel slug={String(slug ?? "")} isOwner={isOwner} />
       <ListeningEntry slug={String(slug ?? "")} />
+      {/* ops rail (CF-S33, V3-22): Compute Fund only - the platform's own
+          service runs on the ops line; later waves extend it to project
+          pages running platform services. */}
+      {slug === "compute-fund" && <OpsRail slug={String(slug ?? "")} />}
       <p className="backline"><Link href="/">← the fund</Link></p>
     </main>
   );

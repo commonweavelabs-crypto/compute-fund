@@ -5,6 +5,7 @@
 // passed as a prop instead of useParams, per the /stack/[slug] wrapper law.)
 import MilestoneCards from "./milestone-cards";
 import ListeningEntry from "../../../components/listening-entry";
+import OpsRail from "../../../components/ops-rail";
 import TransitMap from "../../components/transit-map";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -177,6 +178,14 @@ function ProjectPageInner({ slug }: { slug: string }) {
             <TransitMap slug={slug} />
           </section>
         )}
+
+        {/* ops rail (CF-S33, V3-22): Compute Fund only - the platform's own
+            service runs on the ops line ("a separate OPERATIONS rail on
+            Compute Fund's own project page"; later waves extend it to project
+            pages running platform services). Two rails adjacent, the V3-22
+            two-rails law: timeline = creator promise/proof, ops = platform
+            service truth. */}
+        {slug === "compute-fund" && <OpsRail slug={slug} />}
 
         {/* receipts */}
         <section className="receipts full">
