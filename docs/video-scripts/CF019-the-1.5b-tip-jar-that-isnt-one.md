@@ -34,13 +34,19 @@ buys. The paid part collects what that reach consumes. Roughly thirty-six
 million a year so far, by the reports - from electricity nobody watches,
 metered honestly by machines.
 
-And here's the honest contrast - and one thing I want to be careful to say,
-because Nous Research is NOT the enemy of this story. They built something the
-open world needed, and they built it open. Where they live, though, is a
-different layer than we do. Hermes is a personal agent: a tool one person, or
-one company, adopts to do its own work. What Nous sells is what that personal
-agent consumes - the tokens, the hosting, the convenience. Individual agents,
-individual bills.
+And here's the honest contrast. First, full introduction, because not
+everyone has met these tools yet. Hermes Agent - Nous's tool - is what the
+industry calls an AI agent. An agent is a different kind of AI program: not a
+chat window that answers and forgets, but a worker - given a goal, it plans
+steps, uses real tools like your browser or your command line, remembers your
+project between sessions, and keeps going until the job is done. Hermes is one
+of the most used ones in the world, and it's built open: the code is public,
+and the company makes nothing secret about it.
+
+Where Nous lives, though, is a different layer than we do. Hermes is a
+personal agent: a tool one person, or one company, adopts to do its own work.
+What Nous sells is what that personal agent consumes - the tokens, the
+hosting, the convenience. Individual agents, individual bills.
 
 Compute Fund is not a personal agent, and we don't sell personal AI. We are
 the community layer underneath: the shared timeline where work gets proposed,
