@@ -46,3 +46,26 @@ never indexed (noindex headers), never rendered for signed-out visitors.
 - Signed-out visitor: 404-style response (not a login tease - zero footprint).
 - curl by anyone: no doc content without admin session. Headers: noindex.
 - Exclusion list files absent from list AND from rendered routes.
+
+## GITHUB AUDIT (Gui order 2026-12-23) + THE UPLOAD GATE (law)
+- Full secret scan of the repo: CLEAN. No API keys, no sk_/ghp_/private keys,
+  no hardcoded passwords, no .env/.pem tracked in ANY commit (git history
+  checked). Env reads are process.env only (SUPABASE anon key = public-by-
+  design). Secrets stay on-machine (git credential store, purge token at
+  ~/.config/cloudflare/) - never committed.
+- SENSITIVE-BY-JUDGMENT (flagged for Gui; stay on GitHub until he says take
+  down, then: git rm + keep local + git history scrub IF truly sensitive):
+  - docs/FOUNDER-WATCHLIST.md - founder-prep ops (low sensitivity).
+  - docs/OPS-MANAGER.md + docs/ops/POSITIONING-ACTIONS.md - platform
+    internals + business strategy (medium: competitors could mirror our
+    playbook - acceptable pre-launch; relocate post-launch IF Gui wants).
+  - docs/OUTREACH*.md drafts - outreach strategy (low-medium).
+  - docs/TOKEN-DISTRIBUTION.md - distribution plans (medium).
+- THE UPLOAD GATE (permanent law): NEVER upload to GitHub (1) credentials,
+  tokens, keys, .env, (2) personal data beyond public handles, (3)
+  unreleased-business strategy docs without Gui's explicit OK, (4) third-
+  party private data, (5) anything matching the doc-library exclusion list.
+  Default rule: PUBLIC-BY-DEFAULT works because the repo is the product's
+  public brain - sensitivity moves OUT, not stays hidden.
+- AUDIT CADENCE: full-repo sweep on every 10th milestone (scripted secret
+  grep + judgment pass) - recurring gate, not one-off.
