@@ -16,6 +16,12 @@
 5. CF016-broken-doors.md - Gui READBACK v2 APPROVED (fund-flow fix + impersonation door + definitions-first) - same order
 Note: after Leah VO renders, Gui approves for video treatment w/ initial frames.
 
+## APPROVED (Gui 2026-12-23) - ready for the Leah render pass
+- CF017-ten-goals-set-in-stone.md - APPROVED + queued (the viral-exercise reframe; readback delivered)
+- PROJECT SPOTLIGHT SERIES (in production): 10 pilot episodes being packaged at
+  vox_work/spotlight-series/ (script + readback + github screenshot + info per
+  episode folder) - agent build in progress.
+
 ## NEW SCRIPTS DRAFTED (readback-first)
 - CF014-fork-is-a-citation.md (DRAFT)
 - CF015-one-stone-story.md (DRAFT)
