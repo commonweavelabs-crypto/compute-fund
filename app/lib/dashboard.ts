@@ -16,6 +16,7 @@
 // the receipts/comments spine, never session state.
 import { db, projectFundState } from "./db";
 import { projectCommentsFeed, type ProjectFeedItem } from "./comments";
+import { trayForProject, ownerSignalsFor, type TrayDraft } from "./listening";
 
 let lastSeenEnsured = false;
 function ensureLastSeenColumn(): void {
@@ -114,6 +115,21 @@ export function signalsSummary(
   return { by_kind: by, standing_total: standing };
 }
 
+// CF-S28 step 5: the endorsed-drafts slot - the CF-S28 tray served through
+// the CF-S28 ONE SOURCE (lib/listening.ts ownerSignalsFor): energy-first
+// ranking with author standing the tie-break (the step-3 law), cancelled
+// drafts excluded but counted (the step-4 law), draft_count = the whole
+// tray. The dashboard ONLY aggregates - the ranking law lives in
+// lib/listening.ts, never reimplemented here. An empty tray serves an
+// honest empty payload (the slot IS built; 'no drafts yet' is a state,
+// not an absence of the surface); null stays reserved for the unbuilt
+// CF-S30 digest slot.
+export type EndorsedDraftsSlot = {
+  drafts: TrayDraft[];
+  draft_count: number;
+  cancelled_count: number;
+};
+
 export type InsightView = {
   project: {
     slug: string;
@@ -124,10 +140,10 @@ export type InsightView = {
     fund: { given: number; spent: number; held: number; available: number };
   };
   engagement: { count: number; items: ProjectFeedItem[] };
-  // Honest-absence slots (the row's own scope): the per-milestone AI digest
-  // waits on CF-S30; the endorsed-drafts tray waits on CF-S28. Never invented.
+  // Honest-absence slot: the per-milestone AI digest waits on CF-S30.
+  // Never invented. (CF-S28 step 5 filled the endorsed_drafts slot below.)
   digest: null;
-  endorsed_drafts: null;
+  endorsed_drafts: EndorsedDraftsSlot;
 };
 
 // The per-project insight view (V3-21). Owner law (the revoke-route precedent):
@@ -143,6 +159,12 @@ export function insightFor(userId: string, slug: string): InsightView | null {
     | undefined;
   if (!p || p.owner_id !== userId) return null;
   const items = projectCommentsFeed(p.id, 200);
+  // CF-S28 step 5: the endorsed-drafts slot - the CF-S28 ONE SOURCE serves
+  // the tray; the ranking law (energy-first, cancelled excluded) lives in
+  // lib/listening.ts. ownerSignalsFor's flagged/sentiment reads ride along
+  // harmlessly (read-only; ONE SOURCE beats a partial reimplementation).
+  const tray = trayForProject(p.id, p.slug);
+  const signals = ownerSignalsFor(p.id, p.slug, tray);
   return {
     project: {
       slug: p.slug,
@@ -154,6 +176,10 @@ export function insightFor(userId: string, slug: string): InsightView | null {
     },
     engagement: { count: items.length, items },
     digest: null,            // honest absence: CF-S30 owner digest
-    endorsed_drafts: null,   // honest absence: CF-S28 proposed tray
+    endorsed_drafts: {       // CF-S28 step 5: the tray slot is REAL now
+      drafts: signals.top_drafts,
+      draft_count: signals.draft_count,
+      cancelled_count: signals.cancelled_count,
+    },
   };
 }

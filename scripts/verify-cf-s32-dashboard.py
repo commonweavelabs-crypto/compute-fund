@@ -13,7 +13,8 @@ Laws pinned on a THROWAWAY COPY of the tracked DB (CF_DB_PATH):
     (words free, weight earned - anonymous standing 0);
   - insight view: owner-only (stranger/unknown 404 - existence never
     confirmed), engagement newest-first with author names + weights +
-    flag reasons, honest-absence slots (digest CF-S30 / drafts CF-S28);
+    flag reasons, slot laws (CF-S28 step 5: endorsed drafts = the CF-S28 tray
+    payload; digest CF-S30 honest absence);
   - last_seen_at drift column lands via the lib-level lazy ALTER;
   - regressions: /api/milestones-spend (CF-S24) + /api/comments (CF-S29);
   - tracked DB NEVER opened (os.stat size+mtime only - step-6 lesson);
@@ -320,9 +321,20 @@ def main():
               and flag_it and flag_it.get("reason") == "quality concern"
               and new_it and new_it.get("standing_snapshot") == 12,
               f"names={names}, flag_reason={flag_it.get('reason') if flag_it else None}")
-        check("9c honest-absence slots: digest null (CF-S30), endorsed_drafts null (CF-S28)",
-              j.get("digest") is None and j.get("endorsed_drafts") is None,
-              f"digest={j.get('digest')}, drafts={j.get('endorsed_drafts')}")
+        # 9c PATCHED BY DESIGN (CF-S28 step 5): the endorsed-drafts slot is no
+        # longer an honest absence - it is the CF-S28 tray payload (ONE SOURCE
+        # lib/listening.ts: {drafts, draft_count, cancelled_count}). The digest
+        # slot STAYS null (CF-S30 not built). The step-3/4 'patched BY DESIGN'
+        # precedent: the harness law changes WITH the product law.
+        ed = j.get("endorsed_drafts")
+        check("9c slot laws (CF-S28 step 5): digest null (CF-S30 honest absence); "
+              "endorsed_drafts = the tray payload {drafts, draft_count, cancelled_count}",
+              j.get("digest") is None
+              and isinstance(ed, dict)
+              and isinstance(ed.get("drafts"), list)
+              and isinstance(ed.get("draft_count"), int)
+              and isinstance(ed.get("cancelled_count"), int),
+              f"digest={j.get('digest')}, drafts={str(ed)[:120]}")
 
         # 10: owner laws - stranger/unknown 404, existence never confirmed
         s1, _ = req("GET", f"/api/dashboard/{P_OWN_SLUG}", cookie=cookies[U_STRANGER])
