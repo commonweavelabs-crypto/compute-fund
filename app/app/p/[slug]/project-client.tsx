@@ -7,6 +7,7 @@ import { useEffect, useState, Suspense } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import LiveProjectPanel from "../../../components/LiveProjectPanel";
+import SharePanels from "../../../components/share-panels";
 import ListeningEntry from "../../../components/listening-entry";
 import OpsRail from "../../../components/ops-rail";
 
@@ -94,6 +95,11 @@ function DbProjectInner() {
         )}
       </section>
       <LiveProjectPanel slug={String(slug ?? "")} isOwner={isOwner} />
+      {/* CF-S42 (spec §1.2/§4.3): MODEL SHARE + DONOR SHARE panels - pure
+          consumers of the public share endpoint; honest absence (the panel
+          never renders on failure/empty, zero layout change for everyone
+          else). */}
+      <SharePanels slug={String(slug ?? "")} />
       <ListeningEntry slug={String(slug ?? "")} />
       {/* ops rail (CF-S33, V3-22): Compute Fund only - the platform's own
           service runs on the ops line; later waves extend it to project
