@@ -41,6 +41,97 @@ type View = {
   };
 };
 
+// CF-S28 step 2 (spec V3-17/V3-18): the per-milestone composer - the CF-S31
+// page's named slot FILLED ('voicing (the composer) lives in the CF-S28
+// listening space' becomes live). It rides the EXISTING /api/comments CF-S29
+// spine (ONE SOURCE - zero new write paths, zero server changes): comment +
+// flag (reason REQUIRED) per thread. Anonymous voice allowed - standing 0
+// (the settled CF-S29 law); the signed-in rate limit, the honeypot and the
+// field laws stay SERVER-side (the client mirrors the minimums so the buttons
+// disable honestly). Refresh-after-post = the append-only law made visible:
+// a NEW post appears, old rows stay forever. The report kind is NOT here:
+// the three channels are PROPOSE/RESPOND/FLAGS - report is the V3-14/V3-15
+// takedown door, a different entrance (recorded, not invented).
+function ThreadComposer({ slug, milestoneId, signedIn, onPosted }: {
+  slug: string; milestoneId: string; signedIn: boolean; onPosted: () => void;
+}) {
+  const [body, setBody] = useState("");
+  const [reason, setReason] = useState("");
+  const [email, setEmail] = useState(""); // honeypot (the CF-S29 precedent) - humans never fill it
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const bodyOk = body.trim().length >= 4;
+  const reasonOk = reason.trim().length >= 4;
+  const fieldStyle: React.CSSProperties = {
+    width: "100%", boxSizing: "border-box", margin: "4px 0 6px",
+    padding: "7px 9px", borderRadius: 8, border: "1px solid rgba(128,128,128,0.35)",
+    background: "rgba(128,128,128,0.06)", color: "inherit", fontSize: "0.76rem",
+  };
+  const btnStyle: React.CSSProperties = {
+    padding: "6px 12px", borderRadius: 8, border: "1px solid rgba(128,128,128,0.4)",
+    background: "rgba(128,128,128,0.1)", cursor: "pointer", fontSize: "0.74rem",
+  };
+
+  async function post(kind: "comment" | "flag") {
+    setBusy(true); setMsg(null);
+    try {
+      const r = await fetch("/api/comments", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          project_slug: slug, milestone_id: milestoneId, kind, body,
+          reason: kind === "flag" ? reason : undefined, email,
+        }),
+      });
+      const j = await r.json().catch(() => ({}));
+      if (r.ok) {
+        setMsg({
+          ok: true,
+          text: `posted - standing ${j.standing}${signedIn ? "" : " (anonymous: words are free, weight is earned)"}. Append-only: your post is a NEW row; old rows stay forever.`,
+        });
+        setBody(""); setReason("");
+        onPosted();
+      } else {
+        setMsg({ ok: false, text: j.error ?? `the post was refused (${r.status}).` });
+      }
+    } catch {
+      setMsg({ ok: false, text: "network error - nothing was posted." });
+    }
+    setBusy(false);
+  }
+
+  return (
+    <form onSubmit={(e) => { e.preventDefault(); if (bodyOk) post("comment"); }}
+      style={{ marginTop: 10, borderTop: "1px dashed rgba(128,128,128,0.3)", paddingTop: 8 }}>
+      <textarea style={{ ...fieldStyle, minHeight: 42, resize: "vertical" }}
+        placeholder="add to the thread (min 4 characters)" value={body}
+        onChange={(e) => setBody(e.target.value)} />
+      {/* honeypot: hidden from humans, bots fill it -> the server 400s (CF-S29 precedent) */}
+      <input type="text" name="email" value={email} onChange={(e) => setEmail(e.target.value)}
+        tabIndex={-1} autoComplete="off" aria-hidden="true"
+        style={{ position: "absolute", left: "-9999px", width: 1, height: 1, opacity: 0 }} />
+      <button type="submit" disabled={busy || !bodyOk} style={btnStyle}>
+        {busy ? "posting…" : "post comment"}
+      </button>{" "}
+      <input style={{ ...fieldStyle, width: "auto", minWidth: 190, margin: "0 6px 0 0" }}
+        placeholder="flag reason - REQUIRED (min 4)" value={reason}
+        onChange={(e) => setReason(e.target.value)} />
+      <button type="button" disabled={busy || !bodyOk || !reasonOk}
+        onClick={() => post("flag")} style={btnStyle}>flag</button>
+      <p className="mono" style={{ fontSize: "0.68rem", opacity: 0.55, margin: "6px 0 0" }}>
+        {signedIn
+          ? "posts carry your standing at post time; the thread is append-only."
+          : "anonymous voice is allowed - standing 0. words are free; weight is earned."}
+      </p>
+      {msg && (
+        <p className="mono" style={{ fontSize: "0.72rem", margin: "6px 0 0", opacity: msg.ok ? 0.85 : 0.75 }}>
+          {msg.text}
+        </p>
+      )}
+    </form>
+  );
+}
+
 export default function ListenPage({ params }: { params: Promise<{ slug: string }> }) {
   const [slug, setSlug] = useState<string | null>(null);
   const [view, setView] = useState<View | null>(null);
@@ -73,6 +164,30 @@ export default function ListenPage({ params }: { params: Promise<{ slug: string 
     })();
     return () => { alive = false; };
   }, [slug]);
+
+  // CF-S28 step 2: refresh-after-post (the append-only law made visible: the
+  // NEW post appears on the next payload; nothing is ever edited in place).
+  const reload = async () => {
+    if (!slug) return;
+    try {
+      const r = await fetch(`/api/listen/${encodeURIComponent(slug)}`);
+      if (r.ok) setView((await r.json()) as View);
+    } catch { /* keep what is on screen - honest */ }
+  };
+
+  // CF-S28 step 2: hash-anchored thread scroll - the milestone card's COMMENT
+  // button lands here with #<milestone-id>; ledger ids carry spaces/slashes,
+  // and HTML ids cannot carry whitespace, so the match is by data-mid attribute.
+  useEffect(() => {
+    if (state !== "ok" || !view) return;
+    const h = window.location.hash.replace(/^#/, "");
+    if (!h) return;
+    let decoded = h;
+    try { decoded = decodeURIComponent(h); } catch { /* keep the raw hash */ }
+    for (const el of Array.from(document.querySelectorAll<HTMLElement>("[data-mid]"))) {
+      if (el.dataset.mid === decoded) { el.scrollIntoView({ behavior: "smooth", block: "center" }); break; }
+    }
+  }, [state, view]);
 
   async function submitDraft(e: React.FormEvent) {
     e.preventDefault();
@@ -177,7 +292,7 @@ export default function ListenPage({ params }: { params: Promise<{ slug: string 
               <p className="mono" style={{ fontSize: "0.76rem", opacity: 0.6 }}>no voices yet.</p>
             )}
             {view.channels.threads.map((t) => (
-              <div key={t.milestone_id} className="mono" style={{ fontSize: "0.76rem", border: "1px solid rgba(128,128,128,0.3)", borderRadius: 10, padding: "10px 12px", marginBottom: 10, background: "rgba(128,128,128,0.05)" }}>
+              <div key={t.milestone_id} data-mid={t.milestone_id} className="mono" style={{ fontSize: "0.76rem", border: "1px solid rgba(128,128,128,0.3)", borderRadius: 10, padding: "10px 12px", marginBottom: 10, background: "rgba(128,128,128,0.05)" }}>
                 <strong>{t.title ?? t.milestone_id}</strong>{" "}
                 <span style={{ opacity: 0.6, fontSize: "0.68rem" }}>{t.milestone_id}</span>
                 {t.comments.map((c) => (
@@ -190,6 +305,9 @@ export default function ListenPage({ params }: { params: Promise<{ slug: string 
                     🚩 {f.author_name ?? "anonymous"} <span style={{ opacity: 0.6 }}>(standing {f.standing_snapshot})</span>: {f.body} — reason: {f.reason}
                   </p>
                 ))}
+                {/* CF-S28 step 2: the per-milestone composer - the CF-S31 page's
+                    named slot, live (rides the CF-S29 /api/comments spine). */}
+                <ThreadComposer slug={view.project.slug} milestoneId={t.milestone_id} signedIn={signedIn} onPosted={reload} />
               </div>
             ))}
           </section>

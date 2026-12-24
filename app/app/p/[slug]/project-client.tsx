@@ -7,6 +7,7 @@ import { useEffect, useState, Suspense } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import LiveProjectPanel from "../../../components/LiveProjectPanel";
+import ListeningEntry from "../../../components/listening-entry";
 
 type Meta = { cfq_id: string; name: string; question: string; deliverable: string; done_criteria: string; falsified_by: string; deadline: string; status?: string; logo_path?: string | null; repo_url?: string | null; links?: { label: string; url: string }[]; one_liner?: string; story?: string | null; roadmap?: string | null };
 
@@ -92,6 +93,7 @@ function DbProjectInner() {
         )}
       </section>
       <LiveProjectPanel slug={String(slug ?? "")} isOwner={isOwner} />
+      <ListeningEntry slug={String(slug ?? "")} />
       <p className="backline"><Link href="/">← the fund</Link></p>
     </main>
   );

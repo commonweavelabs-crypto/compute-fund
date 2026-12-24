@@ -4,6 +4,7 @@
 // the wrapper owns generateMetadata; this file keeps the same UI, with slug
 // passed as a prop instead of useParams, per the /stack/[slug] wrapper law.)
 import MilestoneCards from "./milestone-cards";
+import ListeningEntry from "../../../components/listening-entry";
 import TransitMap from "../../components/transit-map";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -158,6 +159,7 @@ function ProjectPageInner({ slug }: { slug: string }) {
           <div className="col">
             <h2>Roadmap</h2>
             <MilestoneCards slug={p.slug} />
+            <ListeningEntry slug={p.slug} />
             <ul className="prmap">
               {p.roadmap.map(r => (
                 <li key={r.title} className={r.state}>

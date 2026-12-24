@@ -345,6 +345,28 @@ export default function MilestoneCards({ slug }: { slug: string }) {
               {decs.map(dec => (
                 <DecisionBlock key={dec.id} slug={slug} decision={dec} onDone={reloadDecisions} />
               ))}
+              {/* CF-S28 step 2 (V3-18 'rooms open with CF-S28' / 'tell the truth
+                  today'): the COMMENT wiring - VIEW COMMENTS -> the permanent
+                  public thread; COMMENT -> the listening room where the composer
+                  lives (V3-17 'Voicing open'), hash-anchored to this milestone's
+                  thread. Encode: ledger ids carry spaces/slashes. PORT ADAPTATION
+                  OF RECORD (claim 9add973, interpretation (b)): the sandbox wired
+                  VIEW COMMENTS -> /p/<slug>/<mid> (the CF-S31 page); main has no
+                  CF-S31 page yet - today VIEW COMMENTS points at the CF-S29
+                  comments surface (the thread anchor in the listening room) and
+                  retargets to /p/<slug>/<mid> when the CF-S31 page lands. Tell-
+                  the-truth note: a project with no published row lands on the
+                  destination's honest absence state (the 404 names the rule). */}
+              <span className="mono" style={{ display: "block", marginTop: 6, fontSize: "0.72rem" }}>
+                <a href={`/listen/${encodeURIComponent(slug)}#${encodeURIComponent(r.id)}`}
+                  style={{ color: "inherit", textDecoration: "underline", marginRight: 12 }}>
+                  VIEW COMMENTS →
+                </a>
+                <a href={`/listen/${encodeURIComponent(slug)}#${encodeURIComponent(r.id)}`}
+                  style={{ color: "inherit", textDecoration: "underline" }}>
+                  COMMENT →
+                </a>
+              </span>
             </div>
           </details>
         ); })}
