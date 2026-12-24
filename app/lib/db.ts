@@ -590,6 +590,64 @@ export function costAverages(windowDays: number): CostAverages {
   };
 }
 
+// -- CF-S34 step 2 (Gui's row: 'Feeds the cost/time averages (CF-S24)'):
+// rolling anonymized RUNTIME medians. The sample is ONE CLOSE CYCLE's wall
+// clock (claim->close) from the transitions spine - ONE pairing law:
+// closeCycleDurations, shared with milestoneRuntimeStamps, never a second
+// implementation. The window filters on the CLOSE ts (a cycle COMPLETED
+// inside the window; its claim may predate it - SQLite datetime string
+// comparison, the same basis as costAverages above). Cycles without a claim,
+// or with a malformed ts, contribute nothing (the stamps' honest law).
+// D5 aggregates law: aggregates only - no project identity, no user identity,
+// ever. METERED per-run durations do NOT exist yet (the gateway does not
+// meter them yet - the row's conditional clause); this payload is wall clock
+// only and says so. Honest absence: no closed cycles in the window =
+// cycles 0, median null, per_category empty - never invented.
+export type RuntimeAverageGroup = { key: string; cycles: number; median_runtime_seconds: number };
+export type RuntimeAverages = {
+  window_days: number;
+  cycles: number;
+  per_category: RuntimeAverageGroup[];
+  median_runtime_seconds_all: number | null; // pooled; null = honest absence
+};
+
+export function runtimeAverages(windowDays: number): RuntimeAverages {
+  const days = Math.min(365, Math.max(1, Math.floor(windowDays)));
+  const cutoff = (db.prepare("SELECT datetime('now', '-' || ? || ' days') AS cutoff").get(days) as { cutoff: string }).cutoff;
+  const rows = db.prepare(`SELECT t.milestone_id, t.transition, t.ts,
+      COALESCE(p.category, 'unclassified') AS category
+    FROM milestone_transitions t LEFT JOIN projects p ON p.id = t.project_id
+    WHERE t.transition IN ('claimed', 'closed') ORDER BY t.rowid`).all() as Array<
+    { milestone_id: string; transition: string; ts: string; category: string }>;
+  const byStation = new Map<string, { category: string; transitions: Array<{ transition: string; ts: string }> }>();
+  for (const r of rows) {
+    let g = byStation.get(r.milestone_id);
+    if (!g) { g = { category: r.category, transitions: [] }; byStation.set(r.milestone_id, g); }
+    g.transitions.push({ transition: r.transition, ts: r.ts });
+  }
+  const byCategory = new Map<string, number[]>();
+  const allSecs: number[] = [];
+  for (const g of byStation.values()) {
+    for (const c of closeCycleDurations(g.transitions).perCycle) {
+      if (c.close_ts < cutoff) continue; // the window filters on the CLOSE ts
+      const secs = c.runtime_ms / 1000;
+      let arr = byCategory.get(g.category);
+      if (!arr) { arr = []; byCategory.set(g.category, arr); }
+      arr.push(secs);
+      allSecs.push(secs);
+    }
+  }
+  const per_category = [...byCategory.entries()]
+    .map(([key, secs]) => ({ key, cycles: secs.length, median_runtime_seconds: Number(median(secs).toFixed(3)) }))
+    .sort((a, b) => b.cycles - a.cycles || a.key.localeCompare(b.key));
+  return {
+    window_days: days,
+    cycles: allSecs.length,
+    per_category,
+    median_runtime_seconds_all: allSecs.length ? Number(median(allSecs).toFixed(3)) : null,
+  };
+}
+
 // -- virtual keys --------------------------------------------------------------
 export function insertVirtualKey(vk: Record<string, unknown>) {
   db.prepare(`INSERT INTO virtual_keys
@@ -760,6 +818,42 @@ export type MilestoneRuntimeStamp = {
   tokens_out: number;
 };
 
+// ONE pairing law (CF-S34, shared): walk a station's transitions in rowid
+// order and pair each close with the most recent preceding claim. A close
+// without a preceding claim contributes NOTHING (honest - the verbs make that
+// sequence impossible, but the data law never invents a clock); one claim per
+// close cycle; a non-positive delta (malformed ts) contributes nothing. Shared
+// by milestoneRuntimeStamps (per station) and runtimeAverages (platform-wide
+// aggregates): never a second implementation (the CF-S24 ONE SOURCE law).
+export type CloseCycle = { runtime_ms: number; close_ts: string };
+export function closeCycleDurations(transitions: Array<{ transition: string; ts: string }>): {
+  runtimeMs: number;
+  cycles: number;
+  firstClaimTs: string | null;
+  lastCloseTs: string | null;
+  perCycle: CloseCycle[];
+} {
+  let runtimeMs = 0;
+  let lastClaimTs: string | null = null;
+  let firstClaimTs: string | null = null;
+  let lastCloseTs: string | null = null;
+  const perCycle: CloseCycle[] = [];
+  for (const t of transitions) {
+    if (t.transition === "claimed") {
+      lastClaimTs = t.ts;
+      if (firstClaimTs === null) firstClaimTs = t.ts;
+    } else if (t.transition === "closed") {
+      lastCloseTs = t.ts;
+      if (lastClaimTs !== null) {
+        const dtMs = new Date(t.ts).getTime() - new Date(lastClaimTs).getTime();
+        if (dtMs > 0) { runtimeMs += dtMs; perCycle.push({ runtime_ms: dtMs, close_ts: t.ts }); }
+      }
+      lastClaimTs = null; // one claim per close cycle
+    }
+  }
+  return { runtimeMs, cycles: perCycle.length, firstClaimTs, lastCloseTs, perCycle };
+}
+
 export function milestoneRuntimeStamps(projectId: string): MilestoneRuntimeStamp[] {
   const stations = db.prepare(
     `SELECT m.id, m.title, t.to_state AS state
@@ -781,24 +875,8 @@ export function milestoneRuntimeStamps(projectId: string): MilestoneRuntimeStamp
   const spend = new Map(milestoneSpendRollup(projectId).map(s => [s.milestone_id, s]));
   const out: MilestoneRuntimeStamp[] = [];
   for (const st of stations) {
-    let runtimeMs = 0;
-    let cycles = 0;
-    let lastClaimTs: string | null = null;
-    let firstClaimTs: string | null = null;
-    let lastCloseTs: string | null = null;
-    for (const t of byStation.get(st.id) ?? []) {
-      if (t.transition === "claimed") {
-        lastClaimTs = t.ts;
-        if (firstClaimTs === null) firstClaimTs = t.ts;
-      } else if (t.transition === "closed") {
-        lastCloseTs = t.ts;
-        if (lastClaimTs !== null) {
-          const dtMs = new Date(t.ts).getTime() - new Date(lastClaimTs).getTime();
-          if (dtMs > 0) { runtimeMs += dtMs; cycles += 1; }
-        }
-        lastClaimTs = null; // one claim per close cycle
-      }
-    }
+    // ONE pairing law: closeCycleDurations (shared with runtimeAverages).
+    const { runtimeMs, cycles, firstClaimTs, lastCloseTs } = closeCycleDurations(byStation.get(st.id) ?? []);
     const s = spend.get(st.id);
     out.push({
       id: st.id,
