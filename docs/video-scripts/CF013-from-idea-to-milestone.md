@@ -1,9 +1,9 @@
-# CF010 — FROM IDEA TO MILESTONE (the hands-on tutorial: starting a project on Compute Fund)
+# CF013-from-idea-to-milestone — FROM IDEA TO MILESTONE (the hands-on tutorial: starting a project on Compute Fund)
 
 Length: ~5 min 30 s. Narrator: LEAH, the digital voice of Compute Fund.
 Status: DRAFT v1 — readback-first for Gui approval. QUEUED FOR LEAH (VoxCPM2)
-RENDER - GPU-queued by law (render when Quinn's card is idle). With CF008 and
-CF009.
+RENDER - GPU-queued by law (render when Quinn's card is idle). With CF011 and
+CF012.
 
 [LEAH]
 
@@ -75,4 +75,4 @@ Notes for render (not part of the narration):
   roadmap ledger + transit map, receipts, following, stacks); fork handling is
   stated as design ("the rules are designed so..."), not as a live feature.
 - computefund.dev spoken naturally; ENDING INVITATION law satisfied.
-- Series: rides after CF009 (the gap) as its companion "how".
+- Series: rides after CF012 (the gap) as its companion "how".

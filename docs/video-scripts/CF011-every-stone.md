@@ -1,4 +1,4 @@
-# CF008 — EVERY STONE, EXPLAINED: the milestone states of Compute Fund
+# CF011-every-stone — EVERY STONE, EXPLAINED: the milestone states of Compute Fund
 
 Length: ~6 minutes. Narrator: LEAH, the digital voice of Compute Fund.
 Status: READBACK v2 (Gui: milestones-not-stones + timeline wording + ending invitation; approved for RENDER). QUEUED FOR LEAH (VoxCPM2) RENDER - GPU-queued by Gui: render when the card is idle. Nothing here

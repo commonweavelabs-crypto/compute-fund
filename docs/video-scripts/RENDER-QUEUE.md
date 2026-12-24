@@ -1,0 +1,20 @@
+# RENDER QUEUE (Gui + Hermes, 2026-12-23)
+
+## ALREADY-RENDERED (desktop masters found)
+- CF001..CF007 origin series: masters + edu masters + animated slides
+  (Desktop/cf001..cf007, Nov 18-24). Voice: rendered.
+- OLD CF008/CF009: rendered Nov 25-27 (Different content than today's scripts -
+  naming collision resolved by renumbering the new scripts CF011..CF013).
+- CF-R01: rendered (Desktop/cfr01, edu master).
+- CF-STK01: rendered (Desktop, + Leah ogg/wav).
+
+## NEW QUEUE (awaiting Leah/VoxCPM2 renders - GPU-queued, run when Quinn's card idles)
+1. CF011-every-stone.md - Gui READBACK v2 approved (stones->milestones wording)
+2. CF012-get-found-get-funded.md - Gui READBACK v1 approved ('save for render')
+3. CF013-from-idea-to-milestone.md - Gui readback PENDING (one word: render)
+Note: after Leah VO renders, Gui approves for video treatment w/ initial frames.
+
+## NEW SCRIPTS DRAFTED (readback-first)
+- CF014-fork-is-a-citation.md (DRAFT)
+- CF015-one-stone-story.md (DRAFT)
+- CF016-broken-doors.md (DRAFT)

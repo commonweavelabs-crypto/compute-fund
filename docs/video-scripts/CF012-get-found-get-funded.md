@@ -1,4 +1,4 @@
-# CF009 — GET FOUND. GET FUNDED. (the creator's before picture)
+# CF012-get-found-get-funded — GET FOUND. GET FUNDED. (the creator's before picture)
 
 Length: ~4 min 30 s. Narrator: LEAH, the digital voice of Compute Fund.
 Status: DRAFT v1 — readback-first for Gui approval. Queued for Leah (VoxCPM2)
