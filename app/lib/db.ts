@@ -97,6 +97,11 @@ export function getDb(): DatabaseSync {
     // not milestone-bound - platform ops, human/system paths). Set at write time,
     // append-only: pre-existing rows stay NULL forever - no backfill, no rewrite.
     addCol("receipts", "milestone_id", "milestone_id TEXT");
+    // CF-S41 drift: donations.sponsor_id (the attributed-sponsorship carrier;
+    // NULL = not an attributed sponsorship). Set at write time, append-only:
+    // pre-existing rows stay NULL forever - no backfill, no rewrite (the CF-S24
+    // milestone_id precedent). The webhook's demo flip never touches it.
+    addCol("donations", "sponsor_id", "sponsor_id TEXT");
     // CF-S13 step 2 drift: events.kind extends to 'milestone' (spec section 5:
     // every agent write = a receipts row + an events row). SQLite cannot ALTER a
     // CHECK constraint, so pre-step-2 databases get a GUARDED, transactional
@@ -501,8 +506,12 @@ export function updateProfile(userId: string, fields: Record<string, unknown>) {
 
 // -- donations ---------------------------------------------------------------
 export function insertDonation(d: Record<string, unknown>) {
-  db.prepare(`INSERT INTO donations (id, user_id, project_id, amount_cents, tier, demo, stripe_ref)
-    VALUES (@id, @user_id, @project_id, @amount_cents, @tier, @demo, @stripe_ref)`).run(d as never);
+  // sponsor_id defaults to null: every pre-CF-S41 caller is untouched (the
+  // insertReceipt default pattern). The checkout door passes it only when a
+  // VALIDATED sponsor attribution resolved (an invalid binding never spends).
+  db.prepare(`INSERT INTO donations (id, user_id, project_id, amount_cents, tier, demo, stripe_ref, sponsor_id)
+    VALUES (@id, @user_id, @project_id, @amount_cents, @tier, @demo, @stripe_ref, @sponsor_id)`)
+    .run({ sponsor_id: null, ...d } as never);
 }
 export function sumFundedCents(projectId: string): number {
   const row = db.prepare("SELECT COALESCE(SUM(amount_cents),0) AS total FROM donations WHERE project_id = ? AND demo != 2")

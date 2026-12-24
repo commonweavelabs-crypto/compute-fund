@@ -47,6 +47,11 @@ CREATE TABLE IF NOT EXISTS donations (
   tier          TEXT NOT NULL,                -- 25 | 100 | 500
   demo          INTEGER NOT NULL DEFAULT 1,   -- 1 = demo-mode payment
   stripe_ref    TEXT,                         -- session id (demo) or payment intent (live)
+  sponsor_id    TEXT,                         -- CF-S41: the attributed-sponsorship carrier
+                                              -- (NULL = not an attributed sponsorship; set
+                                              -- at write time, append-only - pre-existing
+                                              -- rows stay NULL forever, no backfill; the
+                                              -- webhook's demo flip never touches it)
   created_at    TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
@@ -410,3 +415,33 @@ CREATE TABLE IF NOT EXISTS service_runs (
 );
 CREATE INDEX IF NOT EXISTS idx_service_runs_project ON service_runs(project_id, ran_at);
 CREATE INDEX IF NOT EXISTS idx_service_runs_kind ON service_runs(project_id, kind);
+
+-- CF-S41 step 1 (SPONSOR-LEDGER-SPEC.md §4.1 + §4.2): the SPONSOR-ACCOUNT spine.
+-- Org-class verified accounts: legal name + one contact + domain proof + logo;
+-- they fund like any patron and opt into PUBLIC attribution at funding time.
+-- THE BADGE LAW (§4.1 verbatim): unverified org names render WITHOUT logo/badge
+-- and without attribution styling - verified_at IS the verification mark
+-- (NULL = UNVERIFIED). ACCOUNT-STATE interpretation of record (the users/orgs
+-- precedent): verified_at / attribution_default / logo_path / contact are
+-- account-state fields - updatable by law; the insert-only law governs the
+-- donations carrier (donations.sponsor_id, the CF-S24 append-only precedent).
+-- proof_token = the TXT value the sponsor must publish on THEIR OWN domain for
+-- the domain-proof lane (holder-visible, never public). attribution_default =
+-- the opt-in flag, DEFAULT OFF (the scopes-default-OFF precedent); revocable
+-- for FUTURE events only - past donation rows are never rewritten.
+CREATE TABLE IF NOT EXISTS sponsors (
+  id                  TEXT PRIMARY KEY,         -- spn_ + uuid (newId)
+  user_id             TEXT NOT NULL REFERENCES users(id),  -- the account-holder human (D1 identity law)
+  slug                TEXT NOT NULL UNIQUE,     -- the org-route pattern
+  legal_name          TEXT NOT NULL,            -- §4.1: legal name (a self-declared 'Microsoft' without verification renders UNVERIFIED)
+  contact             TEXT NOT NULL,            -- §4.1: one contact (email or URL)
+  domain              TEXT NOT NULL,            -- the domain-proof lane target (the row's OWN domain - the request never supplies it)
+  proof_token         TEXT NOT NULL,            -- the TXT value to publish (holder-visible, never public)
+  verified_at         TEXT,                     -- the verification mark (NULL = UNVERIFIED - the badge law)
+  proof_method        TEXT,                     -- 'domain-txt' at verification (the registry-check lane = admin-gated CF-S15, honest absence)
+  logo_path           TEXT,                     -- rendered ONLY when verified (the /u/ upload-rail path law)
+  attribution_default INTEGER NOT NULL DEFAULT 0, -- the opt-in flag, DEFAULT OFF; revocable for FUTURE events
+  terms_accepted_at   TEXT NOT NULL,            -- §4.1: terms accepted (the law at registration)
+  created_at          TEXT NOT NULL             -- ISO-8601 UTC
+);
+CREATE INDEX IF NOT EXISTS idx_sponsors_user ON sponsors(user_id, created_at);
