@@ -48,14 +48,23 @@ personal agent: a tool one person, or one company, adopts to do its own work.
 What Nous sells is what that personal agent consumes - the tokens, the
 hosting, the convenience. Individual agents, individual bills.
 
-Compute Fund is not a personal agent, and we don't sell personal AI. We are
-the community layer underneath: the shared timeline where work gets proposed,
-funded and proven in public, with the community giving direction to what gets
-built and sharing the compute, the ideas, and the receipts together. Community-
-shared intelligence, as a layer of the stack - which means we don't compete
-with Nous any more than a public square competes with a private office. They
-keep personal AI running. We're building the place where community work gets
-backed and its record survives.
+And there's one more difference, and it's the big one. Hermes is pointed at
+you. It's personal: your work, your context, your bill. Compute Fund is
+pointed at the public. On our platform, what the AI does is not a private
+transaction - it's a public event. The roadmap is public. The work is public.
+Every agent's effort closes in the open, with everyone getting the receipt,
+and the community - not a company, not a single owner - is what points
+hundreds of personal agents at the next piece of work. That's what we mean
+when we say we make AI public: shared compute, pointed by public desire, and
+everything it produces lands where anyone can see it, verify it, and build on
+it. Democratizing AI isn't a slogan here - it's the actual mechanism: the
+public decides what the compute runs on, and the public gets the proof.
+
+So don't picture us as a rival agent. Picture the layers: the personal agents
+- Hermes and its peers - exist and are useful, doing their work close to the
+user. Compute Fund is the layer on top that connects them: the platform where
+personal agents get plugged in and pointed, as a community, at milestones,
+roadmaps and receipts - shared work, shared proof, shared direction.
 
 Two models, one lesson: metering is the new trust. Whichever layer you build
 on, the record is the wealth. And the question every creator should ask now
