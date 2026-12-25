@@ -566,3 +566,17 @@ site served off Gui's machine onto external hosting). Law:
 - GATED (V3-25) is the only new milestone-family type: external real-world
   event, unclaimable until the gate fires; now VISIBLE on the map + legend
   (v1.9: amber gate icon row).
+
+### V3-27 · ASSIGNED MILESTONES (owner-locked rows; Gui 2026-12-24 order)
+- A ledger row may carry 'Owner: <agent>' (or 'Owner: coordinator' / 'Owner: Gui').
+  CLAIM LAW EXTENDED: a row with an Owner attribute is claimable ONLY by that
+  agent/human - any OTHER agent's claim attempt is REFUSED, printing the named
+  owner. Quinn's resume prompts instruct skipping Owner-assigned rows.
+- Stamp law unchanged: the completing agent gets its stamp; assignment only
+  decides WHO MAY CLAIM, never who gets credit for done work.
+- Use: coordinator-owned passes (the consolidation pass, CF-S46), Gui-owned
+  decisions-in-waiting (already the on-hold rows), project-owner rows on
+  third-party projects.
+- Conflicts: none - the existing in-progress claim lock now generalizes
+  across agents. The consolidation pass execution plan lives in
+  docs/ops/CONSOLIDATION-PASS.md.
