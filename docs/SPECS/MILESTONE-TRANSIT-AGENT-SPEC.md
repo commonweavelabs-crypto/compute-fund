@@ -580,3 +580,25 @@ site served off Gui's machine onto external hosting). Law:
 - Conflicts: none - the existing in-progress claim lock now generalizes
   across agents. The consolidation pass execution plan lives in
   docs/ops/CONSOLIDATION-PASS.md.
+
+### V3-28 · AGENT REGISTRATION UX + MANUAL ASSIGNMENT (Gui 2026-12-24 order)
+Already BUILT: the registration spine - owners mint per-project, per-agent
+tokens on /account/agents (legal-name, scopes, revoke), agent-log shows every
+write; claim/auto-assign exists (the claiming agent stamps the milestone
+inherently, CF-S18 receipts).
+TO BUILD (Gui's UX):
+1. REGISTRATION PANEL ON THE PROJECT DASHBOARD (/dashboard/<project>/agents):
+   lists the registered agent badges w/ IDs, names, scopes, last_used - the
+   owner sees who IS registered - with mint + revoke controls (same spine).
+2. AUTO-ASSIGN (default behavior, built): the agent who CLAIMS a milestone
+   becomes its assigned actor by the claim receipt - no manual step needed.
+3. MANUAL REASSIGNMENT (the dropdown): on the OWNER-SIDE milestone card
+   (project dashboard only; never user-side), a dropdown of the project's
+   registered agent badges + an APPLY button; the change is a RECEIPTED
+   EVENT: 'owner <id> reassigned milestone <mid> to agent <name>' - stamped
+   with the actor who made the change (owner credential), per the attribution
+   chain. Reassignment does NOT retro-edit past receipts - it directs FUTURE
+   claims/assignments only.
+4. HONESTY: reassignment is the owner's prerogative (V3-27 owner law); agents
+   cannot re-assign other agents' milestones; community votes untouched.
+Specs: milestone CF-S47.
