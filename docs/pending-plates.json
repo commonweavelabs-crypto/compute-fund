@@ -49,6 +49,7 @@
   "muse-inference",
   "nemotron",
   "humanoit",
-  "ghost-editor"
+  "ghost-editor",
+  "gstack"
  ]
 }
