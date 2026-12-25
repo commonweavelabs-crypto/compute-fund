@@ -70,3 +70,21 @@ history with you.
 Take a look at computefund.dev. If the model clicks, I'll get you set up.
 
 — <name>, CommonWeave Labs
+
+
+## CF-S52 TARGET SET (named 12/27, deep-research based)
+Platforms (6) - direct strategic comparators:
+1. Open Collective - fiscal host, public ledgers (closest data-ethos cousin)
+2. Polar - license/funding hybrid for devs
+3. Algora - bounties + contract work on OSS issues
+4. GitHub Sponsors - the zero-friction default (fee-comparison anchor)
+5. Thanks.dev - dependency-graph auto-pay (the 'invisible maintainer' fix)
+6. Tidelift - enterprise maintenance subscriptions
+Creators/membership (4) - the patronage comparators:
+7. Patreon - membership incumbent (our most-studied case)
+8. Ko-fi - tips-first, lowest-friction tips
+9. Gitcoin - grants with public matching rounds (quadratic funding precedent)
+10. BuyMeACoffee - the simplest tip jar (per-creator page simplicity benchmark)
+RULE SET: dossier per target = dated moves vs traffic + one gap-line; feeds
+outreach emails (CF-S27) + CF-S38 one-pager. Run with marketingskills +
+Agent Reach (both resident), clean framing only.
