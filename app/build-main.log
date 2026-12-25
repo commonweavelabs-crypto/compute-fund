@@ -1,0 +1,162 @@
+npm notice run app@0.1.0 build
+npm notice run next build
+▲ Next.js 16.4.5 (Turbopack)
+- Environments: .env.local
+✓ Running next.config.ts took 402ms
+- Cache Components enabled
+- Partial Prefetching enabled
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 6.2s
+  Running TypeScript ...
+  Finished TypeScript in 5.7s ...
+  Collecting page data using 15 workers ...
+  Generating static pages using 15 workers (0/90) ...
+  Generating static pages using 15 workers (22/90) 
+  Generating static pages using 15 workers (44/90) 
+  Generating static pages using 15 workers (67/90) 
+✓ Generating static pages using 15 workers (90/90) in 819ms
+Turbopack build encountered 1 warning:
+./lib/node-cost.ts:28:42
+Warning: Dynamic filesystem access causes tracing of the whole project
+  [90m26 |[0m   [36mconst[0m override = (process.env.[33mCF_NODE_COST_PROFILE_FILE[0m || [32m""[0m).trim();
+  [90m27 |[0m   [36mconst[0m candidates: string[] = override
+[33m[1m>[0m [90m28 |[0m     ? [isAbsolute(override) ? override : resolve(process.cwd(), override)]
+  [90m   |[0m                                          [33m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+  [90m29 |[0m     : [resolve(process.cwd(), [32m"node-cost-profile.json"[0m)];
+  [90m30 |[0m   [36mfor[0m ([36mconst[0m p [36mof[0m candidates) {
+  [90m31 |[0m     [36mtry[0m {
+
+Static analysis determined that this filesystem access causes the whole project to be traced and included in the output.
+This is usually unintentional and leads to all source files (including the public folder) to be deployed as part of the server code.
+This can slow down deployments or lead to failures when size limits are exceeded.
+To resolve this, you can
+- make sure the path is statically scoped to some subfolder, for example path.join(process.cwd(), 'data', bar), or
+- only use them in development, or
+- opt out by adding an ignore comment to the highlighted call: path.resolve(/*turbopackIgnore: true*/ ...), or
+- remove them.
+
+Import trace:
+  App Route:
+    ./lib/node-cost.ts
+    ./app/api/milestones-spend/[slug]/route.ts
+
+
+  Finalizing page optimization ...
+
+Route (app)
+┌ ƒ /
+├ ○ /_not-found
+├ ○ /account
+├ ○ /account/agents
+├ ○ /account/settings
+├ ○ /account/sponsors
+├ ƒ /account/stacks
+├ ○ /admin
+├ ƒ /api/account
+├ ƒ /api/account/agents
+├ ƒ /api/account/agents/[id]/log
+├ ƒ /api/account/agents/[id]/revoke
+├ ƒ /api/admin/takedown
+├ ƒ /api/agent/ask-decision
+├ ƒ /api/agent/claim
+├ ƒ /api/agent/close
+├ ƒ /api/agent/note
+├ ƒ /api/agent/propose
+├ ƒ /api/agents
+├ ƒ /api/agents/revoke
+├ ƒ /api/auth/callback
+├ ƒ /api/auth/implicit
+├ ƒ /api/auth/login
+├ ƒ /api/auth/logout
+├ ƒ /api/auth/me
+├ ƒ /api/auth/signup
+├ ƒ /api/auth/start
+├ ƒ /api/categories
+├ ƒ /api/checkout
+├ ƒ /api/claim
+├ ƒ /api/comments
+├ ƒ /api/comments/feed
+├ ƒ /api/cost-averages
+├ ƒ /api/curated/vote
+├ ƒ /api/dashboard
+├ ƒ /api/dashboard/[slug]
+├ ƒ /api/decisions
+├ ƒ /api/decisions/manage
+├ ƒ /api/digests/[slug]
+├ ƒ /api/digests/publish
+├ ƒ /api/failure-analysis
+├ ƒ /api/follow
+├ ƒ /api/fund
+├ ƒ /api/gateway/key
+├ ƒ /api/gateway/mykey
+├ ƒ /api/gateway/v1/chat/completions
+├ ƒ /api/home
+├ ƒ /api/investor-metrics
+├ ƒ /api/listen/[slug]
+├ ƒ /api/listen/cancel
+├ ƒ /api/listen/endorse
+├ ƒ /api/listen/propose
+├ ƒ /api/mcp
+├ ƒ /api/milestones-runtime/[slug]
+├ ƒ /api/milestones-spend/[slug]
+├ ƒ /api/milestones/[slug]
+├ ƒ /api/ops-rail/[slug]
+├ ƒ /api/org
+├ ƒ /api/ownerof
+├ ƒ /api/policy/ack
+├ ƒ /api/privacy/ack
+├ ƒ /api/project
+├ ƒ /api/project-shares/[slug]
+├ ƒ /api/puborg/[slug]
+├ ƒ /api/pubproj/[slug]
+├ ƒ /api/report
+├ ○ /api/search-data
+├ ƒ /api/session
+├ ƒ /api/settings
+├ ƒ /api/sponsors
+├ ƒ /api/sponsors/[slug]
+├ ƒ /api/sponsors/verify
+├ ƒ /api/stacks
+├ ƒ /api/stacks/[id]
+├ ƒ /api/stacks/browse
+├ ƒ /api/stacks/my-funded
+├ ƒ /api/stacks/search
+├ ƒ /api/stacks/twins
+├ ƒ /api/takedown-request
+├ ƒ /api/upload
+├ ƒ /api/webhook/stripe
+├ ○ /create
+├ ○ /dashboard
+├   /dashboard/[slug]
+│ └ ◐ /dashboard/[slug]
+├ ƒ /discover
+├ ○ /guide
+├   /listen/[slug]
+│ └ ◐ /listen/[slug]
+├ ○ /login
+├   /org/[slug]
+│ └ ◐ /org/[slug]
+├   /p/[slug]
+│ └ ◐ /p/[slug]
+├   /p/[slug]/[mid]
+│ └ ◐ /p/[slug]/[mid]
+├ ○ /policy/content
+├ ○ /privacy/data
+├   /project/[slug]
+│ └ ◐ /project/[slug]
+├ ○ /report
+├ ○ /robots.txt
+├ ƒ /search-data
+├ ƒ /sitemap.xml
+├   /stack/[slug]
+│ └ ◐ /stack/[slug]
+├ ƒ /stacks
+├ ○ /start
+└ ○ /start/project
+
+
+○  (Static)             prerendered as static content
+◐  (Partial Prerender)  prerendered as static HTML with dynamic server-streamed content
+ƒ  (Dynamic)            server-rendered on demand
+
