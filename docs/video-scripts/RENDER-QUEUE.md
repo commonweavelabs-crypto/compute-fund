@@ -32,6 +32,8 @@ Note: after Leah VO renders, Gui approves for video treatment w/ initial frames.
 
 PENDING APPROVAL: CF023-video-editing-ai-native.md - v2 approved ('commit to the queue') - the AI-native editing pitch (chat context removed per NOT-THE-CHAT law).
 
+12. CF024-the-smaller-model-that-sees.md - APPROVED ('Perfect! ... Commit it!') - the JEPA/LeJEPA efficiency pitch (primary-sourced)
+
 ## NEW SCRIPTS DRAFTED (readback-first)
 - CF014-fork-is-a-citation.md (DRAFT)
 - CF015-one-stone-story.md (DRAFT)
