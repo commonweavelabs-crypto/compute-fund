@@ -30,6 +30,8 @@ Note: after Leah VO renders, Gui approves for video treatment w/ initial frames.
 
 9. CF022-the-retro-revival.md - APPROVED ('Add to queue') - the retro-gaming discovery/fund/fork pitch
 
+PENDING APPROVAL: CF023-video-editing-ai-native.md - v2 approved ('commit to the queue') - the AI-native editing pitch (chat context removed per NOT-THE-CHAT law).
+
 ## NEW SCRIPTS DRAFTED (readback-first)
 - CF014-fork-is-a-citation.md (DRAFT)
 - CF015-one-stone-story.md (DRAFT)
