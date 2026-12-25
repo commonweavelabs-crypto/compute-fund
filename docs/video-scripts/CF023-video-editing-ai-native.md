@@ -9,18 +9,17 @@ gated-setup claims.
 
 [LEAH]
 
-Three times this month, three different creators, three different tools - one
-identical story. One built a reel by pressing a single key and letting a crew
-of twelve agents assemble it from an empty project: cuts, captions, sound.
-Another turned a messy phone recording into a polished vertical reel with a
-skill that picks the best take of every sentence and burns in captions that
-never cover your face. The third showed an agent studying a few reels it
-admired and writing itself a style sheet in their image. Nobody bought
-software. Nobody sat down to edit. The editing became talking to the
-editor.
+Here's something that changed this year, and it happened quietly. A video
+gets made and the editing doesn't happen in an editor anymore - it happens in
+a conversation. Someone pastes a raw phone recording and asks for a finished
+vertical reel: and an AI crew does the cuts, the captions, the sound. Someone
+describes the look they admire and the AI writes itself a style sheet in that
+image. Someone says "this footage, take the best sentence from each take" -
+and the takes get picked, the dead air gets trimmed, the captions land on the
+words without covering a face.
 
-That's not three coincidences - that's video editing going AI-native, and
-this month it crossed a line. The steps that used to define editing - trimming,
+Nobody bought new software for any of it. Nobody sat down to edit. The
+editing became talking to the editor. The steps that used to define editing - trimming,
 timing, captioning, sound - are becoming things an agent is GOOD at, because
 they're mechanical steps an agent can verify: is the recording clean, are the
 captions on the words, does the cut land on the beat. Machines check that
