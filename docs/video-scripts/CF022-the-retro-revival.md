@@ -13,8 +13,8 @@ You've probably seen it too. In just one evening, my inbox held three stories
 from the same strange corner of the internet. A launcher that lets anyone run
 modern recompiled games off old consoles - five thousand people watching a
 tool that didn't exist last year. A game from 1985, designed for hardware
-weaker than a calculator, re-emerging with three-dimensional views its
-programmers never dreamed of. And a commentary video titled "this guy did the
+weaker than a calculator, reportedly re-emerging with three-dimensional
+views its programmers never dreamed of. And a commentary video titled "this guy did the
 impossible" - about, of course, somebody resurrecting the dead. Not the actual
 dead. The digital dead: consoles, cartridges, and games everyone agreed were
 finished - twenty, thirty, forty years ago.
@@ -74,3 +74,8 @@ Notes for render (not part of the narration):
 - The three source links are cited as pattern only; tool names (recomp
   launcher, NES-3D) referenced lightly, no channel attacks, no invented claims.
 - Banned-catchphrase grep: clean.
+
+- REVISED 12/26 (GameWire investigation filed): the NES-3D example is a
+  reported pre-rendered-depth illusion - no build files released, the
+  Codex-code claim unverified. If a claim carries weight, prefer the VERIFIED
+  example in the lane: the Tekken-3 N64 native port (public breakdown, 60fps).  
