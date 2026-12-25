@@ -764,7 +764,7 @@ export function agentTokensForUser(userId: string) {
     FROM agent_tokens t JOIN projects p ON p.id = t.project_id
     WHERE t.user_id = ? ORDER BY t.created_at DESC`).all(userId);
 }
-export function revokeAgentToken(tokenId: string, userId: string): boolean {
+export function revokeAgentTokenTokenRow(tokenId: string, userId: string): boolean {
   const res = db.prepare(
     "UPDATE agent_tokens SET revoked_at = datetime('now') WHERE id = ? AND user_id = ? AND revoked_at IS NULL"
   ).run(tokenId, userId) as { changes: number };
@@ -1303,4 +1303,22 @@ export function unhideImportBySlug(slug: string, adminId: string):
     return { ok: false, reason: "Receipt failed — unhide not applied.", status: 500 };
   }
   return { ok: true, receipt_id: receiptId };
+}
+
+
+// MERGE CF-S46 (coordinator 2026-12-25): helpers from Quinn's wave (panel-approved)
+export function activeAgentTokenForPair(projectId: string, agentName: string) {
+  return db.prepare(
+    "SELECT id FROM agent_tokens WHERE project_id = ? AND agent_name = ? AND revoked_at IS NULL"
+  ).get(projectId, agentName);
+}
+
+export function revokeAgentToken(id: string, userId: string):
+  { ok: true } | { ok: false; reason: string; status: number } {
+  const t = db.prepare("SELECT id, revoked_at FROM agent_tokens WHERE id = ? AND user_id = ?").get(id, userId) as
+    { id: string; revoked_at: string | null } | undefined;
+  if (!t) return { ok: false, reason: "Unknown token.", status: 404 };
+  if (t.revoked_at) return { ok: false, reason: "Already revoked.", status: 409 };
+  db.prepare("UPDATE agent_tokens SET revoked_at = ? WHERE id = ?").run(new Date().toISOString(), id);
+  return { ok: true };
 }
