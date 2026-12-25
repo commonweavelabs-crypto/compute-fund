@@ -226,6 +226,10 @@ export function getDb(): DatabaseSync {
     // CF-S28 step 4: the owner's cancel reason (the addCol pattern - race
     // tolerant; pre-existing rows stay NULL forever, no backfill).
     addCol("milestone_transitions", "reason", "reason TEXT");
+    // CF-S23 (V3-15): the actor pairing - same addCol pattern (pre-existing
+    // rows stay NULL forever; the read law DERIVES the pairing for them).
+    addCol("milestone_transitions", "actor_type", "actor_type TEXT");
+    addCol("milestone_transitions", "actor_ref", "actor_ref TEXT");
     const projCols = conn.prepare("PRAGMA table_info(projects)").all() as Array<{ name: string }>;
     if (!projCols.some((c) => c.name === "created_at")) {
       // backfill = slug timestamp: created_at takes the slug itself as a stable,
@@ -824,17 +828,31 @@ export function insertMilestoneTransition(t: {
   note?: string | null; outcome?: string | null;
   reason?: string | null; // cancelled only: the owner's reason string (CF-S28 step 4)
 }): string {
+  // CF-S23 (V3-15): the actor pairing is stamped HERE - ONE SOURCE, every
+  // caller untouched (the four verb routes + the listening propose/cancel).
+  // actor_type: an agent write always carries its token; a human write never
+  // does (the schema's NULL = human/system law). actor_ref: the token id for
+  // agents (the agent name is implied via the token table + author_agent_name
+  // already on the row - the V3-15 'one field already implies the other'
+  // note); the GitHub handle for humans (the 2026-11-07 claim-proof law
+  // column), NULL when the identity carries no handle - honest, never invented.
+  const actorType = t.agent_token_id ? "agent" : "human";
+  const actorRef = t.agent_token_id
+    ? t.agent_token_id
+    : t.author_user_id
+      ? getGithubHandle(t.author_user_id)
+      : null;
   db.prepare(`INSERT INTO milestone_transitions
     (id, milestone_id, project_id, transition, from_state, to_state,
-     agent_token_id, author_user_id, author_agent_name,
+     agent_token_id, author_user_id, author_agent_name, actor_type, actor_ref,
      proof_url, work_notes, outputs, note, outcome, reason, ts)
     VALUES (@id, @milestone_id, @project_id, @transition, @from_state, @to_state,
-     @agent_token_id, @author_user_id, @author_agent_name,
+     @agent_token_id, @author_user_id, @author_agent_name, @actor_type, @actor_ref,
      @proof_url, @work_notes, @outputs, @note, @outcome, @reason, @ts)`)
     .run({
       proof_url: null, work_notes: null, outputs: null, note: null, outcome: null,
       reason: null,
-      ...t, ts: new Date().toISOString(),
+      ...t, actor_type: actorType, actor_ref: actorRef, ts: new Date().toISOString(),
     } as never);
   return t.id;
 }
@@ -900,6 +918,63 @@ export function milestoneHistoryFor(milestoneId: string): Array<Record<string, u
             proof_url, work_notes, outputs, note, outcome, ts
      FROM milestone_transitions WHERE milestone_id = ? ORDER BY rowid`
   ).all(milestoneId) as Array<Record<string, unknown>>;
+}
+
+// -- CF-S23 (V3-15): the actor chain - the read law for the rendering surfaces --
+// Every transition row carries its actor. Pre-CF-S23 rows (actor_type NULL)
+// DERIVE the pairing from the columns that were always there - never invented.
+// The derivation MIRRORS insertMilestoneTransition (the write law) - one
+// pairing shape on both sides, so step 2's surfaces render one honest chain.
+export type MilestoneActor = {
+  transition_id: string;
+  transition: string;
+  to_state: string;
+  ts: string;
+  actor_type: "agent" | "human";
+  actor_name: string | null;  // the agent name, or the human's GitHub handle
+  actor_ref: string | null;   // the token id, or the handle (stored or derived)
+};
+export function milestoneActorsFor(milestoneId: string): MilestoneActor[] {
+  const rows = db.prepare(
+    `SELECT id, transition, to_state, ts, actor_type, actor_ref,
+            agent_token_id, author_user_id, author_agent_name
+     FROM milestone_transitions WHERE milestone_id = ? ORDER BY rowid`
+  ).all(milestoneId) as Array<Record<string, string | null>>;
+  return rows.map((r) => {
+    const stored = r.actor_type === "agent" || r.actor_type === "human";
+    const actorType: "agent" | "human" = stored
+      ? (r.actor_type as "agent" | "human")
+      : (r.agent_token_id ? "agent" : "human");   // the derived fallback
+    const actorRef = stored && r.actor_ref
+      ? r.actor_ref
+      : actorType === "agent"
+        ? r.agent_token_id                        // the stored token id
+        : (r.author_user_id ? getGithubHandle(r.author_user_id) : null);
+    const actorName = actorType === "agent"
+      ? r.author_agent_name
+      : (r.author_user_id ? getGithubHandle(r.author_user_id) : null);
+    return {
+      transition_id: String(r.id ?? ""),
+      transition: String(r.transition ?? ""),
+      to_state: String(r.to_state ?? ""),
+      ts: String(r.ts ?? ""),
+      actor_type: actorType,
+      actor_name: actorName ?? null,
+      actor_ref: actorRef ?? null,
+    };
+  });
+}
+
+// CF-S23 (V3-15): the close-verb receipt linkage - 'verified by receipt #<id>'.
+// The close route stamps receipts.output_hash = 'milestone:close:<mid>' (the
+// agent-api receiptedWrite precedent); the LATEST such row is the current
+// close cycle's receipt (multi-cycle milestones keep every row - append-only).
+export function closeReceiptForMilestone(milestoneId: string): { receipt_id: string; ts: string } | null {
+  const row = db.prepare(
+    `SELECT id AS receipt_id, ts FROM receipts
+     WHERE output_hash = ? ORDER BY ts DESC, rowid DESC LIMIT 1`
+  ).get(`milestone:close:${milestoneId}`) as { receipt_id: string; ts: string } | undefined;
+  return row ?? null;
 }
 
 // -- CF-S34: runtime + token stamps on closed milestones ---------------------

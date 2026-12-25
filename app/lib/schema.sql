@@ -224,6 +224,16 @@ CREATE TABLE IF NOT EXISTS milestone_transitions (
   agent_token_id TEXT,
   author_user_id TEXT,
   author_agent_name TEXT,                     -- claimant = the token's agent name under the owner
+  -- CF-S23 (V3-15): the ACTOR PAIRING - every state change is attributed.
+  -- actor_type = 'agent' | 'human'; actor_ref = the token id for agents (the
+  -- agent name is implied via the token table + author_agent_name on the row -
+  -- the spec's own 'one field already implies the other' note) or the GitHub
+  -- handle for humans (the 2026-11-07 claim-proof law column; NULL when the
+  -- identity carries no handle - honest, never invented). Stamped at write
+  -- time inside insertMilestoneTransition (ONE SOURCE, every caller untouched);
+  -- pre-existing rows stay NULL forever (no backfill - the drift law).
+  actor_type    TEXT,                         -- 'agent' | 'human' (CF-S23)
+  actor_ref     TEXT,                         -- token id | GitHub handle (CF-S23)
   proof_url     TEXT,                         -- close only: commit URL, live page, or file path
   work_notes    TEXT,                         -- close only ([VOICE] layer, agent-drafted)
   outputs       TEXT,                         -- close only: JSON array of output refs
