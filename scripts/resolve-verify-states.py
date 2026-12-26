@@ -16,7 +16,7 @@ RESOLVED = {
  "(VALUE-AUDIT 11/25 - A6) MESSAGING LAW": ("done", "VERIFIED 12/26: banned lead phrases absent app-wide."),
  "(VALUE-AUDIT 11/25 - A8) METRIC LAW": ("done", "VERIFIED 12/26: HeroMetrics receipt-tied; honest windows."),
  "COPY-PROJECT button": ("open", "VERIFIED-ABSENT 12/26: no adopt-and-rename button - wave-3 build candidate."),
- "FOLLOW-VS-FUNDING split": ("open", "VERIFIED-PARTIAL 12/26: follow ledger live; auto-follow-on-fund missing - wave-3."),
+ "FOLLOW VS FUNDING split; auto-follow on fund": ("open", "VERIFIED-PARTIAL 12/26: follow ledger live; auto-follow-on-fund missing - wave-3."),
  "COMMENTS ON RELEASES only": ("open", "VERIFIED-PARTIAL 12/26: rating engine live; gated comments + badges - wave-3."),
  "STACKS FOLLOW-ONS": ("open", "VERIFIED-ABSENT 12/26: proof neither way - verification queued wave-3."),
  "R2 RECEIPTS-INGEST-GITHUB": ("open", "VERIFIED-PARTIAL 12/26: intake rail (poller/webhook) missing - wave-3."),
