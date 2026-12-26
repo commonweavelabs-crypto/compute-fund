@@ -36,6 +36,8 @@ PENDING APPROVAL: CF023-video-editing-ai-native.md - v2 approved ('commit to the
 
 13. CF025-will-jobs-exist.md - v2 APPROVED (voice note 'Approved!') - the future-of-work pitch (refined)
 
+14. CF026-pre-commit.md - DRAFT v1 (readback-first) - the gate-ring pitch
+
 ## NEW SCRIPTS DRAFTED (readback-first)
 - CF014-fork-is-a-citation.md (DRAFT)
 - CF015-one-stone-story.md (DRAFT)
