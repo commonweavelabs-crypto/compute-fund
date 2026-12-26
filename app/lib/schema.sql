@@ -492,3 +492,36 @@ CREATE TABLE IF NOT EXISTS sponsor_gifts (
 );
 CREATE INDEX IF NOT EXISTS idx_sponsor_gifts_sponsor ON sponsor_gifts(sponsor_id, received_at);
 CREATE INDEX IF NOT EXISTS idx_sponsor_gifts_received ON sponsor_gifts(received_at);
+
+-- CF-S48 step 1 (spec V3-28): the ASSIGNMENT spine - the owner's directed
+-- work ('owner X reassigned milestone M to agent Y'). One row per
+-- reassignment; the CURRENT direction is the LATEST row for the milestone
+-- (rowid = the true sequence, the milestone_transitions law). INSERT-ONLY
+-- LAW (the milestone_comments/draft_endorsements family): no UPDATE, no
+-- DELETE anywhere in code - a re-reassignment is a NEW row; the record of
+-- where the work was directed never disappears. FUTURE-DIRECTING ONLY (V3-28
+-- item 3): the assignment directs future claims/assignments; it never
+-- retro-edits a receipt or a transition - the spine state is untouched (the
+-- reassignment writes NO transition). agent_name is denormalized at write
+-- time (the token row may be revoked later - the record stays honest);
+-- previous_agent_token_id captures what it moved FROM inside the same write
+-- lock (NULL = the first direction / unassigned). assigned_by_user_id = the
+-- OWNER (V3-27 owner law: reassignment is the owner's prerogative; agents
+-- may not reassign - the door is session-owner gated, an agent token never
+-- authenticates it). milestone_id: spine id OR ledger row id (no FK clause
+-- per the milestone_comments precedent - existence is validated at the route
+-- via milestones.ts milestoneIdExistsForProject). agent_token_id: no FK
+-- clause per the family precedent (a revoked row stays referenced forever;
+-- the route validates exists + active + this-project at write time).
+CREATE TABLE IF NOT EXISTS milestone_assignments (
+  id            TEXT PRIMARY KEY,             -- asg_ + uuid
+  project_id    TEXT NOT NULL REFERENCES projects(id),
+  milestone_id  TEXT NOT NULL,                -- route-validated (milestoneIdExistsForProject)
+  agent_token_id TEXT NOT NULL,               -- the registered token directed (route-validated: exists + active + this project)
+  agent_name    TEXT NOT NULL,                -- denormalized badge name at write time (the record stays honest if the token revokes later)
+  previous_agent_token_id TEXT,               -- what it moved FROM (NULL = first direction; captured inside the same write lock)
+  assigned_by_user_id TEXT NOT NULL REFERENCES users(id),  -- the owner (V3-27 owner law)
+  ts            TEXT NOT NULL                 -- ISO-8601 UTC (the write law stamps it)
+);
+CREATE INDEX IF NOT EXISTS idx_milestone_assignments_m ON milestone_assignments(project_id, milestone_id, ts);
+CREATE INDEX IF NOT EXISTS idx_milestone_assignments_project ON milestone_assignments(project_id, ts);

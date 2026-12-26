@@ -17,6 +17,12 @@
 import { db, projectFundState } from "./db";
 import { projectCommentsFeed, type ProjectFeedItem } from "./comments";
 import { trayForProject, ownerSignalsFor, type TrayDraft } from "./listening";
+import {
+  agentsForProject,
+  stationsWithAssignments,
+  type AgentBadge,
+  type StationAssignment,
+} from "./agent-registry";
 
 let lastSeenEnsured = false;
 function ensureLastSeenColumn(): void {
@@ -144,6 +150,15 @@ export type InsightView = {
   // Never invented. (CF-S28 step 5 filled the endorsed_drafts slot below.)
   digest: null;
   endorsed_drafts: EndorsedDraftsSlot;
+  // CF-S48 step 1 (spec V3-28): the owner-side registration + assignment
+  // slots - the ACTIVE registered agents (the reassignment dropdown feed;
+  // the revoked history rides the /dashboard/<slug>/agents panel feed) +
+  // the spine stations with their current direction. Owner-gated by
+  // construction (insightFor returns null for a stranger; the route serves
+  // 404 - existence is never confirmed). lib/agent-registry.ts is the ONE
+  // SOURCE; this lib ONLY aggregates (the modular law).
+  agents: AgentBadge[];
+  milestones: StationAssignment[];
 };
 
 // The per-project insight view (V3-21). Owner law (the revoke-route precedent):
@@ -181,5 +196,7 @@ export function insightFor(userId: string, slug: string): InsightView | null {
       draft_count: signals.draft_count,
       cancelled_count: signals.cancelled_count,
     },
+    agents: agentsForProject(p.id).filter((a) => !a.revoked_at), // dropdown: ACTIVE only (ONE SOURCE: lib/agent-registry.ts)
+    milestones: stationsWithAssignments(p.id), // spine stations + current direction (ONE SOURCE)
   };
 }

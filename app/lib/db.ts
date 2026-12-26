@@ -1342,3 +1342,25 @@ export function revokeAgentToken(id: string, userId: string):
   db.prepare("UPDATE agent_tokens SET revoked_at = ? WHERE id = ?").run(new Date().toISOString(), id);
   return { ok: true };
 }
+
+// -- CF-S48 step 1 (spec V3-28): the assignment spine -------------------------
+// INSERT-ONLY LAW (the append-only family): no UPDATE/DELETE on this table
+// anywhere in code - a re-reassignment is a NEW row; the current direction is
+// the LATEST row per milestone (rowid law; read in lib/agent-registry.ts -
+// ONE SOURCE). The write law (ownerReassign) inserts through here inside the
+// receiptedWrite transaction: receipt + event + assignment, one commit.
+export function insertMilestoneAssignment(t: Record<string, unknown>) {
+  db.prepare(`INSERT INTO milestone_assignments
+    (id, project_id, milestone_id, agent_token_id, agent_name, previous_agent_token_id, assigned_by_user_id, ts)
+    VALUES (@id, @project_id, @milestone_id, @agent_token_id, @agent_name, @previous_agent_token_id, @assigned_by_user_id, @ts)`).run(t as never);
+}
+// The project's registered agent badges (the CF-S48 panel + dropdown feed;
+// sibling of agentTokensForUser). Metadata only - token_hash is NEVER
+// selected out of this table for display (the store-at-mint law on the read
+// side). Revoked rows ride along with the mark (the history stays auditable -
+// the revoke law: rows are never deleted).
+export function agentTokensForProject(projectId: string) {
+  return db.prepare(`SELECT id, agent_name, scopes, created_at, last_used_at, revoked_at
+    FROM agent_tokens WHERE project_id = ? ORDER BY created_at DESC`).all(projectId) as
+    Array<{ id: string; agent_name: string; scopes: string; created_at: string; last_used_at: string | null; revoked_at: string | null }>;
+}

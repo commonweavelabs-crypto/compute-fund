@@ -255,7 +255,11 @@ export function receiptedWrite(opts: {
   // agent verb routes keep their WriteVerb type (the scopes law is untouched:
   // no agent token can ever carry a 'cancel' scope - cancel-never-delete is
   // an owner/human action, MCP spec section 3).
-  verb: WriteVerb | "cancel";
+  // CF-S48 step 1 widens it once more the same way: 'reassign' joins the
+  // owner-human door vocabulary HERE only - never a token scope (spec V3-28:
+  // reassignment is the owner's prerogative, V3-27; the door is session-owner
+  // gated, so the widened verb can never ride the token path either).
+  verb: WriteVerb | "cancel" | "reassign";
   // CF-S28: the community voice path rides the SAME single write path -
   // tokenId null = the human/system receipts law (the schema comment:
   // "NULL = human/system path"). The agent path always passes its token id
