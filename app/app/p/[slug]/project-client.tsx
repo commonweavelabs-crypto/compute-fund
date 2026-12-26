@@ -10,8 +10,15 @@ import LiveProjectPanel from "../../../components/LiveProjectPanel";
 import SharePanels from "../../../components/share-panels";
 import ListeningEntry from "../../../components/listening-entry";
 import OpsRail from "../../../components/ops-rail";
+// CF-S51 (blueprint): project-scoped transit map + media surfaces.
+import TransitMap from "../../components/transit-map";
+import ProjectGallery from "../../components/project-gallery";
+import CreatorStrip from "../../components/creator-strip";
+import VideoEmbeds from "../../components/video-embeds";
+import type { GalleryItem, ServedVideo } from "../../../lib/oembed";
+import type { Creator } from "../../components/creator-strip";
 
-type Meta = { cfq_id: string; name: string; question: string; deliverable: string; done_criteria: string; falsified_by: string; deadline: string; status?: string; logo_path?: string | null; repo_url?: string | null; links?: { label: string; url: string }[]; one_liner?: string; story?: string | null; roadmap?: string | null };
+type Meta = { cfq_id: string; name: string; question: string; deliverable: string; done_criteria: string; falsified_by: string; deadline: string; status?: string; logo_path?: string | null; repo_url?: string | null; links?: { label: string; url: string }[]; one_liner?: string; story?: string | null; roadmap?: string | null; gallery?: GalleryItem[]; video_embeds?: ServedVideo[]; creator?: Creator | null };
 
 // Renders a DB-born project (created through the CFQ form). Seed projects keep their
 // hand-built pages under /project/[slug]; both link types coexist during the sprint.
@@ -77,6 +84,19 @@ function DbProjectInner() {
         {meta.repo_url && <p className="pmeta"><a href={meta.repo_url} rel="noopener noreferrer">repo ↗</a></p>}
         {isOwner && meta.status === "draft" && !published && <p><button className="btn btn-primary" onClick={publish}>PUBLISH — make it public</button></p>}
       </section>
+      {/* CF-S51 (blueprint public-view order): gallery carousel cycling beneath
+          the hero band, the creator strip, the project's OWN transit map, then
+          the MEDIA section. All four are honest-absence consumers - each
+          renders nothing when its data is empty, so a project without gallery
+          images / embeds keeps a byte-identical page. The map section carries
+          no extra head: TransitMap ships its own 'MILESTONE TRANSIT MAP' head
+          and renders null without ledger rows (an added head would orphan). */}
+      <ProjectGallery items={meta.gallery ?? []} projectName={meta.name} />
+      <CreatorStrip creator={meta.creator ?? null} links={meta.links ?? []} repoUrl={meta.repo_url ?? null} />
+      <section aria-label="roadmap">
+        <TransitMap slug={String(slug ?? "")} />
+      </section>
+      <VideoEmbeds videos={meta.video_embeds ?? []} />
       <section className="cfq">
         <div className="cfqhead"><span>THE QUESTION</span><span className="cfqid">{meta.cfq_id}</span></div>
         <p className="cfqq">{meta.question}</p>

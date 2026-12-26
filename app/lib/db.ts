@@ -42,6 +42,11 @@ export function getDb(): DatabaseSync {
     addCol("projects", "owner_org_id", "owner_org_id TEXT REFERENCES orgs(id)");
     addCol("projects", "story", "story TEXT"); // creator long-form: what/why
     addCol("projects", "roadmap", "roadmap TEXT"); // creator long-form: build plan milestones
+    // CF-S51 (blueprint): page media - gallery images (JSON [{path,caption}],
+    // upload-rail paths, cap 12) + video embeds (JSON [{url,title,provenance}],
+    // whitelist-validated at write + re-filtered at serve; lib/oembed.ts).
+    addCol("projects", "gallery", "gallery TEXT");
+    addCol("projects", "video_embeds", "video_embeds TEXT");
     addCol("users", "avatar_path", "avatar_path TEXT");
     addCol("users", "bio", "bio TEXT");
     // D2 claim-flow: unclaimed research-imported stubs. Existing projects default

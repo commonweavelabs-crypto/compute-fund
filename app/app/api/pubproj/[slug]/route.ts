@@ -1,12 +1,15 @@
 import { NextResponse } from "next/server";
 import { db, receiptsForProject, projectFundState } from "../../../../lib/db";
 import { currentUser } from "../../../../lib/auth";
+// CF-S51: the media policy of record (whitelist + gallery law) - serve-time
+// re-filter so a hand-edited DB cell never yields an iframe or a rogue path.
+import { safeGallery, safeVideos } from "../../../../lib/oembed";
 
 // Public, read-only project data: funding state + receipts (the trust product).
 // DRAFT projects are private: they 404 here unless the caller is the owner.
 export async function GET(_req: Request, ctx: { params: Promise<{ slug: string }> }) {
   const { slug } = await ctx.params;
-  const project = db.prepare("SELECT id, cfq_id, slug, name, one_liner, question, deliverable, done_criteria, falsified_by, deadline, status, logo_path, repo_url, links, owner_org_id, story, roadmap, budget_credits, cfr_seed, cfr_community, cfr_receipts, hidden_at, hidden_receipt_id FROM projects WHERE slug = ?")
+  const project = db.prepare("SELECT id, cfq_id, slug, name, one_liner, question, deliverable, done_criteria, falsified_by, deadline, status, logo_path, repo_url, links, owner_id, owner_org_id, story, roadmap, gallery, video_embeds, budget_credits, cfr_seed, cfr_community, cfr_receipts, hidden_at, hidden_receipt_id FROM projects WHERE slug = ?")
     .get(slug) as Record<string, string | null> | undefined;
   if (!project) return NextResponse.json({ error: "Unknown project." }, { status: 404 });
   // D-TAKEDOWN: hidden imports serve ONLY the hidden notice + the takedown
@@ -35,6 +38,11 @@ export async function GET(_req: Request, ctx: { params: Promise<{ slug: string }
   // CF-S24: the four honest fund numbers (given/spent/held/available) from the
   // donations + receipts tables - additive; funded_usd/donors stay as they were.
   const fund = projectFundState(pid);
+  // CF-S51 creator strip: the owner's public face (name + avatar). The owner
+  // law FK guarantees the row; a missing one serves null and the strip renders
+  // nothing (honest absence - never invents a person).
+  const ownerRow = db.prepare("SELECT display_name, avatar_path FROM users WHERE id = ?")
+    .get(String(project.owner_id ?? "")) as { display_name: string; avatar_path: string | null } | undefined;
   return NextResponse.json({
     cfq_id: project.cfq_id, name: project.name, question: project.question,
     deliverable: project.deliverable, done_criteria: project.done_criteria,
@@ -44,6 +52,14 @@ export async function GET(_req: Request, ctx: { params: Promise<{ slug: string }
     status: project.status ?? "active", logo_path: project.logo_path,
     repo_url: project.repo_url,
     links: safeLinks(project.links),
+    // CF-S51 media: gallery (upload-rail paths only) + video embeds
+    // (whitelist re-filtered at serve time; embedUrl is DERIVED, never the
+    // stored url) + the creator identity for the strip.
+    gallery: safeGallery(project.gallery),
+    video_embeds: safeVideos(project.video_embeds),
+    creator: ownerRow
+      ? { name: ownerRow.display_name, avatar_path: ownerRow.avatar_path ?? null }
+      : null,
     budget_credits: Number(project.budget_credits) || 0,
     one_liner: project.one_liner, story: project.story, roadmap: project.roadmap,
     cfr: { seed: project.cfr_seed ?? 0, community: project.cfr_community ?? 0, receipts: project.cfr_receipts ?? 0 },
