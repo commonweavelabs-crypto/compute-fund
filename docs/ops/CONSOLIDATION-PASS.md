@@ -53,3 +53,10 @@ the link-archive entry yt-755hg70a5U8)
 - P2 REVIEW PANEL (subagent, read-only, 9 files + conventions cross-check): AUTH PASS overall - admin gate role='admin' server-side on both verbs, takedown door signed-in + rate-limited + 409-on-claimed, token mint owner-scoped w/ SHA-256-at-mint, failure-analysis receipt-quote law enforced, no injection, no DELETE/PATCH on the spine.
   VERDICTS: 6 merge-ready; 1 merge-ready-with-caveats (/create: server-side enforcement in /api/project|upload|org must be independently confirmed); 1 MERGE BLOCKED (api/account/agents/[id]/revoke depends on Quinn's revokeAgentToken signature {ok,reason,status} vs prod boolean - merge both or break); 1 CONFLICT (api/account/agents duplicates prod /api/agents - different contract: slug-vs-projectId, 64-vs-32-hex token, hash_fp GET vs bare, 422-vs-400).
 - RESOLUTION (coordinator): ONE route law. Keep production /api/agents as the single mint endpoint (it matches the prod token-byte law); point Quinn's account/agents page UI at it (adapt body/response); adopt the richer object signature for revokeAgentToken in the merged db.ts (superset: boolean-true -> {ok:true}) and fix prod callers; delete Quinn's duplicate route on merge.
+
+## WAVE-END ACCEPTANCE PROTOCOL (Gui order 12/27 - binding on every wave)
+When the wave marker fires (watchdog handoff), the coordinator:
+1. VERIFIES every wave row: milestone claims + commits + harness output read in full; any gap, missing feature, or thin output = NEW milestone row (or re-prompt, same wave) BEFORE reporting done.
+2. RUNS ALL PASSES in order: review panel -> unslopify -> debug harness -> security/adversarial -> merge one-milestone-per-commit -> deploy + purge.
+3. REPORTS TO GUI in chat - no silent handoffs: everything done, gaps found+fixed, rows re-queued, THEN the next wave (row count + build order) for approval.
+Law: no wave ends in silence; no gap becomes a lost note; the report is the wave's last commit.
