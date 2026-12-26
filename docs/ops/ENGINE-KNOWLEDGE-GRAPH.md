@@ -26,3 +26,15 @@ Verified: graph refreshed 12/26 (3056 nodes; no-drift check clean).
   Apache-2.0, 467K DLs) fits 8-12GB RAM; M1 unified memory fine via llama.cpp/vision-capable fork.
 - SECOND WINDOWS BOX: NOT CONNECTED to Tailnet (only 2 peers). Needs Tailscale install
   to join; then same recipe as the Mac.
+
+
+## CAVEATS (trust law, 12/26)
+- TRUST: AST-extracted connections = strongest (confidence EXTRACTED shown per hop).
+  Runtime behavior NOT visible (dynamic routing, reflection, string-built imports
+  don't appear). Cross-check dynamic-suspect findings before acting.
+- STALENESS: a snapshot, not live - hook re-indexes after regens; between regens a
+  just-edited file is invisible. Rule: regen before deep architecture work.
+- NO QUALITY SIGNAL: the graph sees structure, not style - slop detection stays a
+  separate pass (antislop family). Never treat graph presence as code quality.
+- RULE ADOPTED: graph-first navigation (path/explain/section before file scans) -
+  recorded in the codebase-visualization workflow; regen-before-deep-work attached.
