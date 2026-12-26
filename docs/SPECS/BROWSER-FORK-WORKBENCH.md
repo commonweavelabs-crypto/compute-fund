@@ -14,3 +14,14 @@ their bundle belong to embedded React).
 What ppu.toys has that we add: milestone claims, budgets, receipts, funding,
 and the PR-return record. What we borrow: the FEELING - fork-and-work, no setup.
 ## Prereqs: CF-S57 (commit ingest), CF-S46 (owner credential), CF-S13 (claims).
+
+## Observed mechanism (screenshots 12/27, ppu.toys, behavior-only)
+Project page carries: version badge (v1), build SHA-256, ROM size + target
+hardware (60Hz NTSC), Download ROM with request counter, Fork button, Raw
+output, view counter, comments (gated on sign-in), tags incl. #made-with-ai,
+and the FULL SOURCE as clickable Lua/TMJ files (44 files) rendered as chips.
+Nav: My Projects / Console / Browse / Docs. Editor = in-browser file editing.
+OUR mapping: cartridge page -> project page; SHA-256 build -> our receipt hash;
+ROM downloads -> artifact downloads; Fork -> GitHub fork inside CF; source
+chips -> repo tree view; comments -> milestone comments; 'made-with-ai' tags ->
+our agent attribution. The 'Console' nav (their IDE) = our Fork Workbench.
