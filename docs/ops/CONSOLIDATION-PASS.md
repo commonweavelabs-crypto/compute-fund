@@ -60,3 +60,16 @@ When the wave marker fires (watchdog handoff), the coordinator:
 2. RUNS ALL PASSES in order: review panel -> unslopify -> debug harness -> security/adversarial -> merge one-milestone-per-commit -> deploy + purge.
 3. REPORTS TO GUI in chat - no silent handoffs: everything done, gaps found+fixed, rows re-queued, THEN the next wave (row count + build order) for approval.
 Law: no wave ends in silence; no gap becomes a lost note; the report is the wave's last commit.
+
+## PASS -> SKILL MAP (Gui order 12/27: the milestone names its skill; coordinator fills the gaps)
+- SECURITY/ADVERSARIAL pass -> bughunter-kit (installed: skills/software-development/bughunter-kit, 88-skill red-team bundle, MIT 41K stars)
+- UNSLOPIFY pass -> antislop family (antislop-ui/layoutmobile/human/core) + design-token contrast checks
+- DEBUG pass -> systematic-debugging (4-phase root cause), e2e scripts/verify-* harness first
+- INTEGRATION/MERGE pass -> sequential one-milestone-per-commit + CF's verify scripts as gate
+- RENDER/VIDEO edits -> ffmpeg-skill (imported; render-lane edits become one-call checked ops)
+- RESEARCH (outreach/dossiers) -> last30days (already active in coordinator skills)
+- WEB/BROWSER flows -> browser-form-flows + blocked-page-recovery
+- ARCHITECTURE/MAP outputs -> codebase-visualization (already used CF-S47 pilot)
+Rule: milestone row MAY pin a mandated skill (hard requirement); coordinator may
+add skills beyond the pinned one if the row's surface warrants it; additions are
+recorded in the same runlog entry.
