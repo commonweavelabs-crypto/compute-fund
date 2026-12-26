@@ -1,0 +1,191 @@
+"""Qwen build-run watchdog v3 (script-only cron; silent while healthy). v3
+SELF-HEALING (2026-12-23, Gui's order): idle no longer only wakes the
+coordinator - the watchdog now (1) warm-loads the engine itself (idle-unload
+was silently eating resume turns), (2) fires the resume prompt at Quinn
+directly, (3) wakes the coordinator ONLY when self-heal fails or repeats.
+
+States (Gui's question): AWAKE & WORKING (engine loaded/turn in flight -> silent
+forever) vs IDLE (commits+runlog stale > 45min AND engine unloaded -> self-heal,
+and a wake message to the coordinator). Completion marker = silent forever.
+"""
+import subprocess, time, glob, os, json, urllib.request, re, subprocess as sp
+
+SANDBOX = "C:/Users/Guilherme/AppData/Local/hermes/projects/compute-fund-quinn"
+RUNLOGS = "C:/Users/Guilherme/AppData/Local/hermes/projects/compute-fund-QUINN-RUNLOG-*.md"
+IDLE_MIN = 30  # Gui 2026-12-23: never idle > 20-30 min
+RESUME_CMD = [
+    os.environ.get("HERMES_BIN", "C:/Users/Guilherme/AppData/Local/hermes/bin/hermes.exe"),
+    "-p", "qwen", "chat", "-q",
+    "Watchdog resume (" + time.strftime("%H:%M") + "). Engine pre-warmed. EXECUTE, do not narrate: "
+    "1) finish the current claimed build step per its checklist; 2) verify to a script file, run it; "
+    "3) commit the build with proof; 4) append proof to the ledger claim row (run make-milestones.py OV + regen; ledger = docs/MILESTONES.md in the main repo; runlog = compute-fund-QUINN-RUNLOG-2026-12-21.md) and commit; "
+    "5) runlog lines; 6) one short reply. If the step is already committed, claim the NEXT OPEN row (SKIP rows whose status starts with 'gated:') per the spec build order "
+    "(docs/SPECS/MCP-SPEC-COMPUTE-FUND.md build order first, then docs/MILESTONES.md open rows) "
+    "and start it. Commit early and often - the watchdog watches commits only.",
+]
+
+def engine_loaded():
+    try:
+        d = json.loads(urllib.request.urlopen("http://127.0.0.1:8090/health", timeout=6).read())
+        return bool(d.get("loaded")), True
+    except Exception:
+        return False, False
+
+def warm_engine(max_wait_s=300):
+    """load the model on demand: a tiny completion call; loop until health says loaded."""
+    deadline = time.time() + max_wait_s
+    while time.time() < deadline:
+        loaded, up = engine_loaded()
+        if loaded: return True
+        if not up: return False  # engine service down -> escalate, not our job to boot it at 3am silently
+        try:
+            req = urllib.request.Request("http://127.0.0.1:8090/v1/chat/completions",
+                data=json.dumps({"model": "qwen4", "messages": [{"role": "user", "content": "ping"}], "max_tokens": 4}).encode(),
+                headers={"Content-Type": "application/json"})
+            urllib.request.urlopen(req, timeout=180).read()
+        except Exception:
+            pass
+        time.sleep(10)
+    return engine_loaded()[0]
+
+
+def signals():
+    """THE FOUR LIVE SIGNALS (commit / GPU / process / session trail)."""
+    out = {}
+    try:
+        out["commit"] = sp.run(["git", "-C", SANDBOX, "log", "-1", "--format=%h %ar %s"],
+                               capture_output=True, text=True, timeout=20).stdout.strip()[:100]
+    except Exception: out["commit"] = "?"
+    try:
+        reads = []
+        for _ in range(4):  # a working turn breathes: sample ~5s, best read counts
+            r = sp.run(["nvidia-smi", "--query-gpu=utilization.gpu", "--format=csv,noheader,nounits"],
+                       capture_output=True, text=True, timeout=20).stdout.strip().splitlines()[0]
+            reads.append(float(re.findall(r"\d+", r)[0]) if r else 0)
+            time.sleep(1.2)
+        out["gpu"] = f"max {int(max(reads))}% of 4 samples"
+        out["gpu_ok"] = max(reads) >= 85  # Gui law: working = ~92-100; below 85 all-in = not right
+    except Exception: out["gpu"] = "?"
+    try:
+        pr = sp.run(["powershell", "-NoProfile", "-Command",
+                     "Get-CimInstance Win32_Process -Filter \"Name='hermes.exe'\" | "
+                     "Where-Object { $_.CommandLine -match 'chat' -eq True } | Measure-Object | "
+                     "Select-Object -ExpandProperty Count"], capture_output=True, text=True, timeout=30)
+        out["sessions_alive"] = pr.stdout.strip()
+    except Exception: out["sessions_alive"] = "?"
+    try:
+        db = sp.connect and None
+        import sqlite3
+        c = sqlite3.connect("file:C:/Users/Guilherme/AppData/Local/hermes/profiles/qwen/state.db?mode=ro", uri=True)
+        r = c.execute("select datetime(max(timestamp),'unixepoch','localtime') from messages where role='assistant'").fetchone()
+        out["last_brain_msg"] = r[0] if r else "?"
+        c.close()
+    except Exception: out["last_brain_msg"] = "?"
+    return out
+
+
+def brain_idle_min():
+    """v6: the TRUE activity signal - minutes since Quinn's last assistant brain message.
+    A live turn produces brain output within minutes; a lingering process does not.
+    This replaces process-alive as the working test (12/27 root cause: lingering
+    hermes.exe made alive_n>0 every tick -> watchdog silent forever while idle)."""
+    try:
+        import sqlite3 as _s
+        _c = _s.connect("file:C:/Users/Guilherme/AppData/Local/hermes/profiles/qwen/state.db?mode=ro", uri=True)
+        ts = _c.execute("select timestamp from messages where role='assistant' and content is not null order by timestamp desc limit 1").fetchone()
+        _c.close()
+        if ts: return (time.time() - time.mktime(time.localtime(ts[0]))) / 60.0
+    except Exception: pass
+    return None
+
+def main():
+    for p in glob.glob(RUNLOGS):
+        try: t = open(p, encoding="utf-8", errors="replace").read()
+        except Exception: continue
+        if "ALL-MILESTONES-CLAIMED-DONE" in t or "GOAL-COMPLETE" in t:
+            # v5.5: handoff delivered ONCE (state file), then silent - 10-min ticks
+            # must never repeat the line. Delivered + processed 2026-12-27.
+            import os
+            sent = "C:/Users/Guilherme/vox_work/qwen4/.watchdog-handoff-delivered"
+            if not os.path.exists(sent):
+                open(sent, "w").write(time.strftime("%Y-%m-%d %H:%M"))
+                print("QWEN_HANDOFF: completion marker in the runlog - build waves exhausted; coordinator owns the next action (consolidation pass). Watchdog self-dismantled by design.")
+            return
+
+    acts = []
+    lg = sorted(glob.glob(RUNLOGS), key=os.path.getmtime)
+    if lg: acts.append(os.path.getmtime(lg[-1]))
+    try:
+        ct = sp.run(["git", "-C", SANDBOX, "log", "-1", "--format=%ct"], capture_output=True, text=True, timeout=20)
+        if ct.stdout.strip().isdigit(): acts.append(int(ct.stdout.strip()))
+    except Exception: pass
+    if not acts: return  # silent: nothing measurable
+    idle = (time.time() - max(acts)) / 60.0
+    loaded, up = engine_loaded()
+    # SPIN SIGNAL (v5.1): gate-probe/no-commit replies in the last hour + stale
+    # commit = polite-loop escalation (NOT plain idle)
+    try:
+        import sqlite3 as _s3
+        _c = _s3.connect("file:C:/Users/Guilherme/AppData/Local/hermes/profiles/qwen/state.db?mode=ro", uri=True)
+        _r = _c.execute("select count(*) from messages where role='assistant' and "
+                        "(content LIKE '%gate check%' OR content LIKE '%no commit this fire%' "
+                        "OR content LIKE '%all probes identical%') and timestamp >= strftime('%s','now') - 3600").fetchone()
+        _spin = _r[0]
+        _c.close()
+    except Exception:
+        _spin = 0
+    if _spin >= 3 and idle >= IDLE_MIN:
+        print(f"QWEN_SPIN idle={int(idle)}min gate_probe_replies={int(_spin)} - verify/gate-probe loop: coordinator steering (build-only directive) required")
+        return
+    # SESSION ALIVE = count TOP-LEVEL trees only (hermes spawns worker
+    # subprocesses with identical cmdlines: one turn = several processes whose
+    # parent may also be a qwen session process; counting raw processes
+    # inflated the count 5x and triggered an overlap kill - 2026-12-23)
+    try:
+        import psutil
+        procs = {}
+        for pr in psutil.process_iter(["pid", "ppid", "cmdline"]):
+            cl = " ".join(pr.info["cmdline"] or [])
+            if "hermes.exe" in cl and "-p qwen" in cl:
+                procs[pr.info["pid"]] = pr.info["ppid"]
+        alive_n = sum(1 for pid, ppid in procs.items() if ppid not in procs)
+    except Exception:
+        alive_n = 1  # unknown -> assume alive (never overlap a working turn)
+    # v6: working test = brain activity, NOT process presence.
+    bid = brain_idle_min()
+    if bid is None: bid = idle
+    if loaded and bid < 15: return  # silent: genuinely working (recent brain output + warm engine)
+    if bid < IDLE_MIN: return        # silent: turn in flight (brain spoke < 30min ago)
+
+    # IDLE > 45min AND engine unloaded -> SELF-HEAL: warm + resume
+    warmed = warm_engine()
+    resumed = False
+    if warmed:
+        try:
+            # memory law: Hermes's PYTHON(=PATH/PATH-like) env vars break the
+            # qwen profile launcher - strip PYTHON* from the child env
+            kenv = {k: v for k, v in os.environ.items() if not k.startswith("PYTHON")}
+            logf = open("C:/Users/Guilherme/vox_work/qwen4/watchdog_resume.log", "ab")
+            pr = sp.Popen(RESUME_CMD, env=kenv, stdout=logf, stderr=logf,
+                          creationflags=0x00000008 | 0x00000200 | 0x08000000)  # detached, no window
+            time.sleep(20)
+            alive = pr.poll() is None
+            resumed = alive
+            if not alive:
+                print(f"QWEN_RESUME_SPAWN_DIED rc={pr.returncode} - see watchdog_resume.log; COORDINATOR: resume manually")
+        except Exception as e:
+            print("RESUME_SPAWN_ERR", str(e)[:80])
+
+    last = ""
+    try:
+        g = sp.run(["git", "-C", SANDBOX, "log", "-1", "--format=%h %s"], capture_output=True, text=True, timeout=20)
+        last = g.stdout.strip()[:100]
+    except Exception: pass
+    if warmed and resumed:
+        sg = signals()
+        sg = signals()
+        print(f"QWEN_IDLE_WARM_RESUMED idle={int(idle)}min warm=true resume_alive={resumed} | SIGNALS commit=[{sg['commit']}] gpu={sg['gpu']} alive={sg['sessions_alive']} brain={sg['last_brain_msg']}")
+    else:
+        print(f"QWEN_STALL idle={int(idle)}min engine_loaded={loaded} engine_up={up} warm_failed={not warmed} last_commit={last} - COORDINATOR INTERVENTION NEEDED")
+
+main()
