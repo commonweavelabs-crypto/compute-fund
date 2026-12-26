@@ -1315,6 +1315,28 @@ header.top {
 }
 .cft-module-lab { border: 1px solid var(--cft-line, var(--line)); border-radius: 12px; overflow: hidden; }
 .cft-lab-frame { border-radius: 10px; }
+/* ---- CF-S49: ENGINE MAP view (the show-my-code viewer embed) ---- */
+.cft-module-engine { border: 1px solid var(--cft-line, var(--line)); border-radius: 12px; overflow: hidden; }
+.cft-module-engine iframe { display: block; width: 100%; height: 520px; border: 0; background: #111316; }
+.cft-module-engine-note { margin: 8px 2px 0; font-size: 0.62rem; letter-spacing: 0.06em; color: var(--cft-dim, var(--tx-dim)); }
+.cft-module-engine-note a { color: var(--cft-phos, var(--phos)); }
+/* ---- CF-S49 item 3: the public engine showpiece page (/engine) ---- */
+.engine-page { max-width: 1080px; margin: 0 auto; padding: 32px 20px 64px; }
+.engine-page h1 { font-size: 1.4rem; letter-spacing: 0.08em; margin: 0 0 6px; }
+.engine-page .engine-sub { font-size: 0.8rem; color: var(--cft-dim, var(--tx-dim)); margin: 0 0 20px; }
+.engine-page .engine-sub a { color: var(--cft-phos, var(--phos)); }
+.engine-frame { border: 1px solid var(--cft-line, var(--line)); border-radius: 12px; overflow: hidden; margin-bottom: 24px; }
+.engine-frame iframe { display: block; width: 100%; height: 640px; border: 0; background: #111316; }
+.engine-grid { display: grid; gap: 20px; grid-template-columns: 1fr 1fr; margin-bottom: 24px; }
+@media (max-width: 800px) { .engine-grid { grid-template-columns: 1fr; } }
+.engine-card { border: 1px solid var(--cft-line, var(--line)); border-radius: 12px; padding: 16px; }
+.engine-card h2 { font-size: 0.9rem; letter-spacing: 0.1em; margin: 0 0 10px; }
+.engine-card video { width: 100%; border-radius: 8px; background: #000; }
+.engine-card a { color: var(--cft-phos, var(--phos)); }
+.engine-facts { font-size: 0.72rem; border-collapse: collapse; }
+.engine-facts td { padding: 3px 10px 3px 0; vertical-align: top; }
+.engine-facts td:first-child { color: var(--cft-dim, var(--tx-dim)); white-space: nowrap; }
+.engine-absent { font-size: 0.75rem; color: var(--cft-dim, var(--tx-dim)); }
 @media (prefers-reduced-motion: reduce) { .cft-module-inset, .cft-map-svg, .cft-dot { transition: none; } }
 
 /* ---------- CF-S12 V3-18: panel comments affordance (honest placeholder) ---------- */

@@ -282,6 +282,31 @@ export default async function MilestoneFullPage({
                     proof: <a href={String(t.proof_url)}>{String(t.proof_url)}</a>
                   </p>
                 )}
+                {/* CF-S49: the engine-map snapshot evidence - 'the graph as the
+                    engine stood' at claim/close time. The stamp is JSON written
+                    by insertMilestoneTransition (ONE SOURCE); an unparseable
+                    value degrades to honest absence, never invention. */}
+                {t.engine_map_snapshot ? (
+                  <p className="mono" style={{ ...mono, margin: "4px 0 0" }}>
+                    {(() => {
+                      try {
+                        const s = JSON.parse(String(t.engine_map_snapshot)) as {
+                          produced_at?: string; source_git?: string; map_sha256_16?: string;
+                        };
+                        return (
+                          <>
+                            engine map: {String(s.produced_at ?? "?")}
+                            {s.source_git ? ` · git ${String(s.source_git).slice(0, 7)}` : ""}
+                            {s.map_sha256_16 ? ` · map ${String(s.map_sha256_16).slice(0, 8)}` : ""}
+                            {" · "}<a href="/engine">showpiece</a>
+                          </>
+                        );
+                      } catch {
+                        return "engine map: (unparseable snapshot - honest absence)";
+                      }
+                    })()}
+                  </p>
+                ) : null}
                 {(t.work_notes as string | null) && <p style={{ margin: "4px 0 0" }}>{String(t.work_notes)}</p>}
                 {(t.note as string | null) && <p style={{ margin: "4px 0 0" }}>{String(t.note)}</p>}
               </div>

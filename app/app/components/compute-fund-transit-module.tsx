@@ -109,9 +109,11 @@ export default function ComputeFundTransitModule() {
   const [following, setFollowing] = useState<boolean | null>(null);
   const [followPhase, setFollowPhase] = useState<"idle" | "busy" | "signedout">("idle");
   const [copied, setCopied] = useState(false);
-  // the two-chip card toggle: CONDENSED (default: MiniRail inset + bar, the
-  // original views, untouched) | FULL MAP (the lab v1.1 map, replaces BOTH)
-  const [view, setView] = useState<"condensed" | "full">("condensed");
+  // the three-chip card toggle: CONDENSED (default: MiniRail inset + bar, the
+  // original views, untouched) | FULL MAP (the lab v1.1 map, replaces BOTH) |
+  // ENGINE MAP (CF-S49: the show-my-code viewer of this codebase, a same-origin
+  // static asset - the modularity law is kept: this file + the mount line only)
+  const [view, setView] = useState<"condensed" | "full" | "engine">("condensed");
   // The module only exists if the ledger serves stations; probe the same
   // payload the map uses so an empty board removes the card, not a stub.
   useEffect(() => {
@@ -193,8 +195,28 @@ export default function ComputeFundTransitModule() {
           >
             FULL MAP
           </button>
+          <button
+            type="button"
+            className="cft-toggle-chip"
+            aria-pressed={view === "engine"}
+            onClick={() => setView("engine")}
+          >
+            ENGINE MAP
+          </button>
         </div>
-        {view === "full" ? (
+        {view === "engine" ? (
+          <div className="cft-module-engine">
+            <iframe
+              src="/engine/map-viewer.html"
+              title="Compute Fund engine map - the show-my-code viewer of this codebase"
+              loading="lazy"
+            />
+            <p className="cft-module-engine-note mono">
+              the live engine map - every module, edge and receipt path of this
+              codebase. <Link href="/engine">showpiece page</Link>
+            </p>
+          </div>
+        ) : view === "full" ? (
           <div className="cft-module-lab">
             <TransitLabEmbed stations={stations} />
           </div>

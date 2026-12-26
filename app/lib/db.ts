@@ -3,6 +3,7 @@
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { engineMapSnapshotRef } from "./engine-map"; // CF-S49: the claim/close engine-map stamp (ONE SOURCE)
 
 const DB_PATH = process.env.CF_DB_PATH || join(process.cwd(), "compute-fund.db");
 // Lazy init: route modules import this at build time; the database must not open
@@ -230,6 +231,10 @@ export function getDb(): DatabaseSync {
     // rows stay NULL forever; the read law DERIVES the pairing for them).
     addCol("milestone_transitions", "actor_type", "actor_type TEXT");
     addCol("milestone_transitions", "actor_ref", "actor_ref TEXT");
+    // CF-S49: the engine-map snapshot stamp (claim/close evidence - 'the graph
+    // as the engine stood'). Same addCol pattern: pre-existing rows stay NULL
+    // forever (the drift law); the write law stamps claimed/closed only.
+    addCol("milestone_transitions", "engine_map_snapshot", "engine_map_snapshot TEXT");
     const projCols = conn.prepare("PRAGMA table_info(projects)").all() as Array<{ name: string }>;
     if (!projCols.some((c) => c.name === "created_at")) {
       // backfill = slug timestamp: created_at takes the slug itself as a stable,
@@ -842,17 +847,27 @@ export function insertMilestoneTransition(t: {
     : t.author_user_id
       ? getGithubHandle(t.author_user_id)
       : null;
+  // CF-S49: the engine-map snapshot stamp - claimed/closed transitions attach
+  // 'the graph as the engine stood' (the manifest identity of the committed
+  // engine artifacts). ONE SOURCE: computed HERE, never from the caller (the
+  // key is placed AFTER ...t so a caller-supplied value can never override
+  // it). Honest NULL when the manifest is absent - never invented.
+  const engineSnap =
+    t.transition === "claimed" || t.transition === "closed"
+      ? engineMapSnapshotRef()
+      : null;
   db.prepare(`INSERT INTO milestone_transitions
     (id, milestone_id, project_id, transition, from_state, to_state,
      agent_token_id, author_user_id, author_agent_name, actor_type, actor_ref,
-     proof_url, work_notes, outputs, note, outcome, reason, ts)
+     proof_url, work_notes, outputs, engine_map_snapshot, note, outcome, reason, ts)
     VALUES (@id, @milestone_id, @project_id, @transition, @from_state, @to_state,
      @agent_token_id, @author_user_id, @author_agent_name, @actor_type, @actor_ref,
-     @proof_url, @work_notes, @outputs, @note, @outcome, @reason, @ts)`)
+     @proof_url, @work_notes, @outputs, @engine_map_snapshot, @note, @outcome, @reason, @ts)`)
     .run({
       proof_url: null, work_notes: null, outputs: null, note: null, outcome: null,
       reason: null,
-      ...t, actor_type: actorType, actor_ref: actorRef, ts: new Date().toISOString(),
+      ...t, actor_type: actorType, actor_ref: actorRef,
+      engine_map_snapshot: engineSnap, ts: new Date().toISOString(),
     } as never);
   return t.id;
 }
@@ -915,7 +930,7 @@ export function receiptsForMilestone(projectId: string, milestoneId: string): Ar
 export function milestoneHistoryFor(milestoneId: string): Array<Record<string, unknown>> {
   return db.prepare(
     `SELECT id, transition, from_state, to_state, author_agent_name, author_user_id,
-            proof_url, work_notes, outputs, note, outcome, ts
+            proof_url, work_notes, outputs, engine_map_snapshot, note, outcome, ts
      FROM milestone_transitions WHERE milestone_id = ? ORDER BY rowid`
   ).all(milestoneId) as Array<Record<string, unknown>>;
 }

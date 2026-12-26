@@ -1,0 +1,49 @@
+{
+  "tool": "show-my-code",
+  "mode": "smc",
+  "produced_at": "2026-12-26T00:12:11Z",
+  "copied_at": "2026-12-26T00:18:36Z",
+  "source_git": "7b340dc7035e5117ada08be1aa607077a6f04cc3",
+  "palette": {
+    "edges": "compute-fund",
+    "edge": "#2e5741",
+    "edge_strong": "#4f9a72",
+    "note": "connecting edges recolored; SMC dark look kept (CF-S49 item 4)"
+  },
+  "artifacts": {
+    "map-viewer.html": {
+      "file": "engine/map-viewer.html",
+      "sha256": "bda9ae0fe3a2f312bc97ec89d5277d50fabc67eef8b99f4005b34d3ba7120c9f",
+      "bytes": 347029
+    },
+    "map.png": {
+      "file": "engine/map.png",
+      "sha256": "78c6e7ffd2e05cbfa9339b6f8621f4ee2937ebbd940f7fdb7fc91ea973cabfcd",
+      "bytes": 233258
+    },
+    "map.svg": {
+      "file": "engine/map.svg",
+      "sha256": "248746917e8002395f2441cada3a1ee6bdeed60493679b5e1f7b0ea2fde25a4c",
+      "bytes": 162036
+    },
+    "report.pdf": {
+      "file": "engine/report.pdf",
+      "sha256": "8c7c9912c4b3a94b97be4280a917cd6c62be1d57f9b868d18ab75eec59d89236",
+      "bytes": 349978
+    },
+    "video.mp4": {
+      "file": "engine/video.mp4",
+      "sha256": "1f9494dc2023a0a504f48d7643be1562ba08e10606ef24987705cb9bf8b0ac8d",
+      "bytes": 15141290
+    },
+    "video.jpg": {
+      "file": "engine/video.jpg",
+      "sha256": "ce705e222554b9ef2cc198ded4219c8f9d0e1ae51f150d9a22cc9b5ff82e5463",
+      "bytes": 155230
+    }
+  },
+  "last_refresh": {
+    "at": "2026-12-26T00:18:36Z",
+    "drift": []
+  }
+}

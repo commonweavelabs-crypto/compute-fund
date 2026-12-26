@@ -2,7 +2,7 @@
 checkbox items + a hand-verified override table. Re-runnable: it only rebuilds the
 'generated rows' block between the markers, so hand edits outside the markers survive.
 Status law: 'done' only with proof; anything nobody has checked = 'unverified'."""
-import re, os
+import re, os, sys, subprocess
 R = "C:/Users/Guilherme/AppData/Local/hermes/projects/compute-fund"
 ls = open(R + "/docs/ROADMAP.md", encoding="utf-8").read().splitlines()
 C = "https://github.com/commonweavelabs-crypto/compute-fund/commit/"
@@ -247,3 +247,15 @@ specs; it never records status, and its checkboxes are not kept current.
 open(R + "/docs/MILESTONES.md", "w", encoding="utf-8", newline="\n").write(head + "\n".join(out) + "\n<!-- generated:end -->\n")
 from collections import Counter
 print(len(out), "rows |", Counter(r[2] for r in out))
+
+# CF-S49: post-regen engine-map freshness hook - best-effort, non-fatal, one
+# honest line. The ledger regen only REFRESHES the published artifacts' hashes
+# + copied_at; the full SMC regeneration (--smc) is the engine-state-change
+# step (scripts/engine-map-regen.py --smc). The hook must never break a regen.
+try:
+    _hook = os.path.join(os.path.dirname(os.path.abspath(__file__)), "engine-map-regen.py")
+    _r = subprocess.run([sys.executable, _hook, "--refresh", "--quiet"],
+                        capture_output=True, text=True, timeout=120)
+    print((_r.stdout or _r.stderr or "engine-map: refresh produced no output").strip()[:200])
+except Exception as _e:
+    print(f"engine-map: refresh hook skipped ({_e})")

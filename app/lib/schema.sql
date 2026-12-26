@@ -237,6 +237,16 @@ CREATE TABLE IF NOT EXISTS milestone_transitions (
   proof_url     TEXT,                         -- close only: commit URL, live page, or file path
   work_notes    TEXT,                         -- close only ([VOICE] layer, agent-drafted)
   outputs       TEXT,                         -- close only: JSON array of output refs
+  engine_map_snapshot TEXT,                   -- CF-S49: claim/close only - the
+                                              -- engine-map identity stamped at
+                                              -- write time (JSON: produced_at +
+                                              -- source_git + map sha256/16) from
+                                              -- app/public/engine/manifest.json:
+                                              -- 'the graph as the engine stood
+                                              -- when the milestone closed'. NULL
+                                              -- when the manifest is absent
+                                              -- (never invented). ONE SOURCE:
+                                              -- insertMilestoneTransition stamps.
   note          TEXT,                         -- noted only ([VOICE] layer, agent-drafted)
   outcome       TEXT,                         -- closed only: delivered | failure
   reason        TEXT,                         -- cancelled only: the owner's reason string (CF-S28 step 4)
