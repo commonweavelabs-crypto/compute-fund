@@ -292,3 +292,7 @@ def main() -> int:
 
 if __name__ == "__main__":
     sys.exit(main())
+
+# CF-S54: agent-facing graph refresh
+import subprocess
+subprocess.run([r"C:\\Users\\Guilherme\\AppData\\Roaming\\Python\\Python313\\Scripts\\graphify.exe", "update", "C:/Users/Guilherme/AppData/Local/hermes/projects/compute-fund", "--no-cluster"], capture_output=True, timeout=300)
