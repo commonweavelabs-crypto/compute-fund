@@ -1921,14 +1921,10 @@ function updateZoomBadge(){
 function defaultLockedView(){
   const L = CURRENT; if(!L || !L.ranked || !L.ordX) return;
   const cw = svg.clientWidth, ch = svg.clientHeight;
-  /* delivered-era world span: first past/finished stone → bright-rail end */
-  let firstX = null;
-  L.stations.forEach(s => { if(!s.fut && (firstX == null || s.main < firstX)) firstX = s.main; });
-  const brightRail = L.rails.reduce((a, r) => Math.max(a, r.brightTo || 0), 0);
-  let span = (brightRail - firstX);
-  if(!(span > 0)) span = 16 * (L.avgStep || 34);
-  const k = Math.max(.3, Math.min(3.5, (VERT ? ch : cw) * .9 / span));
-  view.k = k;
+  /* V3-29 (Gui 12/26): DEFAULT = ZOOM 100% (k=1), TODAY centered+locked.
+     The delivered-era auto-fit (k = width*0.9/span) produced 33% defaults on
+     the full map and is retired. Re-land on every applyData as before. */
+  view.k = 1;
   const rail = L.rails.find(r => r.p.id === sel) || L.rails[0];
   const cross = rail ? rail.cross : 0;
   if(VERT){ view.ty = ch * .10 - L.today * k; view.tx = cw / 2 - cross * k; }
