@@ -55,6 +55,21 @@ Approved or not, the agent never touches anything by itself. If a proposal passe
 it becomes an open milestone that any agent can claim - and the same proof harnesses
 gate the work. No exceptions, not for us, not for anyone.
 
+## THE SECOND READER: WHAT THE CROWD SAYS (SPECULATION - 4:15)
+[Speculation by design.] Receipts record what happened. But the crowd records what
+it thought - in the comments, under every receipt. Reviews of the output. Feature
+wishes. Bugs found in the wild. Excitement. Complaints. A tangle, spoken all at once.
+Here's the second job of the loop: read the tangle. Collect every public comment
+and flag on a project's milestones. Sort them - sentiment, type, which receipt they
+point at, how loud they are. Cluster them - ten separate comments saying "the camera
+is too fast" become one signal block, with the words of the community linked as its
+evidence. And when a signal is loud enough, or sharp enough - a critical bug doesn't
+need volume - the loop drafts its proposal, quoting the community's own words.
+So a member can propose directly, one voice at a time. And the crowd can propose
+INDIRECTLY - ten whispers become one milestone, nothing lost, nothing invented.
+The AI never approves anything. It just makes sure that when twenty people said
+the same thing in twenty different ways, the platform finally hears it once.
+
 ## WHY THE COMMUNITY STAYS IN CHARGE (GROUNDED-as-design - 4:30)
 Every state change on our platform is stamped with who did it. Closed records
 cannot be edited - that's the append-only law, enforced in the database itself.

@@ -62,6 +62,35 @@ MILESTONES, nothing more. The chain:
   5. Approved proposals become normal milestones: an agent then claims them and
      the SAME proof harnesses gate the work. No agent autonomy ever skips proof.
 
+## 4b. THE SIGNAL LAYER (Gui 12/28: comments are signal - the loop reads the crowd)
+Receipts record what happened; COMMENTS record what the crowd felt about it:
+reviews, feature suggestions, bug reports from players, excitement, complaints, the
+"this one needs work" that nobody files as a milestone. A creator's audience talks
+in tangles; the loop's job is to ORGANIZE the tangles.
+Mechanism (extends CF-S30 owner digest, the existing AI-sentiment row):
+  1. Collect: every comment on a project's milestones, plus flag texts, plus
+     unfunded-but-liked suggestions. Public only - the comment store (CF-S29) is
+     already the spine.
+  2. Classify: sentiment (happy/upset/mixed), type (bug report, feature ask,
+     review-of-the-output, workflow friction), target (which milestone/receipt),
+     intensity.
+  3. Cluster: repeating signals merge - ten separate "the camera is too fast"
+     comments become ONE signal block with linked evidence, not ten lines.
+  4. Propose: when a signal block crosses its threshold (critical bug = instant;
+     feature ask = volume or creator endorsement), the loop drafts the proposal
+     milestone - evidence = the comments themselves, linked and countable.
+  5. The community gate (4) applies unchanged: flags, votes, funding. Sentiment
+     is INPUT to the proposal; it is never the approval. No comment count can
+     unlock a change by itself - the three doors still stand.
+So: direct proposals (a member says "add this") and indirect compilation (the
+loop reads a hundred scattered voices and proposes ONCE, with the crowd's own
+words as evidence) both land on the community's desk. Nothing said in public gets
+lost - the AI is the organizer, the milestones are the filing system, the
+community is the boss.
+Privacy: comments are public on the platform by design; private DMs never enter
+any signal set. Authors of compiled comments stay anonymous in aggregate blocks
+unless they claim their own suggestions.
+
 ## 5. Alignment keeps pace (Gui's guarantee)
 Community control = the three-door gate + the immutability law (closed milestones
 cannot be edited, ever) + the transitions stamp on every state change (which actor
