@@ -2,6 +2,10 @@
 // vet a single OSS project link for Compute Fund compatibility and import if it
 // passes the strict gate:
 //   1) LICENSE in the allowlist (GitHub license.spdx_id); NOASSERTION/unlicensed = never
+//   1b) CC-BY-4.0 law (Gui 12/27): allowed WITH automatic attribution - CC-BY
+//       requires attribution + license notice; the platform satisfies it automatically:
+//       every fork/claim/receipt of a CC-BY project stamps 'Derived from OWNER/NAME
+//       (CC-BY-4.0)' in the receipt + the forked repo keeps its LICENSE/README.
 //   2) repo pushed within 365 days (active)
 //   3) honest description present (no SEO-spam gut repos)
 //   4) grade: A >= 500 stars+B? (A >= 400, B >= 100, C < 100) - C = flag-only, not imported
@@ -26,7 +30,7 @@ const getArg = (k: string) => { const i = argv.indexOf(`--${k}`); return i >= 0 
 const fullName = getArg("repo");
 const category = getArg("category") ?? "tools";
 const subcategory = getArg("subcategory") ?? null;
-const ALLOW = new Set(["MIT", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "GPL-2.0", "GPL-3.0", "AGPL-3.0", "MPL-2.0", "CC0-1.0", "Unlicense", "ISC", "Zlib", "LGPL-2.1", "LGPL-3.0", "EUPL-1.2", "GPL-2.0-or-later", "GPL-3.0-or-later", "Apache-2.0-or-later"]);
+const ALLOW = new Set(["MIT", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "GPL-2.0", "GPL-3.0", "AGPL-3.0", "MPL-2.0", "CC0-1.0", "Unlicense", "ISC", "Zlib", "LGPL-2.1", "LGPL-3.0", "EUPL-1.2", "GPL-2.0-or-later", "GPL-3.0-or-later", "Apache-2.0-or-later", "CC-BY-4.0"]);
 
 if (!fullName || !fullName.includes("/")) { console.error("usage: --repo OWNER/NAME [--category c] [--subcategory s]"); process.exit(2); }
 const gh = await (await fetch(`https://api.github.com/repos/${fullName}`, { headers: { "User-Agent": "compute-fund-import" } })).json() as Record<string, any>;

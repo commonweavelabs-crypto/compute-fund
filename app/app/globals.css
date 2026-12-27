@@ -1349,3 +1349,43 @@ header.top {
 }
 .cft-actbtn:hover { background: color-mix(in srgb, var(--color-brand) 15%, transparent); }
 .cft-comments-note { opacity: 0.75; border-left: 2px solid color-mix(in srgb, var(--color-brand) 55%, transparent); padding-left: var(--px-sm); }
+
+/* CF-S53 v2 (Gui 12/25 order): the state-UI widgets ported from the
+   coordinator ledger viewer - WHY lines on the stones, the amber DECISION
+   badge (the V3-24 amber-badge law), and the decision forms in the panel. */
+.cft-why {
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  margin-top: 4px; font-size: 0.62rem; line-height: 1.4; color: var(--cft-dim); text-align: left;
+}
+.cft-decision-badge {
+  display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 999px;
+  font-size: 0.58rem; letter-spacing: 0.06em; vertical-align: middle;
+  color: var(--cft-amber); border: 1px solid var(--cft-amber);
+}
+.cft-empty { color: var(--cft-dim); font-size: 0.7rem; margin: 4px 0 0; }
+.cft-decisions { display: grid; gap: 10px; margin: 10px 0 0; }
+.cft-decision {
+  background: var(--cft-panel2); border: 1px solid var(--cft-line);
+  border-radius: 10px; padding: 10px 12px;
+}
+.cft-decision-head { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; flex-wrap: wrap; margin: 0 0 6px; }
+.cft-dec-kind { font-size: 0.6rem; letter-spacing: 0.08em; color: var(--cft-dim); }
+.cft-q { margin: 0 0 8px; font-size: 0.74rem; line-height: 1.45; color: var(--cft-tx); }
+.cft-dec-btns { display: flex; flex-wrap: wrap; gap: 6px; }
+.cft-dec-btn {
+  font: inherit; font-size: 0.68rem; letter-spacing: 0.04em;
+  background: transparent; color: var(--cft-tx);
+  border: 1px solid var(--cft-line); border-radius: 8px; padding: 4px 12px; cursor: pointer;
+}
+.cft-dec-btn:hover:not(:disabled), .cft-dec-btn:focus-visible { border-color: var(--cft-phos); color: var(--cft-phos); outline: none; }
+.cft-dec-btn:disabled { opacity: 0.5; cursor: default; }
+.cft-dec-form { display: flex; gap: 6px; align-items: stretch; }
+.cft-dec-in {
+  flex: 1; font: inherit; font-size: 0.7rem; min-width: 0;
+  background: transparent; color: var(--cft-tx);
+  border: 1px solid var(--cft-line); border-radius: 8px; padding: 5px 8px;
+}
+.cft-dec-in:focus-visible { border-color: var(--cft-phos); outline: none; }
+.cft-dec-note { font-size: 0.64rem; color: var(--cft-dim); margin: 8px 0 0; }
+.cft-dec-err { font-size: 0.64rem; color: var(--cft-amber); margin: 8px 0 0; }
+.cft-dec-res { font-size: 0.68rem; color: var(--cft-dim); margin: 0; }

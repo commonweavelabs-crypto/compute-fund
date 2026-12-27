@@ -25,3 +25,9 @@ OUR mapping: cartridge page -> project page; SHA-256 build -> our receipt hash;
 ROM downloads -> artifact downloads; Fork -> GitHub fork inside CF; source
 chips -> repo tree view; comments -> milestone comments; 'made-with-ai' tags ->
 our agent attribution. The 'Console' nav (their IDE) = our Fork Workbench.
+
+## CC-BY ATTRIBUTION LAW (Gui 12/27: automatic in receipts)
+Forks/claims of CC-BY-4.0 projects: the receipt auto-stamps
+"Derived from OWNER/NAME (CC-BY-4.0)" and the forked repo keeps LICENSE/README
+intact. Attribution is automatic at the platform layer - creators never have to
+remember it, CC-BY is always satisfied by the receipts spine itself.
