@@ -128,7 +128,57 @@ def alert(content, tg=True):
         pass
 
 
-def main():
+def write_canonical_signals(verdict, detail):
+    """CANONICAL SIGNAL REPORT (Gui law 12/28: one machine-written source of truth,
+    written EVERY tick regardless of decision - never a narrative)."""
+    import json as _json
+    bid = None
+    try:
+        bid = brain_idle_min()
+    except Exception:
+        pass
+    try:
+        import psutil as _ps
+        procs = {}
+        for _p in _ps.process_iter(["pid", "ppid", "cmdline"]):
+            cl = " ".join(_p.info["cmdline"] or [])
+            if "hermes.exe" in cl and "-p qwen" in cl:
+                procs[_p.info["pid"]] = _p.info["ppid"]
+        trees = sum(1 for pid, ppid in procs.items() if ppid not in procs)
+    except Exception:
+        trees = None
+    rep = {"generated_at": time.strftime("%Y-%m-%d %H:%M:%S"),
+           "run_epoch": int(time.time()),
+           "brain_idle_min": round(bid, 1) if bid is not None else None,
+           "sessions_top_level": trees,
+           "engine_loaded": loaded, "engine_up": up,
+           "last_brain_text": getattr(_g_last_brain, "text", None),
+           "marker_in_runlog": _g_marker,
+           "idle_minutes_from_runlog": idle,
+           "decision": verdict, "detail": detail[:300]}
+    try:
+        prev = open("C:/Users/Guilherme/vox_work/qwen4/SIGNALS.json", encoding="utf-8").read()
+        prev_h = _json.loads(prev).get("hash", "") if prev else ""
+    except Exception:
+        prev_h = ""
+    body = _json.dumps(rep, default=str)
+    import hashlib as _h
+    rep["hash"] = _h.sha256((prev_h + body).encode()).hexdigest()[:16]
+    rep["prev_hash"] = prev_h or None
+    with open("C:/Users/Guilherme/vox_work/qwen4/SIGNALS.json", "w") as f:
+        f.write(_json.dumps(rep, indent=1, default=str))
+    return rep
+
+def _main_inner():
+    _verdict = {"text": "ticking"}
+    _g_last_brain = {"text": None}
+    _g_marker = False
+    try:
+        _b = brain_idle_min()
+        _g_last_brain["text"] = time.strftime("%H:%M:%S", time.localtime(time.mktime(time.localtime())[:3] + (0,0))) if False else None
+        write_canonical_signals(_verdict["text"], f"tick start; brain_idle={_b}")
+    except Exception:
+        pass
     _had_marker = False
     for p in glob.glob(RUNLOGS):
         try: t = open(p, encoding="utf-8", errors="replace").read()
@@ -240,5 +290,37 @@ def main():
     else:
         alert(f"QWEN_STALL idle={int(idle)}min engine_loaded={loaded} engine_up={up} warm_failed={not warmed} last_commit={last} - COORDINATOR INTERVENTION NEEDED")
 
+
 if __name__ == "__main__":
-    main()
+    _t0 = time.time()
+    try:
+        _main_inner()
+        _v = "completed"
+    except SystemExit as _se:
+        _v = "completed"
+    except Exception as _e:
+        _v = "tick-error: " + str(_e)[:150]
+    # final canonical verdict entry (overrides the start snapshot)
+    try:
+        _b2 = brain_idle_min()
+        import json as _json2
+        rep = {"generated_at": time.strftime("%Y-%m-%d %H:%M:%S"),
+               "brain_idle_min": round(_b2, 1) if _b2 is not None else None,
+               "decision": _v, "elapsed_s": round(time.time() - _t0, 1),
+               "note": "canonical final - written every tick; hash-chained by write_canonical_signals snapshots"}
+        try:
+            body = _json2.dumps(rep, default=str)
+            import hashlib as _h2
+            _prev = ""
+            try:
+                import json as _j
+                _prev = _j.loads(open("C:/Users/Guilherme/vox_work/qwen4/SIGNALS.json", encoding="utf-8").read()).get("hash", "")
+            except Exception:
+                _prev = ""
+            rep["prev_hash"] = _prev or None
+            rep["hash"] = _h2.sha256(((_prev or "") + body).encode()).hexdigest()[:16]
+            open("C:/Users/Guilherme/vox_work/qwen4/SIGNALS.json", "w").write(_json2.dumps(rep, indent=1, default=str))
+        except Exception:
+            pass
+    except Exception:
+        pass
