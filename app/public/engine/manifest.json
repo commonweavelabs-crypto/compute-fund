@@ -1,9 +1,9 @@
 {
   "tool": "show-my-code",
   "mode": "smc",
-  "produced_at": "2026-12-27T07:43:32Z",
-  "copied_at": "2026-12-27T19:16:15Z",
-  "source_git": "1dc53f79b95239babe8f009a3d339d6fc515418b",
+  "produced_at": "2026-12-27T19:26:54Z",
+  "copied_at": "2026-12-27T19:26:55Z",
+  "source_git": "ad5a194f7119ab2a6f73d51c86e3920f5f52701f",
   "palette": {
     "edges": "compute-fund",
     "edge": "#2e5741",
@@ -13,7 +13,7 @@
   "artifacts": {
     "map-viewer.html": {
       "file": "engine/map-viewer.html",
-      "sha256": "48f097609c2431c1dd506edc1000541054c5c3cab8021033d20a52f831751407",
+      "sha256": "a457a06727fb474b7144b650543f11904c459d83135f3b10974d1f6641170827",
       "bytes": 347029
     },
     "map.png": {
@@ -28,22 +28,18 @@
     },
     "report.pdf": {
       "file": "engine/report.pdf",
-      "sha256": "f28b2865fa4ffed69d98ad1506f396ff8b95e24be9fff243ee45973e5a0e08ac",
-      "bytes": 348414
+      "sha256": "8b6757b44c4c394626177e719f4ef71bafe13374cf87220f8c68cd025415686a",
+      "bytes": 347234
     },
     "video.mp4": {
       "file": "engine/video.mp4",
-      "sha256": "134846b26a246c2e7014eef7ffa3c6fcc27e49f6a0fededdb4cda6793b5fea08",
-      "bytes": 15113999
+      "sha256": "169bca0c5e72fa0539c66e62784e1b7c839824b11b42e01d50afd5e3565d7489",
+      "bytes": 15093906
     },
     "video.jpg": {
       "file": "engine/video.jpg",
-      "sha256": "c5d9676b7c814dd4cf8ee7413c32ce21d7bac7216cfc1926c7b632717da0590e",
-      "bytes": 155152
+      "sha256": "e38d7224ecd6f57b5d82a35686e0a879071143d992c26628ae7f81f2eff15dab",
+      "bytes": 155167
     }
-  },
-  "last_refresh": {
-    "at": "2026-12-27T19:16:15Z",
-    "drift": []
   }
 }

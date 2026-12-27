@@ -360,7 +360,7 @@ print(len(out), "rows |", Counter(r[2] for r in out))
 try:
     _hook = os.path.join(os.path.dirname(os.path.abspath(__file__)), "engine-map-regen.py")
     _r = subprocess.run([sys.executable, _hook, "--smc", "--quiet"],
-                        capture_output=True, text=True, timeout=120)
+                        capture_output=True, text=True, timeout=300)
     print((_r.stdout or _r.stderr or "engine-map: smc rebuild produced no output").strip()[:200])
 except Exception as _e:
     print(f"engine-map: refresh hook skipped ({_e})")
