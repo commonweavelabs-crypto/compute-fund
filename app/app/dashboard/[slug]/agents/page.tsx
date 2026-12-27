@@ -90,7 +90,7 @@ export default function AgentsPanelPage({ params }: { params: Promise<{ slug: st
         setRawToken(d.token); // EXACTLY ONCE - the panel never re-fetches it; only the hash is kept
         setAgentName("");
         setScopes([]);
-        setMintMsg("minted - the raw token is shown exactly once (only its SHA-256 hash is kept).");
+        setMintMsg("minted. Token shown once; only the hash is stored.");
         load();
       } else {
         setMintMsg(d.error ?? `mint failed (${r.status})`);
@@ -114,7 +114,7 @@ export default function AgentsPanelPage({ params }: { params: Promise<{ slug: st
       });
       const d = await r.json().catch(() => ({}));
       if (r.ok && d.ok) {
-        setRevokeMsg("revoked - revoked tokens never direct work; the row stays for the audit trail.");
+        setRevokeMsg("revoked. The row stays for the audit trail.");
         load();
       } else {
         setRevokeMsg(d.error ?? `revoke failed (${r.status})`);
@@ -149,7 +149,7 @@ export default function AgentsPanelPage({ params }: { params: Promise<{ slug: st
         <>
           <h1 style={{ fontSize: "1.3rem", margin: "0 0 4px" }}>Agent registration — {panel.project.name}</h1>
           <p className="mono" style={{ opacity: 0.7, fontSize: "0.76rem", margin: "0 0 14px" }}>
-            {panel.project.slug} · the raw token is shown exactly once at mint (only its SHA-256 hash is kept) · scopes default OFF · one active token per (project, agent)
+            {panel.project.slug} · token shown once · scopes default OFF · one active token per (project, agent)
           </p>
 
           <h2 style={{ fontSize: "1rem", margin: "18px 0 6px" }}>Registered agents</h2>
@@ -158,17 +158,17 @@ export default function AgentsPanelPage({ params }: { params: Promise<{ slug: st
           )}
           <div style={{ display: "grid", gap: 10 }}>
             {panel.agents.map(a => (
-              <div key={a.id} style={{ border: "1px solid rgba(128,128,128,0.3)", borderRadius: 10, padding: "10px 12px", background: a.revoked_at ? "rgba(128,128,128,0.10)" : "rgba(128,128,128,0.04)" }}>
+              <div key={a.id} className={`cf0-agentcard${a.revoked_at ? " revoked" : ""}`}>
                 <div className="mono" style={{ fontSize: "0.74rem", opacity: 0.85 }}>
                   <strong>{a.agent_name}</strong>
                   {a.revoked_at ? " · REVOKED" : ""} · scopes: {a.scopes.length ? a.scopes.join(", ") : "(read only)"} · minted {new Date(a.created_at).toLocaleString()} · last used {a.last_used_at ? new Date(a.last_used_at).toLocaleString() : "never"}
                 </div>
-                <div className="mono" style={{ fontSize: "0.68rem", opacity: 0.55, marginTop: 4, wordBreak: "break-all" }}>id: {a.id}</div>
+                <div className="mono cf0-editmeta" style={{ marginTop: 4, wordBreak: "break-all" }}>id: {a.id}</div>
                 {!a.revoked_at && (
                   <button
                     onClick={() => revoke(a.id)}
                     disabled={revoking === a.id}
-                    style={{ marginTop: 8, fontSize: "0.74rem", padding: "3px 10px", borderRadius: 6, cursor: "pointer" }}
+                    className="cf0-editbtn"
                   >
                     {revoking === a.id ? "revoking…" : "revoke"}
                   </button>
@@ -179,14 +179,14 @@ export default function AgentsPanelPage({ params }: { params: Promise<{ slug: st
           {revokeMsg && <p className="mono" style={{ fontSize: "0.74rem", marginTop: 10, opacity: 0.85 }}>{revokeMsg}</p>}
 
           <h2 style={{ fontSize: "1rem", margin: "22px 0 6px" }}>Register a new agent</h2>
-          <div style={{ border: "1px solid rgba(128,128,128,0.35)", borderRadius: 10, padding: "12px", background: "rgba(128,128,128,0.06)" }}>
+          <div className="cf0-editwrap" style={{ marginBottom: 0 }}>
             <label className="mono" style={{ fontSize: "0.74rem", display: "block", marginBottom: 6 }}>
               agent name (max 64 chars)
               <input
                 value={agentName}
                 onChange={e => setAgentName(e.target.value)}
                 maxLength={64}
-                style={{ display: "block", width: "100%", marginTop: 4, fontSize: "0.82rem", padding: "5px 8px", borderRadius: 6, boxSizing: "border-box" }}
+                className="cf0-editinput"
               />
             </label>
             <div className="mono" style={{ fontSize: "0.74rem", margin: "8px 0" }}>
@@ -206,13 +206,13 @@ export default function AgentsPanelPage({ params }: { params: Promise<{ slug: st
             <button
               onClick={mint}
               disabled={!agentName.trim() || minting}
-              style={{ fontSize: "0.8rem", padding: "5px 14px", borderRadius: 6, cursor: agentName.trim() && !minting ? "pointer" : "default" }}
+              className="cf0-editbtn"
             >
               {minting ? "minting…" : "MINT token"}
             </button>
             {mintMsg && <p className="mono" style={{ fontSize: "0.74rem", marginTop: 10, opacity: 0.85 }}>{mintMsg}</p>}
             {rawToken && (
-              <div style={{ marginTop: 10, border: "1px solid rgba(180,120,40,0.6)", borderRadius: 8, padding: "10px 12px", background: "rgba(180,120,40,0.10)" }}>
+              <div className="cf0-warnbox">
                 <p className="mono" style={{ fontSize: "0.72rem", margin: "0 0 6px", opacity: 0.85 }}>
                   SHOWN EXACTLY ONCE — copy it now; only the SHA-256 hash is kept, it can never be re-displayed.
                 </p>

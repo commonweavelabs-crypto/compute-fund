@@ -78,7 +78,7 @@ export default function AdminDashboard() {
     <main className="wrap">
       <section className="phero" style={{ display: "block" }}>
         <h1>Platform admin</h1>
-        <p className="pmeta">Gui = admin of record. The flag of record is the users role; every admin action is receipted on the append-only spine.</p>
+        <p className="pmeta">Admin of record: Gui. Every admin action is receipted on the append-only spine.</p>
       </section>
 
       {state === "expired" && (
@@ -100,7 +100,7 @@ export default function AdminDashboard() {
             </div>
             <p className="onedim" style={{ margin: "4px 0" }}>
               {ovw.pulse.buildId
-                ? <>build marker: {ovw.pulse.buildId} · {ovw.pulse.builtAt ? String(ovw.pulse.builtAt).slice(0, 19).replace("T", " ") : "timestamp unreadable"} (proves freshness - never trust a 200)</>
+                ? <>build marker: {ovw.pulse.buildId} · {ovw.pulse.builtAt ? String(ovw.pulse.builtAt).slice(0, 19).replace("T", " ") : "timestamp unreadable"}</>
                 : <>build marker: honest absence (.next/BUILD_ID unreadable)</>}
             </p>
           </>
@@ -143,13 +143,13 @@ export default function AdminDashboard() {
             )}
           </div>
         ))}
-        <p className="onedim" style={{ margin: "4px 0" }}>Hashes never leave the DB (the CF-S13 law). The owner door (/account/agents) stays owner-only; this panel is the platform-abuse lane.</p>
+        <p className="onedim" style={{ margin: "4px 0" }}>Hashes never leave the DB. The owner door (/account/agents) stays owner-only; this panel is the platform-abuse lane.</p>
       </section>
 
       {/* FEATURE FLAGS */}
       <section className="cfq">
         <div className="cfqhead"><span>FEATURE FLAGS</span></div>
-        <p className="onedim">Honest absence: no feature-flag surface exists in the codebase. View-only panel rides a later step; staff picks stay Gui-owned per the discovery law.</p>
+        <p className="onedim">No feature-flag surface. View-only panel rides a later step; staff picks stay Gui-owned.</p>
       </section>
 
       {/* DEV SPACE */}

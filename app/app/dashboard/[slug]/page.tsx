@@ -96,7 +96,7 @@ type Station = {
   } | null;
 };
 
-const GLYPH: Record<string, string> = { comment: "💬", flag: "⚑", report: "⚠" };
+const GLYPH: Record<string, string> = { comment: "✓", flag: "⚑", report: "⚠" };
 
 // CF-S48 step 1: the owner's reassignment control for ONE station. The
 // dropdown lists the project's ACTIVE registered agents (spec V3-28 item 3);
@@ -170,7 +170,7 @@ function ReassignControl({ slug, station, agents, onDone }: {
       >
         {busy ? "applying…" : "APPLY"}
       </button>
-      {msg && <span className="mono" style={{ fontSize: "0.72rem", opacity: 0.85 }}>{msg}</span>}
+      {msg && <span className="mono cf0-editmeta">{msg}</span>}
     </div>
   );
 }
@@ -256,27 +256,23 @@ function PageEditor({ slug, page, onDone }: {
     }
   };
 
-  const inputStyle: React.CSSProperties = { width: "100%", fontSize: "0.85rem", padding: "5px 7px", borderRadius: 6 };
-  const rowStyle: React.CSSProperties = { display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" };
-  const labelStyle: React.CSSProperties = { fontSize: "0.74rem", opacity: 0.75, minWidth: 84 };
-
   return (
-    <div style={{ border: "1px solid rgba(128,128,128,0.35)", borderRadius: 10, padding: "12px 14px", background: "rgba(128,128,128,0.05)", marginBottom: 14 }}>
-      <div style={{ display: "grid", gap: 10 }}>
-        <div style={rowStyle}>
-          <span style={labelStyle} className="mono">one-liner</span>
+    <div className="cf0-editwrap">
+      <div className="cf0-editgrid">
+        <div className="cf0-editrow">
+          <span className="mono cf0-editlabel">one-liner</span>
           <input
             value={oneLiner}
             onChange={e => { setOneLiner(e.target.value); mark("one_liner"); }}
             maxLength={200}
             disabled={busy}
             aria-label="project one-liner"
-            style={inputStyle}
+            className="cf0-editinput"
           />
-          <span className="mono" style={{ fontSize: "0.68rem", opacity: 0.55 }}>{oneLiner.length}/200</span>
+          <span className="mono cf0-editmeta">{oneLiner.length}/200</span>
         </div>
-        <div style={{ display: "grid", gap: 4 }}>
-          <span style={labelStyle} className="mono">description (the story)</span>
+        <div className="cf0-editgrid">
+          <span className="mono cf0-editlabel">description (the story)</span>
           <textarea
             value={desc}
             onChange={e => { setDesc(e.target.value); mark("description"); }}
@@ -284,18 +280,18 @@ function PageEditor({ slug, page, onDone }: {
             rows={4}
             disabled={busy}
             aria-label="project description"
-            style={{ ...inputStyle, resize: "vertical" }}
+            className="cf0-editinput"
           />
-          <span className="mono" style={{ fontSize: "0.68rem", opacity: 0.55 }}>{desc.length}/4000 · empty allowed (the page falls back to the one-liner)</span>
+          <span className="mono cf0-editmeta">{desc.length}/4000 · empty allowed (the page falls back to the one-liner)</span>
         </div>
         {([["thumbnail", thumb, setThumb, "logo", "discover face"] as const,
            ["hero", heroImg, setHeroImg, "hero", "page face"] as const]).map(([field, value, setValue, kind, face]) => (
-          <div key={field} style={rowStyle}>
-            <span style={labelStyle} className="mono">{field}</span>
-            <span className="mono" style={{ fontSize: "0.72rem", opacity: 0.7, flex: 1, wordBreak: "break-all" }}>
+          <div key={field} className="cf0-editrow">
+            <span className="mono cf0-editlabel">{field}</span>
+            <span className="mono cf0-editmeta" style={{ flex: 1, wordBreak: "break-all" }}>
               {value || `(none - ${face})`}
             </span>
-            <label className="mono" style={{ fontSize: "0.72rem", cursor: "pointer", border: "1px solid rgba(128,128,128,0.4)", borderRadius: 6, padding: "3px 8px" }}>
+            <label className="mono cf0-editmeta cf0-editbtn">
               upload…
               <input
                 type="file"
@@ -309,17 +305,17 @@ function PageEditor({ slug, page, onDone }: {
               <button
                 onClick={() => { setValue(""); mark(field); }}
                 disabled={busy}
-                style={{ fontSize: "0.72rem", padding: "3px 8px", borderRadius: 6, cursor: "pointer" }}
+                className="cf0-editbtn"
               >
                 clear
               </button>
             )}
           </div>
         ))}
-        <div style={{ display: "grid", gap: 6 }}>
-          <span style={labelStyle} className="mono">links (max 6)</span>
+        <div className="cf0-editgrid">
+          <span className="mono cf0-editlabel">links (max 6)</span>
           {links.map((l, i) => (
-            <div key={i} style={rowStyle}>
+            <div key={i} className="cf0-editrow">
               <input
                 value={l.label}
                 placeholder="label"
@@ -327,7 +323,7 @@ function PageEditor({ slug, page, onDone }: {
                 maxLength={80}
                 disabled={busy}
                 aria-label={`link ${i} label`}
-                style={{ ...inputStyle, maxWidth: 180 }}
+                className="cf0-editinput"
               />
               <input
                 value={l.url}
@@ -336,12 +332,12 @@ function PageEditor({ slug, page, onDone }: {
                 maxLength={500}
                 disabled={busy}
                 aria-label={`link ${i} url`}
-                style={inputStyle}
+                className="cf0-editinput"
               />
               <button
                 onClick={() => { setLinks(links.filter((_, j) => j !== i)); mark("links"); }}
                 disabled={busy}
-                style={{ fontSize: "0.72rem", padding: "3px 8px", borderRadius: 6, cursor: "pointer" }}
+                className="cf0-editbtn"
               >
                 remove
               </button>
@@ -350,24 +346,24 @@ function PageEditor({ slug, page, onDone }: {
           <button
             onClick={() => { if (links.length < 6) { setLinks([...links, { label: "", url: "" }]); mark("links"); } }}
             disabled={busy || links.length >= 6}
-            style={{ fontSize: "0.74rem", padding: "4px 10px", borderRadius: 6, cursor: links.length < 6 && !busy ? "pointer" : "default", justifySelf: "start" }}
+            className="cf0-editbtn"
           >
             {links.length >= 6 ? "cap reached (6)" : "+ add link"}
           </button>
         </div>
-        <div style={rowStyle}>
+        <div className="cf0-editrow">
           <button
             onClick={save}
             disabled={busy || dirty.size === 0}
-            style={{ fontSize: "0.8rem", padding: "5px 14px", borderRadius: 6, cursor: dirty.size && !busy ? "pointer" : "default" }}
+            className="cf0-editbtn"
           >
             {busy ? "saving…" : `SAVE${dirty.size ? ` (${dirty.size} field${dirty.size === 1 ? "" : "s"})` : ""}`}
           </button>
-          <span className="mono" style={{ fontSize: "0.7rem", opacity: 0.6 }}>
+          <span className="mono cf0-editmeta">
             {dirty.size === 0 ? "no changes yet" : `${dirty.size} field(s) dirty - only these ride the save`}
           </span>
         </div>
-        {msg && <span className="mono" style={{ fontSize: "0.72rem", opacity: 0.85 }}>{msg}</span>}
+        {msg && <span className="mono cf0-editmeta">{msg}</span>}
       </div>
     </div>
   );
@@ -429,28 +425,28 @@ function MediaEditor({ slug, page, onDone }: {
   };
 
   return (
-    <div style={{ border: "1px solid rgba(128,128,128,0.35)", borderRadius: 10, padding: "12px 14px", background: "rgba(128,128,128,0.05)", marginBottom: 14 }}>
-      <div style={{ display: "grid", gap: 10 }}>
-        <div style={{ display: "grid", gap: 6 }}>
-          <span className="mono" style={{ fontSize: "0.74rem", opacity: 0.75 }}>gallery (max 12 · 2 MB images)</span>
+    <div className="cf0-editwrap">
+      <div className="cf0-editgrid">
+        <div className="cf0-editgrid">
+          <span className="mono cf0-editmeta">gallery (max 12 · 2 MB images)</span>
           {(page.gallery ?? []).map((g, i) => (
-            <div key={i} style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-              <span className="mono" style={{ fontSize: "0.72rem", opacity: 0.75, flex: 1, wordBreak: "break-all" }}>
+            <div key={i} className="cf0-editrow">
+              <span className="mono cf0-editmeta" style={{ flex: 1, wordBreak: "break-all" }}>
                 {g.path}{g.caption ? ` · ${g.caption}` : ""}
               </span>
               <button
                 onClick={() => void act({ action: "remove_gallery", index: i }, "gallery row removed")}
                 disabled={busy}
-                style={{ fontSize: "0.72rem", padding: "3px 8px", borderRadius: 6, cursor: "pointer" }}
+                className="cf0-editbtn"
               >
                 remove
               </button>
             </div>
           ))}
           {(page.gallery ?? []).length === 0 && (
-            <span className="mono" style={{ fontSize: "0.72rem", opacity: 0.55 }}>no gallery images yet</span>
+            <span className="mono cf0-editmeta">no gallery images yet</span>
           )}
-          <label className="mono" style={{ fontSize: "0.74rem", cursor: "pointer", border: "1px solid rgba(128,128,128,0.4)", borderRadius: 6, padding: "4px 10px", justifySelf: "start" }}>
+          <label className="mono cf0-editmeta cf0-editbtn" style={{ justifySelf: "start" }}>
             + upload image
             <input
               type="file"
@@ -461,44 +457,44 @@ function MediaEditor({ slug, page, onDone }: {
             />
           </label>
         </div>
-        <div style={{ display: "grid", gap: 6 }}>
-          <span className="mono" style={{ fontSize: "0.74rem", opacity: 0.75 }}>video embeds (whitelist: YouTube / Vimeo / Bilibili)</span>
+        <div className="cf0-editgrid">
+          <span className="mono cf0-editmeta">video embeds (whitelist: YouTube / Vimeo / Bilibili)</span>
           {(page.video_embeds ?? []).map((v, i) => (
-            <div key={i} style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-              <span className="mono" style={{ fontSize: "0.72rem", opacity: 0.75, flex: 1, wordBreak: "break-all" }}>
+            <div key={i} className="cf0-editrow">
+              <span className="mono cf0-editmeta" style={{ flex: 1, wordBreak: "break-all" }}>
                 {v.provider} · {v.title || "(untitled)"} · {v.provenance}
               </span>
               <button
                 onClick={() => void act({ action: "remove_video", index: i }, "video removed")}
                 disabled={busy}
-                style={{ fontSize: "0.72rem", padding: "3px 8px", borderRadius: 6, cursor: "pointer" }}
+                className="cf0-editbtn"
               >
                 remove
               </button>
             </div>
           ))}
           {(page.video_embeds ?? []).length === 0 && (
-            <span className="mono" style={{ fontSize: "0.72rem", opacity: 0.55 }}>no video embeds yet</span>
+            <span className="mono cf0-editmeta">no video embeds yet</span>
           )}
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          <div className="cf0-editrow">
             <input
               value={videoUrl}
               onChange={e => setVideoUrl(e.target.value)}
               placeholder="https://youtube.com/watch?v=…"
               disabled={busy}
               aria-label="video url"
-              style={{ flex: 1, minWidth: 220, fontSize: "0.8rem", padding: "5px 7px", borderRadius: 6 }}
+              className="cf0-editinput"
             />
             <button
               onClick={() => { if (videoUrl.trim()) { void act({ action: "add_video", url: videoUrl.trim() }, "video added"); setVideoUrl(""); } }}
               disabled={busy || !videoUrl.trim()}
-              style={{ fontSize: "0.74rem", padding: "4px 10px", borderRadius: 6, cursor: videoUrl.trim() && !busy ? "pointer" : "default" }}
+              className="cf0-editbtn"
             >
               + add video
             </button>
           </div>
         </div>
-        {msg && <span className="mono" style={{ fontSize: "0.72rem", opacity: 0.85 }}>{msg}</span>}
+        {msg && <span className="mono cf0-editmeta">{msg}</span>}
       </div>
     </div>
   );
@@ -556,7 +552,7 @@ export default function InsightPage({ params }: { params: Promise<{ slug: string
             {view.project.slug} · {view.project.status} · budget {view.project.budget_credits} credits
             {view.project.hidden_at ? " · hidden (takedown review)" : ""}
           </p>
-          <div className="mono" style={{ fontSize: "0.78rem", opacity: 0.85, border: "1px solid rgba(128,128,128,0.35)", borderRadius: 10, padding: "10px 12px", background: "rgba(128,128,128,0.06)", marginBottom: 18 }}>
+          <div className="cf0-editwrap" style={{ marginBottom: 18 }}>
             funding: given ${view.project.fund.given.toFixed(2)} · spent ${view.project.fund.spent.toFixed(2)} · held ${view.project.fund.held.toFixed(2)} · available ${view.project.fund.available.toFixed(2)}
           </div>
 
@@ -582,7 +578,7 @@ export default function InsightPage({ params }: { params: Promise<{ slug: string
           )}
           <div style={{ display: "grid", gap: 10 }}>
             {(view.milestones ?? []).map(st => (
-              <div key={st.id} style={{ border: "1px solid rgba(128,128,128,0.3)", borderRadius: 10, padding: "10px 12px", background: "rgba(128,128,128,0.04)" }}>
+              <div key={st.id} className="cf0-agentcard">
                 <div className="mono" style={{ fontSize: "0.72rem", opacity: 0.7 }}>
                   {st.id} · {st.state ?? "planned"}
                   {st.assigned
@@ -604,7 +600,7 @@ export default function InsightPage({ params }: { params: Promise<{ slug: string
           )}
           <div style={{ display: "grid", gap: 10 }}>
             {view.engagement.items.map(it => (
-              <div key={it.id} style={{ border: "1px solid rgba(128,128,128,0.3)", borderRadius: 10, padding: "10px 12px", background: "rgba(128,128,128,0.04)" }}>
+              <div key={it.id} className="cf0-agentcard">
                 <div className="mono" style={{ fontSize: "0.72rem", opacity: 0.7 }}>
                   {GLYPH[it.kind] ?? "·"} {it.kind} · {it.author_name ?? "anonymous"} · standing {it.standing_snapshot} · {new Date(it.created_at).toLocaleString()} · milestone {it.milestone_id}
                 </div>
@@ -630,7 +626,7 @@ export default function InsightPage({ params }: { params: Promise<{ slug: string
           )}
           <div style={{ display: "grid", gap: 10 }}>
             {view.endorsed_drafts.drafts.map(d => (
-              <div key={d.id} style={{ border: "1px solid rgba(128,128,128,0.3)", borderRadius: 10, padding: "10px 12px", background: "rgba(128,128,128,0.04)" }}>
+              <div key={d.id} className="cf0-agentcard">
                 <div className="mono" style={{ fontSize: "0.72rem", opacity: 0.7 }}>
                   {d.via} · {d.state ?? "in review"} · {d.endorsements} endorsement{d.endorsements === 1 ? "" : "s"} · energy {d.endorsement_energy} · author {d.author_name ?? "unknown"} (standing {d.author_standing}) · {new Date(d.created_at).toLocaleString()}
                 </div>

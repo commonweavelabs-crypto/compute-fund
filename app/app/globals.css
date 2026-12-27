@@ -1075,6 +1075,50 @@ header.top {
 .cf0-usermenu .cf0-menuitem:hover { background: var(--bg-raised); color: var(--accent); }
 .cf0-usermenu .cf0-menuitem:focus-visible { outline: 2px solid var(--accent-dim); outline-offset: -2px; }
 
+/* CF-S77: the notification bell (header, session-gated). Theme tokens only -
+   the dual-theme law (P0-02): one skeleton, dark + light. The unread dot is
+   a CSS element with the count (the glyph law: no emoji). */
+.cf0-bellwrap { position: relative; display: inline-flex; }
+.cf0-bell {
+  position: relative; display: inline-flex; align-items: center; justify-content: center;
+  width: 32px; height: 32px; background: none; border: 1px solid var(--line);
+  border-radius: var(--radius); color: var(--ink-dim); cursor: pointer;
+}
+.cf0-bell:hover, .cf0-bell:focus-visible { border-color: var(--accent); color: var(--accent); outline: none; }
+.cf0-bell-dot {
+  position: absolute; top: -4px; right: -4px; min-width: 15px; height: 15px; padding: 0 3px;
+  border-radius: 8px; background: var(--accent); color: var(--bg);
+  font-size: 9px; line-height: 15px; text-align: center; font-family: var(--font-body);
+}
+.cf0-notifmenu {
+  position: absolute; top: calc(100% + 8px); right: 0; z-index: 70;
+  width: 340px; max-width: 90vw; background: var(--bg-panel); border: 1px solid var(--line);
+  border-radius: var(--radius); box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+  animation: cf0-drawer-in 120ms ease both;
+}
+.cf0-notifhead {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 8px 10px; border-bottom: 1px solid var(--line);
+}
+.cf0-notifhead b { font-size: 11px; letter-spacing: 1px; color: var(--ink-dim); }
+.cf0-notifmark {
+  background: none; border: 0; color: var(--ink-dim); font-size: 11px;
+  cursor: pointer; font-family: var(--font-body); padding: 2px 4px;
+}
+.cf0-notifmark:hover, .cf0-notifmark:focus-visible { color: var(--accent); outline: none; }
+.cf0-notiflist { max-height: 320px; overflow-y: auto; }
+.cf0-notifitem {
+  display: block; width: 100%; text-align: left; text-decoration: none;
+  background: none; border: 0; border-bottom: 1px solid var(--line);
+  padding: 8px 10px; cursor: pointer;
+}
+.cf0-notifitem:hover, .cf0-notifitem:focus-visible { background: var(--bg-raised); outline: none; }
+.cf0-notifitem .t { display: block; color: var(--ink); font-size: 12px; font-family: var(--font-body); }
+.cf0-notifitem.unread .t { color: var(--accent); }
+.cf0-notifitem .s { display: block; color: var(--ink-dim); font-size: 11px; margin-top: 2px; }
+.cf0-notifitem .d { display: block; color: var(--ink-dim); font-size: 10px; margin-top: 2px; }
+.cf0-notifempty { padding: 14px 10px; color: var(--ink-dim); font-size: 12px; }
+
 /* the "clear category filter" line under a filtered /discover heading */
 .cf0-clearfilter { margin: 6px 0 0; font-size: 11px; letter-spacing: 0.5px; }
 .cf0-clearfilter a { color: var(--ink-dim); }
@@ -1086,7 +1130,7 @@ header.top {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .cf0-drawer, .cf0-drawer.cf0-closing, .cf0-usermenu, .cf0-drawer::before, .cf0-drawer::after { animation: none; }
+  .cf0-drawer, .cf0-drawer.cf0-closing, .cf0-usermenu, .cf0-notifmenu, .cf0-drawer::before, .cf0-drawer::after { animation: none; }
   .cf0-drawer.cf0-closing { opacity: 0; } /* reduced motion: close is instant */
 }
 
@@ -1134,7 +1178,7 @@ header.top {
    ═══════════════════════════════════════════════════════════════════════════ */
 .cft, .cft-module-card, .cf-beta-banner {
   --cft-phos: var(--phos, #5cff9d);
-  --cft-amber: var(--amber, #ffc95c);
+  --cft-amber: var(--accent-signal);
   --cft-red: var(--red, #ff6b57);
   --cft-panel: var(--panel, #121a1f);
   --cft-panel2: var(--panel2, #171f24);
@@ -1389,3 +1433,75 @@ header.top {
 .cft-dec-note { font-size: 0.64rem; color: var(--cft-dim); margin: 8px 0 0; }
 .cft-dec-err { font-size: 0.64rem; color: var(--cft-amber); margin: 8px 0 0; }
 .cft-dec-res { font-size: 0.68rem; color: var(--cft-dim); margin: 0; }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   CF-S69 UNSLOP POLISH — furniture moved from per-component <style> injection
+   into globals (the identity-furniture-in-globals law), token-only colors.
+   Tokens: --phos / --tx-dim / --panel / --line. Zero hardcoded hex below.
+   ═══════════════════════════════════════════════════════════════════════════ */
+:root {
+  --phos: var(--accent);
+  --tx-dim: var(--ink-dim);
+  --panel: var(--bg-panel);
+}
+[data-theme="light"] {
+  --phos: var(--accent);
+  --tx-dim: var(--ink-dim);
+  --panel: var(--bg-panel);
+}
+
+/* CF-S51 gallery (was project-gallery.tsx inline <style>) */
+.cf0-pgal { margin: 14px 0 4px; }
+.cf0-pgal-frame { position: relative; margin: 0; border-radius: 12px; overflow: hidden; border: 1px solid var(--line); background: var(--panel); }
+.cf0-pgal-frame img { display: block; width: 100%; height: auto; max-height: 420px; object-fit: cover; }
+.cf0-pgal-arrow { position: absolute; top: 50%; transform: translateY(-50%); background: var(--panel); border: 1px solid var(--phos); color: var(--phos); width: 34px; height: 44px; border-radius: 8px; cursor: pointer; font-size: 16px; }
+.cf0-pgal-arrow:hover { background: color-mix(in srgb, var(--phos) 12%, transparent); }
+.cf0-pgal-arrow.left { left: 10px; }
+.cf0-pgal-arrow.right { right: 10px; }
+.cf0-pgal-count { position: absolute; right: 10px; bottom: 8px; background: var(--panel); border: 1px solid var(--line); color: var(--tx-dim); font-size: 11px; padding: 2px 8px; border-radius: 6px; }
+.cf0-pgal-cap { margin: 8px 2px 0; color: var(--tx-dim); font-size: 12px; }
+.cf0-pgal-dots { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+.cf0-pgal-dot { width: 10px; height: 10px; border-radius: 50%; border: 1px solid var(--phos); background: transparent; cursor: pointer; padding: 0; }
+.cf0-pgal-dot.on { background: var(--phos); }
+.cf0-pgal-dot:focus-visible { outline: 2px solid var(--phos); outline-offset: 2px; }
+
+/* CF-S51 media embeds (was video-embeds.tsx inline <style>) */
+.cf0-media { margin: 18px 0 4px; }
+.cf0-media-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; }
+.cf0-media-item { margin: 0; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--panel); }
+.cf0-media-frame { position: relative; width: 100%; aspect-ratio: 16 / 9; background: var(--panel); }
+.cf0-media-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.cf0-media-cap { display: flex; align-items: center; gap: 8px; padding: 8px 12px; flex-wrap: wrap; }
+.cf0-media-prov { font-size: 9.5px; letter-spacing: 1.5px; color: var(--tx-dim); border: 1px solid var(--line); border-radius: 5px; padding: 2px 6px; }
+.cf0-media-prov.platform { color: var(--phos); border-color: var(--phos); }
+.cf0-media-title { font-size: 12px; color: var(--tx-dim); }
+
+/* CF-S51 creator strip (was creator-strip.tsx inline <style>) */
+.cf0-cstrip { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 16px 0 4px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+.cf0-cs-avatar { width: 44px; height: 44px; border-radius: 50%; overflow: hidden; border: 1px solid var(--phos); background: color-mix(in srgb, var(--phos) 8%, transparent); display: inline-flex; align-items: center; justify-content: center; flex: 0 0 44px; }
+.cf0-cs-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.cf0-cs-initial { color: var(--phos); font-size: 18px; font-weight: 600; }
+.cf0-cs-id { display: inline-flex; align-items: center; gap: 8px; }
+.cf0-cs-name { font-size: 14px; }
+.cf0-cs-badge { font-size: 9.5px; letter-spacing: 1.5px; color: var(--phos); border: 1px solid var(--phos); border-radius: 5px; padding: 2px 6px; }
+.cf0-cs-links { display: inline-flex; gap: 8px; flex-wrap: wrap; margin-left: auto; }
+.cf0-cs-link { font-size: 11.5px; color: var(--tx-dim); border: 1px solid var(--line); border-radius: 7px; padding: 4px 10px; text-decoration: none; }
+.cf0-cs-link:hover { border-color: var(--phos); color: var(--phos); }
+
+/* CF-S69 hero image (project client): reserved aspect box - zero CLS */
+.cf0-hero-box { display: block; width: 100%; max-width: 960px; aspect-ratio: 21 / 9; max-height: 420px; object-fit: cover; border-radius: 12px; margin: 10px 0 2px; border: 1px solid var(--line); background: var(--panel); overflow: hidden; }
+.cf0-hero-box img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+/* CF-S69 dashboard editor furniture (was inline-style sprawl on the agents
+   panel + the PageEditor/MediaEditor; 4/8-based spacing via the site scale,
+   token borders, the site btn/ghost system) */
+.cf0-editwrap { border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; background: var(--panel); margin-bottom: 14px; }
+.cf0-editgrid { display: grid; gap: 8px; }
+.cf0-editrow { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.cf0-editlabel { font-size: 0.74rem; opacity: 0.75; min-width: 84px; }
+.cf0-editinput { width: 100%; font-size: 0.85rem; padding: 5px 7px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--panel); color: var(--ink); box-sizing: border-box; }
+.cf0-editmeta { font-size: 0.7rem; opacity: 0.6; }
+.cf0-editbtn { font-size: 0.74rem; padding: 4px 10px; cursor: pointer; }
+.cf0-agentcard { border: 1px solid var(--line); border-radius: var(--radius); padding: 8px 12px; background: var(--panel); }
+.cf0-agentcard.revoked { border-color: var(--line); background: transparent; }
+.cf0-warnbox { margin-top: 8px; border: 1px solid var(--accent-signal); border-radius: var(--radius); padding: 8px 12px; background: color-mix(in srgb, var(--accent-signal) 10%, transparent); }

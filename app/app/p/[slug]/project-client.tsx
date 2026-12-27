@@ -84,7 +84,7 @@ function DbProjectInner() {
         {/* CF-S50: the hero image (page face) - the owner-editable field.
             Honest absence: nothing renders until the owner sets one. */}
         {meta.hero_path && (
-          <img src={meta.hero_path} alt={`${meta.name} hero image`} style={{ display: "block", width: "100%", maxWidth: 960, maxHeight: 420, objectFit: "cover", borderRadius: 12, margin: "10px 0 2px" }} />
+          <figure className="cf0-hero-box"><img src={meta.hero_path} alt={`${meta.name} hero image`} width={1920} height={823} /></figure>
         )}
         {meta.repo_url && <p className="pmeta"><a href={meta.repo_url} rel="noopener noreferrer">repo ↗</a></p>}
         {isOwner && meta.status === "draft" && !published && <p><button className="btn btn-primary" onClick={publish}>PUBLISH — make it public</button></p>}
