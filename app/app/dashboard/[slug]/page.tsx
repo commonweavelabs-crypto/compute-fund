@@ -7,6 +7,7 @@
 // CF-S30 - honest absence until then. Client-rendered shell: the API
 // contract carries the payload (DOM-level rendering is browser-lane).
 import { useEffect, useState } from "react";
+import { DashboardFinanceCard } from "./dashboard-finance-card"; // CF-S68: the money-lane card
 
 type Item = {
   id: string;
@@ -590,6 +591,12 @@ export default function InsightPage({ params }: { params: Promise<{ slug: string
               </div>
             ))}
           </div>
+
+          {/* CF-S68: the MONEY-LANE card - burn-vs-proof + buckets + the one-click
+              top-up (the shipped CF-S65 door) + key management + the agent id per
+              row (CF-S84). Everything reads from GET /api/dashboard/<slug>/finance
+              (lib/creator-finance aggregator over the real spines). */}
+          <DashboardFinanceCard slug={view.project.slug} />
 
           <h2 style={{ fontSize: "1rem", margin: "22px 0 4px" }}>Engagement</h2>
           <p className="mono" style={{ opacity: 0.6, fontSize: "0.72rem", margin: "0 0 10px" }}>
