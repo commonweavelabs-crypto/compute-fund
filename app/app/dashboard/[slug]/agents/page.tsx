@@ -13,7 +13,7 @@
 // the API contract carries the payload (DOM-level rendering is browser-lane).
 import { useCallback, useEffect, useState } from "react";
 
-const SCOPES = ["propose", "claim", "close", "note", "ask_decision"] as const; // the mint route's AGENT_SCOPES (mirrored for the checkboxes; the server validates)
+const SCOPES = ["propose", "claim", "close", "note", "ask_decision", "update_page"] as const; // the mint route's AGENT_SCOPES (mirrored for the checkboxes; the server validates); CF-S50: update_page joins
 
 type Badge = {
   id: string;

@@ -47,6 +47,12 @@ export function getDb(): DatabaseSync {
     // whitelist-validated at write + re-filtered at serve; lib/oembed.ts).
     addCol("projects", "gallery", "gallery TEXT");
     addCol("projects", "video_embeds", "video_embeds TEXT");
+    // CF-S50 (blueprint owner fields): the hero image (page face). The upload
+    // rail already accepted kind=hero and returned /u/ paths - the COLUMN was
+    // the gap. The other owner fields map onto existing columns (the claim
+    // note's field mapping of record): description -> story, thumbnail
+    // (discover face) -> logo_path, one-liner -> one_liner, links -> links.
+    addCol("projects", "hero_path", "hero_path TEXT");
     addCol("users", "avatar_path", "avatar_path TEXT");
     addCol("users", "bio", "bio TEXT");
     // D2 claim-flow: unclaimed research-imported stubs. Existing projects default
@@ -803,6 +809,18 @@ export function agentHourlyDecisionOpens(tokenId: string): { n: number; oldest: 
   const row = db.prepare(
     `SELECT COUNT(*) AS n, MIN(ts) AS oldest FROM receipts
      WHERE agent_token_id = ? AND kind = 'decision' AND ts >= strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-1 hour')`
+  ).get(tokenId) as { n: number | bigint; oldest: string | null };
+  return { n: Number(row.n), oldest: row.oldest ?? null };
+}
+
+// CF-S50: the update_page door's hourly counter - same shape as the decision
+// opens above (page edits write NO transition, so the spine counter cannot see
+// them; the page receipts ARE the append-only stream to count). Same 1-hour
+// window basis as agentHourlyWriteCount.
+export function agentHourlyPageEdits(tokenId: string): { n: number; oldest: string | null } {
+  const row = db.prepare(
+    `SELECT COUNT(*) AS n, MIN(ts) AS oldest FROM receipts
+     WHERE agent_token_id = ? AND kind = 'page' AND ts >= strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-1 hour')`
   ).get(tokenId) as { n: number | bigint; oldest: string | null };
   return { n: Number(row.n), oldest: row.oldest ?? null };
 }

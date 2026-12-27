@@ -18,7 +18,7 @@ import VideoEmbeds from "../../components/video-embeds";
 import type { GalleryItem, ServedVideo } from "../../../lib/oembed";
 import type { Creator } from "../../components/creator-strip";
 
-type Meta = { cfq_id: string; name: string; question: string; deliverable: string; done_criteria: string; falsified_by: string; deadline: string; status?: string; logo_path?: string | null; repo_url?: string | null; links?: { label: string; url: string }[]; one_liner?: string; story?: string | null; roadmap?: string | null; gallery?: GalleryItem[]; video_embeds?: ServedVideo[]; creator?: Creator | null };
+type Meta = { cfq_id: string; name: string; question: string; deliverable: string; done_criteria: string; falsified_by: string; deadline: string; status?: string; logo_path?: string | null; hero_path?: string | null; repo_url?: string | null; links?: { label: string; url: string }[]; one_liner?: string; story?: string | null; roadmap?: string | null; gallery?: GalleryItem[]; video_embeds?: ServedVideo[]; creator?: Creator | null };
 
 // Renders a DB-born project (created through the CFQ form). Seed projects keep their
 // hand-built pages under /project/[slug]; both link types coexist during the sprint.
@@ -81,6 +81,11 @@ function DbProjectInner() {
         <p className="ptitle">{meta.cfq_id}{meta.status === "draft" && !published ? " · DRAFT (private to you)" : ""}</p>
         <h1>{meta.logo_path ? <img src={meta.logo_path} alt={`${meta.name} logo`} style={{ maxWidth: 42, marginRight: 8, verticalAlign: "middle" }} /> : null}{meta.name}</h1>
         {meta.one_liner && meta.one_liner !== meta.name && <p className="pmeta">{meta.one_liner}</p>}
+        {/* CF-S50: the hero image (page face) - the owner-editable field.
+            Honest absence: nothing renders until the owner sets one. */}
+        {meta.hero_path && (
+          <img src={meta.hero_path} alt={`${meta.name} hero image`} style={{ display: "block", width: "100%", maxWidth: 960, maxHeight: 420, objectFit: "cover", borderRadius: 12, margin: "10px 0 2px" }} />
+        )}
         {meta.repo_url && <p className="pmeta"><a href={meta.repo_url} rel="noopener noreferrer">repo ↗</a></p>}
         {isOwner && meta.status === "draft" && !published && <p><button className="btn btn-primary" onClick={publish}>PUBLISH — make it public</button></p>}
       </section>

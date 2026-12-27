@@ -53,6 +53,26 @@ type View = {
   // owner-only: a stranger gets 404 - existence is never confirmed).
   agents: AgentOption[];
   milestones: Station[];
+  // CF-S50 step 1 (PROJECT-PAGE-BLUEPRINT owner view): the page fields the
+  // editor below renders + writes back through POST /api/project-page (the
+  // owner door; the laws live in lib/page-edit.ts - ONE SOURCE, this page
+  // only renders). Owner-gated by construction (the payload is owner-only:
+  // a stranger gets 404 - existence is never confirmed).
+  page: PageSlot;
+};
+
+// The page fields as served by GET /api/dashboard/<slug> (the claim note's
+// field mapping of record: description -> story, thumbnail -> logo_path,
+// hero -> hero_path; gallery/video ride the CF-S51 rail in their served
+// shapes - lib/oembed.ts is the ONE SOURCE for both).
+type PageSlot = {
+  one_liner: string | null;
+  description: string | null;
+  thumbnail: string | null;
+  hero: string | null;
+  links: Array<{ label: string; url: string }>;
+  gallery: Array<{ path: string; caption?: string }>;
+  video_embeds: Array<{ provider: string; id: string; embedUrl: string; title: string; provenance: string }>;
 };
 
 type AgentOption = {
@@ -155,6 +175,335 @@ function ReassignControl({ slug, station, agents, onDone }: {
   );
 }
 
+// CF-S50 step 1: the PAGE field editor (the blueprint's owner fields). Every
+// change rides POST /api/project-page (the owner door) and lands as its own
+// append-only receipt ('owner <id> edited <field>' - the laws live in
+// lib/page-edit.ts, ONE SOURCE; this component only renders + collects). The
+// door's field allowlist IS the negative law: milestone/receipt/ledger fields
+// are NEVER editable here - unknown keys are refused BY NAME (422).
+// Dirty-tracking: only touched fields ride the save (one receipt per CHANGED
+// field - an untouched field writes no receipt).
+function PageEditor({ slug, page, onDone }: {
+  slug: string;
+  page: PageSlot;
+  onDone: () => void;
+}) {
+  const [oneLiner, setOneLiner] = useState(page.one_liner ?? "");
+  const [desc, setDesc] = useState(page.description ?? "");
+  const [thumb, setThumb] = useState(page.thumbnail ?? "");
+  const [heroImg, setHeroImg] = useState(page.hero ?? "");
+  const [links, setLinks] = useState<Array<{ label: string; url: string }>>(page.links ?? []);
+  const [dirty, setDirty] = useState<Set<string>>(new Set());
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+
+  const mark = (f: string) => setDirty(d => new Set(d).add(f));
+
+  const upload = async (file: File, field: "thumbnail" | "hero") => {
+    setBusy(true); setMsg(null);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      fd.append("kind", field === "thumbnail" ? "logo" : "hero"); // the upload rail's kinds (2 MB, png/jpg/webp/svg)
+      const r = await fetch("/api/upload", { method: "POST", body: fd });
+      const d = await r.json().catch(() => ({}));
+      if (r.ok && typeof d.path === "string") {
+        if (field === "thumbnail") setThumb(d.path); else setHeroImg(d.path);
+        mark(field);
+        setMsg(`uploaded → ${d.path} · SAVE to write it (receipted).`);
+      } else {
+        setMsg(d.error ?? `upload failed (${r.status}).`);
+      }
+    } catch {
+      setMsg("upload failed - network.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const save = async () => {
+    if (busy || dirty.size === 0) return;
+    setBusy(true); setMsg(null);
+    const payload: Record<string, unknown> = { slug };
+    if (dirty.has("one_liner")) payload.one_liner = oneLiner;
+    if (dirty.has("description")) payload.description = desc;
+    if (dirty.has("thumbnail")) payload.thumbnail = thumb;
+    if (dirty.has("hero")) payload.hero = heroImg;
+    if (dirty.has("links")) payload.links = links;
+    try {
+      const r = await fetch("/api/project-page", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const d = await r.json().catch(() => ({}));
+      if (r.ok && d.ok) {
+        setMsg(`saved · ${(d.edits ?? []).join(" · ")}`);
+        setDirty(new Set());
+        onDone(); // the payload is the truth: re-fetch, the editor re-mounts fresh
+      } else {
+        setMsg(
+          d.error ??
+            (Array.isArray(d.errors)
+              ? d.errors.map((e: { field: string; rule: string }) => `${e.field}: ${e.rule}`).join("; ")
+              : `save failed (${r.status}).`)
+        );
+      }
+    } catch {
+      setMsg("save failed - network.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const inputStyle: React.CSSProperties = { width: "100%", fontSize: "0.85rem", padding: "5px 7px", borderRadius: 6 };
+  const rowStyle: React.CSSProperties = { display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" };
+  const labelStyle: React.CSSProperties = { fontSize: "0.74rem", opacity: 0.75, minWidth: 84 };
+
+  return (
+    <div style={{ border: "1px solid rgba(128,128,128,0.35)", borderRadius: 10, padding: "12px 14px", background: "rgba(128,128,128,0.05)", marginBottom: 14 }}>
+      <div style={{ display: "grid", gap: 10 }}>
+        <div style={rowStyle}>
+          <span style={labelStyle} className="mono">one-liner</span>
+          <input
+            value={oneLiner}
+            onChange={e => { setOneLiner(e.target.value); mark("one_liner"); }}
+            maxLength={200}
+            disabled={busy}
+            aria-label="project one-liner"
+            style={inputStyle}
+          />
+          <span className="mono" style={{ fontSize: "0.68rem", opacity: 0.55 }}>{oneLiner.length}/200</span>
+        </div>
+        <div style={{ display: "grid", gap: 4 }}>
+          <span style={labelStyle} className="mono">description (the story)</span>
+          <textarea
+            value={desc}
+            onChange={e => { setDesc(e.target.value); mark("description"); }}
+            maxLength={4000}
+            rows={4}
+            disabled={busy}
+            aria-label="project description"
+            style={{ ...inputStyle, resize: "vertical" }}
+          />
+          <span className="mono" style={{ fontSize: "0.68rem", opacity: 0.55 }}>{desc.length}/4000 · empty allowed (the page falls back to the one-liner)</span>
+        </div>
+        {([["thumbnail", thumb, setThumb, "logo", "discover face"] as const,
+           ["hero", heroImg, setHeroImg, "hero", "page face"] as const]).map(([field, value, setValue, kind, face]) => (
+          <div key={field} style={rowStyle}>
+            <span style={labelStyle} className="mono">{field}</span>
+            <span className="mono" style={{ fontSize: "0.72rem", opacity: 0.7, flex: 1, wordBreak: "break-all" }}>
+              {value || `(none - ${face})`}
+            </span>
+            <label className="mono" style={{ fontSize: "0.72rem", cursor: "pointer", border: "1px solid rgba(128,128,128,0.4)", borderRadius: 6, padding: "3px 8px" }}>
+              upload…
+              <input
+                type="file"
+                accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                style={{ display: "none" }}
+                disabled={busy}
+                onChange={e => { const f = e.target.files?.[0]; if (f) void upload(f, field); e.target.value = ""; }}
+              />
+            </label>
+            {value && (
+              <button
+                onClick={() => { setValue(""); mark(field); }}
+                disabled={busy}
+                style={{ fontSize: "0.72rem", padding: "3px 8px", borderRadius: 6, cursor: "pointer" }}
+              >
+                clear
+              </button>
+            )}
+          </div>
+        ))}
+        <div style={{ display: "grid", gap: 6 }}>
+          <span style={labelStyle} className="mono">links (max 6)</span>
+          {links.map((l, i) => (
+            <div key={i} style={rowStyle}>
+              <input
+                value={l.label}
+                placeholder="label"
+                onChange={e => { const n = [...links]; n[i] = { ...n[i], label: e.target.value }; setLinks(n); mark("links"); }}
+                maxLength={80}
+                disabled={busy}
+                aria-label={`link ${i} label`}
+                style={{ ...inputStyle, maxWidth: 180 }}
+              />
+              <input
+                value={l.url}
+                placeholder="https://…"
+                onChange={e => { const n = [...links]; n[i] = { ...n[i], url: e.target.value }; setLinks(n); mark("links"); }}
+                maxLength={500}
+                disabled={busy}
+                aria-label={`link ${i} url`}
+                style={inputStyle}
+              />
+              <button
+                onClick={() => { setLinks(links.filter((_, j) => j !== i)); mark("links"); }}
+                disabled={busy}
+                style={{ fontSize: "0.72rem", padding: "3px 8px", borderRadius: 6, cursor: "pointer" }}
+              >
+                remove
+              </button>
+            </div>
+          ))}
+          <button
+            onClick={() => { if (links.length < 6) { setLinks([...links, { label: "", url: "" }]); mark("links"); } }}
+            disabled={busy || links.length >= 6}
+            style={{ fontSize: "0.74rem", padding: "4px 10px", borderRadius: 6, cursor: links.length < 6 && !busy ? "pointer" : "default", justifySelf: "start" }}
+          >
+            {links.length >= 6 ? "cap reached (6)" : "+ add link"}
+          </button>
+        </div>
+        <div style={rowStyle}>
+          <button
+            onClick={save}
+            disabled={busy || dirty.size === 0}
+            style={{ fontSize: "0.8rem", padding: "5px 14px", borderRadius: 6, cursor: dirty.size && !busy ? "pointer" : "default" }}
+          >
+            {busy ? "saving…" : `SAVE${dirty.size ? ` (${dirty.size} field${dirty.size === 1 ? "" : "s"})` : ""}`}
+          </button>
+          <span className="mono" style={{ fontSize: "0.7rem", opacity: 0.6 }}>
+            {dirty.size === 0 ? "no changes yet" : `${dirty.size} field(s) dirty - only these ride the save`}
+          </span>
+        </div>
+        {msg && <span className="mono" style={{ fontSize: "0.72rem", opacity: 0.85 }}>{msg}</span>}
+      </div>
+    </div>
+  );
+}
+
+// CF-S50 step 1: the MEDIA editor - gallery images + video embeds ride the
+// CF-S51 rail (POST /api/project-media) UNTOUCHED: the rail's own owner door +
+// its own laws (upload-rail /u/ paths, GALLERY_CAP 12, the YouTube/Vimeo/
+// Bilibili whitelist). No second media door, no re-implementation (the
+// modular law); the rail echoes the post-write state and the page re-reads.
+function MediaEditor({ slug, page, onDone }: {
+  slug: string;
+  page: PageSlot;
+  onDone: () => void;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  const [videoUrl, setVideoUrl] = useState("");
+
+  const act = async (payload: Record<string, unknown>, okMsg: string) => {
+    setBusy(true); setMsg(null);
+    try {
+      const r = await fetch("/api/project-media", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ slug, ...payload }),
+      });
+      const d = await r.json().catch(() => ({}));
+      if (r.ok && d.ok) {
+        setMsg(okMsg);
+        onDone();
+      } else {
+        setMsg(d.error ?? `media action failed (${r.status}).`);
+      }
+    } catch {
+      setMsg("media action failed - network.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const uploadGallery = async (file: File) => {
+    setBusy(true); setMsg(null);
+    let path: string | null = null;
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      fd.append("kind", "logo"); // the rail stores /u/<name> regardless of kind; the path is what matters
+      const r = await fetch("/api/upload", { method: "POST", body: fd });
+      const d = await r.json().catch(() => ({}));
+      if (r.ok && typeof d.path === "string") path = d.path;
+      else setMsg(d.error ?? `upload failed (${r.status}).`);
+    } catch {
+      setMsg("upload failed - network.");
+    } finally {
+      setBusy(false);
+    }
+    if (path) await act({ action: "add_gallery", path }, `gallery ← ${path}`);
+  };
+
+  return (
+    <div style={{ border: "1px solid rgba(128,128,128,0.35)", borderRadius: 10, padding: "12px 14px", background: "rgba(128,128,128,0.05)", marginBottom: 14 }}>
+      <div style={{ display: "grid", gap: 10 }}>
+        <div style={{ display: "grid", gap: 6 }}>
+          <span className="mono" style={{ fontSize: "0.74rem", opacity: 0.75 }}>gallery (max 12 · 2 MB images)</span>
+          {(page.gallery ?? []).map((g, i) => (
+            <div key={i} style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+              <span className="mono" style={{ fontSize: "0.72rem", opacity: 0.75, flex: 1, wordBreak: "break-all" }}>
+                {g.path}{g.caption ? ` · ${g.caption}` : ""}
+              </span>
+              <button
+                onClick={() => void act({ action: "remove_gallery", index: i }, "gallery row removed")}
+                disabled={busy}
+                style={{ fontSize: "0.72rem", padding: "3px 8px", borderRadius: 6, cursor: "pointer" }}
+              >
+                remove
+              </button>
+            </div>
+          ))}
+          {(page.gallery ?? []).length === 0 && (
+            <span className="mono" style={{ fontSize: "0.72rem", opacity: 0.55 }}>no gallery images yet</span>
+          )}
+          <label className="mono" style={{ fontSize: "0.74rem", cursor: "pointer", border: "1px solid rgba(128,128,128,0.4)", borderRadius: 6, padding: "4px 10px", justifySelf: "start" }}>
+            + upload image
+            <input
+              type="file"
+              accept="image/png,image/jpeg,image/webp,image/svg+xml"
+              style={{ display: "none" }}
+              disabled={busy}
+              onChange={e => { const f = e.target.files?.[0]; if (f) void uploadGallery(f); e.target.value = ""; }}
+            />
+          </label>
+        </div>
+        <div style={{ display: "grid", gap: 6 }}>
+          <span className="mono" style={{ fontSize: "0.74rem", opacity: 0.75 }}>video embeds (whitelist: YouTube / Vimeo / Bilibili)</span>
+          {(page.video_embeds ?? []).map((v, i) => (
+            <div key={i} style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+              <span className="mono" style={{ fontSize: "0.72rem", opacity: 0.75, flex: 1, wordBreak: "break-all" }}>
+                {v.provider} · {v.title || "(untitled)"} · {v.provenance}
+              </span>
+              <button
+                onClick={() => void act({ action: "remove_video", index: i }, "video removed")}
+                disabled={busy}
+                style={{ fontSize: "0.72rem", padding: "3px 8px", borderRadius: 6, cursor: "pointer" }}
+              >
+                remove
+              </button>
+            </div>
+          ))}
+          {(page.video_embeds ?? []).length === 0 && (
+            <span className="mono" style={{ fontSize: "0.72rem", opacity: 0.55 }}>no video embeds yet</span>
+          )}
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            <input
+              value={videoUrl}
+              onChange={e => setVideoUrl(e.target.value)}
+              placeholder="https://youtube.com/watch?v=…"
+              disabled={busy}
+              aria-label="video url"
+              style={{ flex: 1, minWidth: 220, fontSize: "0.8rem", padding: "5px 7px", borderRadius: 6 }}
+            />
+            <button
+              onClick={() => { if (videoUrl.trim()) { void act({ action: "add_video", url: videoUrl.trim() }, "video added"); setVideoUrl(""); } }}
+              disabled={busy || !videoUrl.trim()}
+              style={{ fontSize: "0.74rem", padding: "4px 10px", borderRadius: 6, cursor: videoUrl.trim() && !busy ? "pointer" : "default" }}
+            >
+              + add video
+            </button>
+          </div>
+        </div>
+        {msg && <span className="mono" style={{ fontSize: "0.72rem", opacity: 0.85 }}>{msg}</span>}
+      </div>
+    </div>
+  );
+}
+
 export default function InsightPage({ params }: { params: Promise<{ slug: string }> }) {
   const [slug, setSlug] = useState<string | null>(null);
   const [state, setState] = useState<"loading" | "ready" | "signin" | "missing" | "error">("loading");
@@ -210,6 +559,13 @@ export default function InsightPage({ params }: { params: Promise<{ slug: string
           <div className="mono" style={{ fontSize: "0.78rem", opacity: 0.85, border: "1px solid rgba(128,128,128,0.35)", borderRadius: 10, padding: "10px 12px", background: "rgba(128,128,128,0.06)", marginBottom: 18 }}>
             funding: given ${view.project.fund.given.toFixed(2)} · spent ${view.project.fund.spent.toFixed(2)} · held ${view.project.fund.held.toFixed(2)} · available ${view.project.fund.available.toFixed(2)}
           </div>
+
+          <h2 style={{ fontSize: "1rem", margin: "22px 0 4px" }}>Page + media editor (owner fields)</h2>
+          <p className="mono" style={{ opacity: 0.6, fontSize: "0.72rem", margin: "0 0 10px" }}>
+            Every field change is receipted (&apos;owner &lt;id&gt; edited &lt;field&gt;&apos;) · milestone/receipt/ledger fields are NEVER editable here - the door refuses unknown fields by name · gallery + video ride the CF-S51 media rail (owner door, upload-rail paths, embed whitelist).
+          </p>
+          <PageEditor key={`pe-${JSON.stringify(view.page)}`} slug={view.project.slug} page={view.page} onDone={() => setBump(b => b + 1)} />
+          <MediaEditor key={`me-${JSON.stringify(view.page)}`} slug={view.project.slug} page={view.page} onDone={() => setBump(b => b + 1)} />
 
           <h2 style={{ fontSize: "1rem", margin: "22px 0 4px" }}>
             Milestones + assignment (owner controls)

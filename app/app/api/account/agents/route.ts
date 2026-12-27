@@ -12,15 +12,16 @@ import { currentUser } from "../../../../lib/auth";
 // - STORE-AT-MINT: the raw token (cfa_ + 32 bytes hex) appears exactly once,
 //   in the mint response; only its SHA-256 hash is stored (virtual_keys law).
 // - SCOPES DEFAULT OFF: read is always on; write scopes (propose/claim/close/
-//   note/ask_decision) are opt-in per token. CF-S35 step 3 adds ask_decision
-//   (the agent-stall verb - spec V3-24).
+//   note/ask_decision/update_page) are opt-in per token. CF-S35 step 3 adds
+//   ask_decision (the agent-stall verb - spec V3-24); CF-S50 adds update_page
+//   (the page-editing verb - PROJECT-PAGE-BLUEPRINT owner view).
 // - ONE ACTIVE TOKEN PER (PROJECT, AGENT): 409 while one is active; a revoked
 //   token frees the pair (the row stays as history - never deleted).
 // - Receipts spine: step 2's write verbs (propose/claim/close/note) carry the
 //   append-only receipt + event rows. Credential issuance follows the
 //   virtual_keys precedent (no compute receipt - the receipts table is the
 //   compute spine: model/tokens/cost are NOT NULL there).
-const WRITE_SCOPES = ["propose", "claim", "close", "note", "ask_decision"] as const;
+const WRITE_SCOPES = ["propose", "claim", "close", "note", "ask_decision", "update_page"] as const; // CF-S50: update_page joins (the mint route's AGENT_SCOPES sibling - the page-editing verb)
 
 export async function GET() {
   const user = await currentUser();

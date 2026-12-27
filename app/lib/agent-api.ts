@@ -6,7 +6,7 @@ import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import {
   db, newId, agentTokenByHash, stampAgentTokenUsed, agentHourlyWriteCount,
-  agentHourlyDecisionOpens,
+  agentHourlyDecisionOpens, agentHourlyPageEdits,
   insertReceipt, insertAgentEvent,
 } from "./db";
 
@@ -17,7 +17,11 @@ export type WriteVerb = (typeof WRITE_VERBS)[number];
 // a WIDENED type (the step-4 cancel precedent: WRITE_VERBS keeps the four
 // milestone verbs - ask_decision is a fifth token scope, default-OFF at
 // /account/agents, and rides its own receipt stream for the hourly cap).
-export type AgentVerb = WriteVerb | "ask_decision";
+// CF-S50: 'update_page' joins the same way (the page-editing door - the
+// owner's prerogative, NOT a spine verb; it is NOT in WRITE_VERBS). Its
+// scope joins /account/agents SCOPES at mint (default OFF) and it rides its
+// own receipt stream (kind 'page') for the hourly cap.
+export type AgentVerb = WriteVerb | "ask_decision" | "update_page";
 
 // Hourly cap per token. Spec section 4 says "hourly" without a number; this
 // build's choice: 60 writes per token per hour - generous for real milestone
@@ -106,6 +110,20 @@ function ownershipOk(
     }
     return { ok: true };
   }
+  // CF-S50: update_page rides the VERIFIED-OWNER law on EVERY project state
+  // (the owner door's law - page editing is the owner's prerogative; the
+  // row's own event text: 'owner <id> edited <field>'). The open-gates
+  // surface stays propose/note per the comment above; on UNCLAIMED projects
+  // the owner is the system user, so no agent token can edit a stub's page.
+  if (verb === "update_page") {
+    if (project.owner_id !== auth.userId) {
+      return {
+        ok: false,
+        reason: "Only the project owner's agent can edit the project page (verified-owner law): page editing is the owner's prerogative - a stranger's agent cannot rewrite someone else's page.",
+      };
+    }
+    return { ok: true };
+  }
   if (project.claimed === 1 && project.owner_id !== auth.userId) {
     return {
       ok: false,
@@ -124,7 +142,9 @@ function rateLimitGate(auth: AgentAuth, verb: AgentVerb): { ok: true } | { ok: f
   // the four milestone verbs keep their counter untouched.
   const { n, oldest } = verb === "ask_decision"
     ? agentHourlyDecisionOpens(auth.tokenId)
-    : agentHourlyWriteCount(auth.tokenId);
+    : verb === "update_page"
+      ? agentHourlyPageEdits(auth.tokenId) // CF-S50: page edits count from the page receipts (no transition is written)
+      : agentHourlyWriteCount(auth.tokenId);
   if (n < MAX_WRITES_PER_HOUR) return { ok: true };
   let retryAfter = 3600;
   if (oldest) {

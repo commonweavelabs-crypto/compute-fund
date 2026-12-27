@@ -9,7 +9,7 @@ import { safeGallery, safeVideos } from "../../../../lib/oembed";
 // DRAFT projects are private: they 404 here unless the caller is the owner.
 export async function GET(_req: Request, ctx: { params: Promise<{ slug: string }> }) {
   const { slug } = await ctx.params;
-  const project = db.prepare("SELECT id, cfq_id, slug, name, one_liner, question, deliverable, done_criteria, falsified_by, deadline, status, logo_path, repo_url, links, owner_id, owner_org_id, story, roadmap, gallery, video_embeds, budget_credits, cfr_seed, cfr_community, cfr_receipts, hidden_at, hidden_receipt_id FROM projects WHERE slug = ?")
+  const project = db.prepare("SELECT id, cfq_id, slug, name, one_liner, question, deliverable, done_criteria, falsified_by, deadline, status, logo_path, hero_path, repo_url, links, owner_id, owner_org_id, story, roadmap, gallery, video_embeds, budget_credits, cfr_seed, cfr_community, cfr_receipts, hidden_at, hidden_receipt_id FROM projects WHERE slug = ?")
     .get(slug) as Record<string, string | null> | undefined;
   if (!project) return NextResponse.json({ error: "Unknown project." }, { status: 404 });
   // D-TAKEDOWN: hidden imports serve ONLY the hidden notice + the takedown
@@ -50,6 +50,10 @@ export async function GET(_req: Request, ctx: { params: Promise<{ slug: string }
     funded_usd: fundedRow.usd, donors: fundedRow.n, receipts,
     fund,
     status: project.status ?? "active", logo_path: project.logo_path,
+    // CF-S50: the hero image (page face) - the owner-editable field the /p/
+    // hero band renders. A write-only field would be dishonest: it is served
+    // here (null until the owner sets one - honest absence).
+    hero_path: project.hero_path ?? null,
     repo_url: project.repo_url,
     links: safeLinks(project.links),
     // CF-S51 media: gallery (upload-rail paths only) + video embeds

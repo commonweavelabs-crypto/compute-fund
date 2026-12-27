@@ -17,6 +17,10 @@
 import { db, projectFundState } from "./db";
 import { projectCommentsFeed, type ProjectFeedItem } from "./comments";
 import { trayForProject, ownerSignalsFor, type TrayDraft } from "./listening";
+// CF-S50: the page slot serves the gallery/video in the SAME served shapes the
+// public surfaces use (ONE SOURCE: lib/oembed.ts's safeGallery/safeVideos -
+// upload-rail path law + the whitelist re-filter; never a second filter).
+import { safeGallery, safeVideos, type GalleryItem, type ServedVideo } from "./oembed";
 import {
   agentsForProject,
   stationsWithAssignments,
@@ -159,6 +163,25 @@ export type InsightView = {
   // SOURCE; this lib ONLY aggregates (the modular law).
   agents: AgentBadge[];
   milestones: StationAssignment[];
+  // CF-S50 step 1 (PROJECT-PAGE-BLUEPRINT owner view): the page fields the
+  // dashboard editor renders + writes back through POST /api/project-page
+  // (the owner door; the laws live in lib/page-edit.ts - this slot only READS,
+  // the modular law). Owner-gated by construction (insightFor returns null
+  // for a stranger; the route serves 404 - existence is never confirmed).
+  page: PageSlot;
+};
+
+// The page fields as the editor sees them (the claim note's field mapping of
+// record: description -> story, thumbnail -> logo_path, hero -> hero_path;
+// gallery/video ride the CF-S51 rail in their SERVED shapes).
+export type PageSlot = {
+  one_liner: string | null;
+  description: string | null;
+  thumbnail: string | null;
+  hero: string | null;
+  links: Array<{ label: string; url: string }>;
+  gallery: GalleryItem[];
+  video_embeds: ServedVideo[];
 };
 
 // The per-project insight view (V3-21). Owner law (the revoke-route precedent):
@@ -167,10 +190,17 @@ export type InsightView = {
 export function insightFor(userId: string, slug: string): InsightView | null {
   ensureLastSeenColumn();
   const p = db.prepare(
-    `SELECT id, owner_id, slug, name, status, budget_credits, hidden_at
+    `SELECT id, owner_id, slug, name, status, budget_credits, hidden_at,
+            one_liner, story, logo_path, hero_path, links, gallery, video_embeds
      FROM projects WHERE slug = ?`
   ).get(slug) as
-    | { id: string; owner_id: string; slug: string; name: string; status: string; budget_credits: number; hidden_at: string | null }
+    | {
+        id: string; owner_id: string; slug: string; name: string; status: string;
+        budget_credits: number; hidden_at: string | null;
+        one_liner: string | null; story: string | null; logo_path: string | null;
+        hero_path: string | null; links: string | null; gallery: string | null;
+        video_embeds: string | null;
+      }
     | undefined;
   if (!p || p.owner_id !== userId) return null;
   const items = projectCommentsFeed(p.id, 200);
@@ -198,5 +228,39 @@ export function insightFor(userId: string, slug: string): InsightView | null {
     },
     agents: agentsForProject(p.id).filter((a) => !a.revoked_at), // dropdown: ACTIVE only (ONE SOURCE: lib/agent-registry.ts)
     milestones: stationsWithAssignments(p.id), // spine stations + current direction (ONE SOURCE)
+    // CF-S50: the page slot the editor renders (READ-only; the write laws live
+    // in lib/page-edit.ts). links is TEXT holding JSON - a garbled cell reads
+    // as an empty list, never a throw (the pubproj safeLinks precedent; the
+    // STORE law is enforced at the door, not here). gallery/video ride the
+    // CF-S51 served shapes (ONE SOURCE: lib/oembed.ts).
+    page: {
+      one_liner: p.one_liner ?? null,
+      description: p.story ?? null,
+      thumbnail: p.logo_path ?? null,
+      hero: p.hero_path ?? null,
+      links: parseLinks(p.links),
+      gallery: safeGallery(p.gallery),
+      video_embeds: safeVideos(p.video_embeds),
+    },
   };
+}
+
+// Defensive links read (the pubproj safeLinks precedent, aggregated here):
+// garbled/hand-edited cells -> empty list, never a throw.
+function parseLinks(raw: string | null): Array<{ label: string; url: string }> {
+  if (!raw) return [];
+  try {
+    const v = JSON.parse(raw);
+    if (!Array.isArray(v)) return [];
+    const out: Array<{ label: string; url: string }> = [];
+    for (const l of v) {
+      if (!l || typeof l !== "object") continue;
+      const o = l as Record<string, unknown>;
+      if (typeof o.url !== "string") continue;
+      out.push({ label: typeof o.label === "string" ? o.label : "", url: o.url });
+    }
+    return out;
+  } catch {
+    return [];
+  }
 }

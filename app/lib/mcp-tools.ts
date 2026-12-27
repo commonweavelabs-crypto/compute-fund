@@ -35,6 +35,10 @@ import { POST as claimRoute } from "../app/api/agent/claim/route";
 import { POST as closeRoute } from "../app/api/agent/close/route";
 import { POST as noteRoute } from "../app/api/agent/note/route";
 import { POST as askDecisionRoute } from "../app/api/agent/ask-decision/route";
+// CF-S50: the page-editing verb fronts the same way (the tool args ARE the
+// verb body - slug + the allowlisted page fields; the door's validation is
+// lib/page-edit.ts, ONE SOURCE shared with the owner door).
+import { POST as updatePageRoute } from "../app/api/agent/update-page/route";
 
 export type ToolOutcome = { ok: true; data: unknown } | { ok: false; error: string };
 
@@ -673,5 +677,32 @@ export const MCP_TOOLS: McpTool[] = [
       required: ["slug", "milestone_id", "question", "kind"],
     },
     run: (args, req) => callVerbRoute("ask-decision", askDecisionRoute, req, args),
+  },
+  // -- CF-S50: the page-editing verb (the TENTH tool; PROJECT-PAGE-BLUEPRINT
+  // OWNER VIEW). Same one-source pattern: the tool fronts the REST verb door;
+  // the tool args ARE the verb body. Verified-owner law (page editing is the
+  // owner's prerogative); every changed field lands as its own append-only
+  // receipt (kind 'page').
+  {
+    name: "update_page",
+    description:
+      "Edit the project page fields - the owner's prerogative door (PROJECT-PAGE-BLUEPRINT owner view): one_liner (max 200), description (max 4000; the long story), thumbnail + hero (upload-rail /u/... paths from POST /api/upload, kind=logo|hero; empty clears), links ([{label,url}], max 6, http(s); empty array clears). Milestone/receipt/ledger fields are NEVER editable - unknown body keys are refused BY NAME. Verified-owner law: only the project owner's agent (the token's minter = the owner). Every changed field lands as its own append-only receipt (kind 'page', output_hash 'page:<field>'). Gallery images + video embeds ride POST /api/project-media (the CF-S51 rail), NOT this verb. " + WRITE_TOKEN_NOTE,
+    inputSchema: {
+      type: "object",
+      properties: {
+        slug: { type: "string", description: "The project slug (the token is scoped to ONE project)." },
+        one_liner: { type: "string", description: "The one-line pitch (max 200 characters; required non-empty when present)." },
+        description: { type: "string", description: "The long description (max 4000 characters; empty allowed - the page falls back to the one-liner)." },
+        thumbnail: { type: "string", description: "The discover-face image: an upload-rail /u/... path (upload kind=logo first, 2 MB images), or empty to clear." },
+        hero: { type: "string", description: "The page-face hero image: an upload-rail /u/... path (upload kind=hero first), or empty to clear." },
+        links: {
+          type: "array",
+          items: { type: "object", properties: { label: { type: "string", description: "Max 80 characters." }, url: { type: "string", description: "Required http(s) URL, max 500 characters." } } },
+          description: "The links rows (max 6); an empty array clears them.",
+        },
+      },
+      required: ["slug"],
+    },
+    run: (args, req) => callVerbRoute("update-page", updatePageRoute, req, args),
   },
 ];
