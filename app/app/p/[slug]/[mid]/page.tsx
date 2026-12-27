@@ -24,6 +24,7 @@
 import { headers } from "next/headers";
 import { connection } from "next/server";
 import { notFound } from "next/navigation";
+import type { Metadata } from "next";
 import type { CSSProperties } from "react";
 import {
   db,
@@ -38,6 +39,108 @@ import { milestoneCommentsFor } from "../../../../lib/comments";
 import { currentUser } from "../../../../lib/auth";
 
 export const instant = false;
+
+// CF-S75 RECEIPT-SHARE ARTIFACTS (Gui 12/28 gate 4: organic-first, receipts
+// are citation gold): every DONE milestone gets its own shareable card on
+// THIS route - og:title / og:description in the press-release framing (what
+// shipped, the proof link, the falsifier verdict) + a canonical URL. The
+// metadata is a consumer over the SAME resolution the page body uses (pubproj
+// laws + the dual id domains) - never a second lookup law. Canonical/OG law
+// consistent with the noindex law: the card adds indexing-friendly tags for
+// PUBLIC milestones only; unknown/takedown-hidden/draft-to-strangers pages
+// return no metadata at all (notFound in the body carries the same verdict).
+const META_BASE = "https://computefund.dev";
+const clamp = (s: string, n = 197): string => (s.length > n ? `${s.slice(0, n)}…` : s);
+
+function pressReleaseDesc(parts: {
+  what: string; proof: string | null; verdict: string;
+}): string {
+  const chunk = (label: string, v: string | null) => (v ? ` ${label} ${clamp(v, 140)}.` : "");
+  return (
+    `What shipped:${clamp(parts.what, 120)}.${chunk("Proof:", parts.proof)}` +
+    ` Falsifier verdict: ${clamp(parts.verdict, 160)}`
+  );
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string; mid: string }>;
+}): Promise<Metadata> {
+  await connection();
+  const { slug, mid } = await params;
+  try {
+    // Same pubproj laws as the body: unknown/takedown-hidden -> no metadata.
+    const project = db
+      .prepare("SELECT id, slug, name, status, hidden_at, owner_id FROM projects WHERE slug = ?")
+      .get(slug) as
+      | { id: string; slug: string; name: string; status: string | null; hidden_at: string | null; owner_id: string | null }
+      | undefined;
+    if (!project || project.hidden_at) return {};
+    if (project.status === "draft") {
+      const user = await currentUser();
+      if (!user || (user as { id: string }).id !== project.owner_id) return {};
+    }
+    const station = milestoneStationFor(String(project.id), mid) as Record<string, unknown> | undefined;
+    const ledgerRow = milestonesFor(slug)?.rows.find((r) => r.id === mid);
+    if (!station && !ledgerRow) return {};
+
+    const title = (station?.title as string) ?? ledgerRow?.title ?? mid;
+    const url = `${META_BASE}/p/${slug}/${mid}`;
+
+    // Press-release framing ONLY for done milestones; anything else keeps a
+    // plain share card (the row's law: every DONE milestone, not every row).
+    const isDone =
+      (station ? String(station.to_state ?? station.state ?? "") : "") === "delivered" ||
+      (!station && ledgerRow?.status === "done");
+    if (!isDone) {
+      return {
+        title: `${title} — ${project.name} · Compute Fund`,
+        description: clamp((station?.intent as string) ?? ledgerRow?.note ?? title, 200),
+        alternates: { canonical: url },
+        openGraph: {
+          type: "article", title, url, siteName: "Compute Fund",
+          description: clamp((station?.intent as string) ?? ledgerRow?.note ?? title, 200),
+        },
+        twitter: { card: "summary", description: clamp((station?.intent as string) ?? ledgerRow?.note ?? title, 200), title },
+      };
+    }
+
+    // The proof: the latest recorded proof ref (station) or the ledger's own
+    // proof links (the manual path) - never an invented link.
+    let proofLabel: string | null = null;
+    if (station?.proof_url) proofLabel = String(station.proof_url);
+    else if (ledgerRow && ledgerRow.proof.length > 0)
+      proofLabel = ledgerRow.proof[0].url;
+    else if (station) {
+      const hist = milestoneHistoryFor(mid);
+      const closed = [...hist].reverse().find((t) => String(t.proof_url ?? ""));
+      if (closed) proofLabel = String(closed.proof_url);
+    }
+    const what = (station?.intent as string) ?? ledgerRow?.note ?? title;
+    const verdict = station
+      ? String(station.falsified_by ?? "")
+        ? `no falsification on record (criterion: ${clamp(String(station.falsified_by), 110)})`
+        : "delivered; no falsifier was named"
+      : "done per the ledger, proof links attached";
+    const description = pressReleaseDesc({ what, proof: proofLabel, verdict });
+    const ogTitle = `Shipped: ${clamp(title, 100)} — ${project.name}`;
+    return {
+      title: ogTitle,
+      description,
+      alternates: { canonical: url },
+      openGraph: {
+        type: "article", title: ogTitle, description, url,
+        siteName: "Compute Fund",
+      },
+      twitter: { card: "summary", title: ogTitle, description },
+    };
+  } catch {
+    // A failed metadata read degrades to the route default - the page itself
+    // still renders; metadata is additive (the CF-S21 body-throw precedent).
+    return {};
+  }
+}
 
 // Honest money stamp (the milestone-cards law): 2 decimals at >= 1 cent,
 // 4 below - a $0.004 run must not round to a silent $0.00.
