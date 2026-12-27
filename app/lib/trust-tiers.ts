@@ -66,7 +66,7 @@ export type TrustScore = {
 };
 
 export function tierForScore(score: number): { id: string; min: number; note: string } {
-  let hit = TRUST_TIERS[0];
+  let hit: { id: string; min: number; note: string } = TRUST_TIERS[0];
   for (const t of TRUST_TIERS) if (score >= t.min) hit = t;
   return hit;
 }
