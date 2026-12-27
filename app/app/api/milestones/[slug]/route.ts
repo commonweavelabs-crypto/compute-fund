@@ -25,6 +25,11 @@ type Station = {
   title: string;
   state: "delivered" | "claimed" | "planned" | "abandoned";
   mark?: string;
+  // CF-S78: the status glyph IS COMPUTED SERVER-SIDE on the platform lane -
+  // done = green check, in progress = the amber spinning-agent char, open =
+  // the planned marker. The client renders what the server says (its local
+  // GLYPH table is only the fallback for older payloads).
+  status_glyph?: { glyph: string; color: "green" | "amber" | "planned" | "red" };
   budget_claimed: number | null;
   opened_at: string | null;
   delivered_at: string | boolean | null;
@@ -38,6 +43,15 @@ type TransitPayload = { stations: Station[]; counts: Record<string, number>; upd
 const CACHE_MS = 55_000;
 const transitCache = new Map<string, { at: number; payload: TransitPayload }>();
 
+// CF-S78: state -> status glyph (glyph = state, never color alone - the
+// sanctioned text set; color tokens are server-named and stay CSS-resolved).
+const STATUS_GLYPH: Record<Station["state"], Station["status_glyph"]> = {
+  delivered: { glyph: "\u2713", color: "green" },   // done = green check
+  claimed: { glyph: "\u27F3", color: "amber" },     // in progress = amber spinner
+  planned: { glyph: "\u25CB", color: "planned" },   // open = planned marker
+  abandoned: { glyph: "\u00D7", color: "red" },
+};
+
 function rowToStation(r: MilestoneRow, source: string): Station {
   // ledger statuses are lowercased by the parser; unknown -> planned, no mark
   const map = STATE_MAP[r.status.trim()] ?? { state: "planned" as const };
@@ -45,6 +59,7 @@ function rowToStation(r: MilestoneRow, source: string): Station {
     id: r.id,
     title: r.title,
     state: map.state,
+    status_glyph: STATUS_GLYPH[map.state],
     ...(map.mark ? { mark: map.mark } : {}),
     budget_claimed: null,
     opened_at: null,

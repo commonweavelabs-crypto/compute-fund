@@ -1221,6 +1221,13 @@ header.top {
 .cft-glyph { font-size: 0.95rem; line-height: 1; min-width: 1.1em; }
 .cft-delivered .cft-glyph { color: var(--cft-phos); }
 .cft-claimed .cft-glyph { color: var(--cft-amber); }
+/* CF-S78: the claimed stone's ⟳ turns - for motion-tolerant browsers only;
+   under prefers-reduced-motion the shared cft animation kill-switch holds it
+   static (the reduced-motion law). */
+@media (prefers-reduced-motion: no-preference) {
+  .cft-claimed .cft-glyph { animation: cft-spin-agent 1.6s linear infinite; }
+}
+@keyframes cft-spin-agent { to { transform: rotate(360deg); } }
 .cft-planned .cft-glyph { color: var(--cft-dim); }
 .cft-abandoned .cft-glyph { color: var(--cft-red); }
 .cft-st.cft-abandoned .cft-card { border-style: dashed; border-color: var(--cft-red); color: var(--cft-red); }

@@ -12,6 +12,9 @@
 // Glyphs = state, never color alone (sanctioned text set only):
 //   delivered ✓ · claimed lock (text presentation: \u{1F512}\u{FE0E}) ·
 //   planned ○ · abandoned ×. Color = project identity/accent.
+// CF-S78: claimed now renders the SERVER-computed spinning-agent glyph ⟳
+// (status_glyph on the station payload; the lock glyph above is retired and
+// the local table is fallback-only).
 //
 // CF-S53 v2 (Gui 12/25 order, port of the coordinator ledger-view v1 widgets):
 //   (1) state filter chips in plain words (DONE / IN PROGRESS / OPEN / PARKED,
@@ -31,6 +34,9 @@ type Station = {
   title: string;
   state: "delivered" | "claimed" | "planned" | "abandoned";
   mark?: string;
+  // CF-S78: the server-computed status glyph (route one source); absent on
+  // older payloads -> the local GLYPH fallback below.
+  status_glyph?: { glyph: string; color: "green" | "amber" | "planned" | "red" };
   budget_claimed: number | null;
   by?: string | null;
   receipts: Array<{ label: string; ref: string }>;
@@ -58,9 +64,15 @@ type DecisionView = {
   manageable: boolean;
 };
 
+// glyphs as text presentation
+//
+// CF-S78: the in-progress stone carries the spinning-agent glyph - the server
+// computes status_glyph per station (route one source); the local table here
+// is the fallback for payloads that predate it. Claims turn ⟳ (amber, CSS) -
+// the old lock glyph retired.
 const GLYPH: Record<Station["state"], string> = {
-  delivered: "\u2713",      // check mark
-  claimed: "\u{1F512}\u{FE0E}", // lock, forced text (non-emoji) presentation
+  delivered: "\u2713",      // check mark (done stays green via .cft-delivered)
+  claimed: "\u27F3",        // spinning-agent char (amber; CSS cft-spin-agent)
   planned: "\u25CB",        // circle
   abandoned: "\u00D7",      // multiplication x
 };
@@ -301,7 +313,7 @@ export default function TransitMap({ slug, compact = false }: { slug: string; co
                 aria-label={`${s.id} ${s.title} — ${stateWord(s)}${pending > 0 ? ` — ${pending} open decision${pending === 1 ? "" : "s"}` : ""}`}
                 aria-expanded={open === s.id}
                 onClick={() => setOpen(o => (o === s.id ? null : s.id))}>
-                <span className={`cft-glyph cft-${s.state}`} aria-hidden="true">{GLYPH[s.state]}</span>
+                <span className={`cft-glyph cft-${s.state}`} aria-hidden="true">{s.status_glyph?.glyph ?? GLYPH[s.state]}</span>
                 <span className="cft-body">
                   <span className="cft-stid">
                     {s.id}
@@ -323,7 +335,7 @@ export default function TransitMap({ slug, compact = false }: { slug: string; co
         <div className="cft-panel mono" role="dialog" aria-label={`${selected.id} detail`}>
           <div className="cft-panelhead">
             <span className="cft-stid">{selected.id}</span>
-            <span className={`cft-glyph cft-${selected.state}`} aria-hidden="true">{GLYPH[selected.state]}</span>
+            <span className={`cft-glyph cft-${selected.state}`} aria-hidden="true">{selected.status_glyph?.glyph ?? GLYPH[selected.state]}</span>
             <span className="cft-stateword">{stateWord(selected)}</span>
             <button type="button" className="cft-close" aria-label="close detail" onClick={() => setOpen(null)}>×</button>
           </div>
