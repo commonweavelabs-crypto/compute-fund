@@ -139,8 +139,15 @@ def main():
             # must never repeat the line. Delivered + processed 2026-12-27.
             sent = "C:/Users/Guilherme/vox_work/qwen4/.watchdog-handoff-delivered"
             if os.environ.get("WD_TEST_MODE"): sent += ".test"
-            if not os.path.exists(sent):
-                open(sent, "w").write(time.strftime("%Y-%m-%d %H:%M"))
+            # v7.2: one alert PER WAVE - sent file stores the newest marker mtime;
+            # a newer marker (new wave exhausted) re-arms the alert.
+            newest = max(os.path.getmtime(f2) for f2 in glob.glob(RUNLOGS))
+            prev = ""
+            if os.path.exists(sent): prev = open(sent, encoding="utf-8", errors="replace").read().strip()
+            if not prev or prev.startswith("2026-12-2") and not any(c.isdigit() for c in prev.split(" ")[1]):
+                prev = "0:0"  # legacy format -> treat as old
+            if prev != str(newest):
+                open(sent, "w").write(str(newest))
                 alert("QWEN_HANDOFF: completion marker in the runlog - build waves exhausted; coordinator owns the next action (consolidation pass). Watchdog self-dismantled by design.")
             return
 
