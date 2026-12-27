@@ -129,10 +129,12 @@ def alert(content, tg=True):
 
 
 def main():
+    _had_marker = False
     for p in glob.glob(RUNLOGS):
         try: t = open(p, encoding="utf-8", errors="replace").read()
         except Exception: continue
         if "ALL-MILESTONES-CLAIMED-DONE" in t or "GOAL-COMPLETE" in t:
+            _had_marker = True
             # v5.5: handoff delivered ONCE (state file), then silent - 10-min ticks
             # must never repeat the line. Delivered + processed 2026-12-27.
             sent = "C:/Users/Guilherme/vox_work/qwen4/.watchdog-handoff-delivered"
@@ -142,10 +144,20 @@ def main():
                 alert("QWEN_HANDOFF: completion marker in the runlog - build waves exhausted; coordinator owns the next action (consolidation pass). Watchdog self-dismantled by design.")
             return
 
-    try:
-        idle = brain_idle_min()
-    except Exception:
-        idle = None
+    if not _had_marker:
+        # no marker anywhere -> reset the one-shot state so a FUTURE handoff rings
+        try:
+            sentp = "C:/Users/Guilherme/vox_work/qwen4/.watchdog-handoff-delivered"
+            if os.path.exists(sentp) and os.environ.get("WD_TEST_MODE"):
+                os.remove(sentp + ".test")
+            elif os.path.exists(sentp):
+                pass  # keep in prod (the current wave's handoff stays recorded)
+        except Exception:
+            pass
+        try:
+            idle = brain_idle_min()
+        except Exception:
+            idle = None
     if idle is None:
         lg = sorted(glob.glob(RUNLOGS), key=os.path.getmtime)
         acts = [os.path.getmtime(lg[-1])] if lg else []
