@@ -31,7 +31,7 @@ if drv.exists():
     chk("driver is bash", code.startswith("#!/" ) or "#!/bin" in code.splitlines()[0])
     for n in ["next", "claim", "close", "proof", "sleep", "while"]:
         chk(f"driver loop step {n!r}", n in code)
-    r = subprocess.run(["bash", "-n", str(drv).replace("\\", "/")], capture_output=True, text=True, shell=False)
+    r = subprocess.run(["bash", "-n", drv.name], cwd=str(drv.parent), capture_output=True, text=True, shell=False)
     chk("bash -n parses driver", r.returncode == 0, r.stderr[:120])
 
 # companion: the profile doc exists
