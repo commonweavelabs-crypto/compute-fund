@@ -38,6 +38,7 @@ Exit:   0 = all checks pass, 1 = at least one FAIL.
 import hashlib
 import json
 import os
+import re
 import shutil
 import socket
 import sqlite3
@@ -136,35 +137,6 @@ try:
         print(f"FATAL: node_modules copy failed (robocopy rc={rc.returncode}) - aborting Part B")
         sys.exit(1)
 
-    env_build = {**os.environ, "NEXT_TELEMETRY_DISABLED": "1", "CF_DB_PATH": DBF}
-    try:
-        br = subprocess.run("npm run build", shell=True, cwd=SANDBOX, env=env_build,
-                            capture_output=True, text=True, timeout=900)
-        build_ok = br.returncode == 0
-        build_out = (br.stdout or "") + (br.stderr or "")
-    except subprocess.TimeoutExpired:
-        build_ok, build_out = False, "TIMEOUT after 900s"
-    with open(build_log, "w", encoding="utf-8", errors="replace") as f:
-        f.write(build_out)
-    check("B0b sandbox build EXIT=0 (the gate; prod untouched)", build_ok,
-          "" if build_ok else build_out.strip()[-300:])
-    if not build_ok:
-        raise SystemExit(1)
-
-    for p in range(8881, 8890):
-        s = socket.socket()
-        try:
-            s.bind(("127.0.0.1", p))
-            PORT = p
-            break
-        except OSError:
-            continue
-        finally:
-            s.close()
-    if PORT is None:
-        raise SystemExit("FATAL: no free port in 8881-8889")
-    BASE_URL = f"http://127.0.0.1:{PORT}"
-
     # -- seed a throwaway DB from schema.sql (pre-server law) ------------------
     now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.") + \
         f"{datetime.now(timezone.utc).microsecond // 1000:03d}Z"
@@ -184,24 +156,36 @@ try:
         body TEXT NOT NULL, email TEXT, user_id TEXT, url TEXT,
         status TEXT NOT NULL DEFAULT 'new', at TEXT NOT NULL DEFAULT (datetime('now')));
     """)
-    # Activate the db.ts DRIFT COLUMNS (parsed from the source, applied here):
-    # on a prod-age DB every getDb() addCol/ALTER no-ops, so build workers
-    # never race on concurrent ALTERs (a DB freshly seeded from schema.sql
-    # still triggers them, and two build workers race -> 'SQL logic error').
-    # The seed MUST look like the real DB. (The S65 harness carries the recipe
-    # of record in its docstring.)
-    for m in re.finditer(r'addCol\("(\w+)", "(\w+)", "([^"]+)"\)', read(os.path.join(APP, "lib", "db.ts"))):
-        table, col, ddl = m.group(1), m.group(2), m.group(3)
-        try:
-            db.execute(f"ALTER TABLE {table} ADD COLUMN {ddl}")
-        except sqlite3.OperationalError:
-            pass  # already present
-    for m in re.finditer(r'ALTER TABLE (\w+) ADD COLUMN (\w+)', read(os.path.join(APP, "lib", "db.ts"))):
-        table, col = m.group(1), m.group(2)
-        try:
-            db.execute(f"ALTER TABLE {table} ADD COLUMN {col} TEXT")
-        except sqlite3.OperationalError:
-            pass  # already present
+    # Activate the lib MODULE-LEVEL DRIFT (parsed from the sources, applied
+    # here): on a prod-age DB every lazy CREATE/ALTER no-ops, so build workers
+    # never race on concurrent DDL (a DB freshly seeded from schema.sql still
+    # triggers them, and two build workers race -> 'SQL logic error'). The
+    # seed MUST look like the real DB. The seed stubs EVERY
+    # 'CREATE TABLE IF NOT EXISTS' table found in lib code (stacks, curated,
+    # reports, ... - the exact column shapes do not matter for these checks;
+    # the referenced drift columns are added as TEXT) and applies every
+    # 'ALTER TABLE ... ADD COLUMN' pattern as a TEXT column. (The S65 harness
+    # docstring carries the sandbox recipe of record.)
+    lib_dir = os.path.join(APP, "lib")
+    known = {n for n in re.findall(r"CREATE TABLE IF NOT EXISTS (\w+)", read(os.path.join(APP, "lib", "schema.sql")))}
+    srcs = [read(os.path.join(lib_dir, f)) for f in sorted(os.listdir(lib_dir)) if f.endswith(".ts")]
+    stubs = []
+    for src in srcs:
+        stubs += re.findall(r"CREATE TABLE IF NOT EXISTS (\w+)", src)
+    db.executescript("".join(
+        f"CREATE TABLE IF NOT EXISTS {t} (id TEXT);\n" for t in sorted(set(stubs)) if t not in known))
+    # drift columns (db.ts addCol shape + plain 'ALTER TABLE' literals)
+    for src in srcs:
+        for m in re.finditer(r'addCol\("(\w+)", "(\w+)", "([^"]+)"\)', src):
+            try:
+                db.execute(f"ALTER TABLE {m.group(1)} ADD COLUMN {m.group(3)}")
+            except sqlite3.OperationalError:
+                pass  # already present
+        for m in re.finditer(r'ALTER TABLE (\w+) ADD COLUMN (\w+)[^"\n]*', src):
+            try:
+                db.execute(f"ALTER TABLE {m.group(1)} ADD COLUMN {m.group(2)} TEXT")
+            except sqlite3.OperationalError:
+                pass  # already present
     db.execute("INSERT INTO users (id, email, pw_hash, display_name, role, created_at)"
                " VALUES ('u_s66', 'o@cf-s66.test', 'x$y', 'Owner S66', 'user', ?)", (now,))
     db.execute(
@@ -238,6 +222,45 @@ try:
                    (rid, now, kind, cost, msid))
     db.commit()
     print(f"seeded {DBF} (throwaway; tracked DB never opened)")
+
+    env_build = {**os.environ, "NEXT_TELEMETRY_DISABLED": "1", "CF_DB_PATH": DBF}
+    try:
+        br = subprocess.run("npm run build", shell=True, cwd=SANDBOX, env=env_build,
+                            capture_output=True, text=True, timeout=900)
+        build_ok = br.returncode == 0
+        build_out = (br.stdout or "") + (br.stderr or "")
+    except subprocess.TimeoutExpired:
+        build_ok, build_out = False, "TIMEOUT after 900s"
+    with open(build_log, "w", encoding="utf-8", errors="replace") as f:
+        f.write(build_out)
+    if not build_ok:
+        # persist the log OUTSIDE the scratch (deleted below) for any post-run read
+        keep = os.path.join(os.environ.get("TMPDIR", os.path.dirname(SCRATCH)), "cf-s66-build-keep.log")
+        shutil.copyfile(build_log, keep)
+        print(f"B0b build FAILED - full log kept at {keep}")
+    cause = ""
+    ci = build_out.find("[cause]")
+    if ci != -1:
+        cause = build_out[ci:ci + 260].replace("\n", " ")
+    check("B0b sandbox build EXIT=0 (the gate; prod untouched)", build_ok,
+          "" if build_ok else cause[:240])
+    if not build_ok:
+        raise SystemExit(1)
+
+    for p in range(8881, 8890):
+        s = socket.socket()
+        try:
+            s.bind(("127.0.0.1", p))
+            PORT = p
+            break
+        except OSError:
+            continue
+        finally:
+            s.close()
+    if PORT is None:
+        raise SystemExit("FATAL: no free port in 8881-8889")
+    BASE_URL = f"http://127.0.0.1:{PORT}"
+
 
     env_srv = {**os.environ, "CF_DB_PATH": DBF, "CF_AUTH_SECRET": SECRET, "NEXT_TELEMETRY_DISABLED": "1"}
     with open(server_log, "w", encoding="utf-8") as lf:
