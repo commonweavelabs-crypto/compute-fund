@@ -1,0 +1,3 @@
+npm notice run npx
+npm notice run ^"tsx^" scripts/import-single.ts --repo kangarooking/cangjie-skill --category tools --subpackage-distill
+IMPORTED kangarooking/cangjie-skill -> cangjie-skill (grade A, MIT, 13974 stars) | ENGINE: total=1890 unclaimed=1872 | pending-plates=64

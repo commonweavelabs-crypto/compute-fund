@@ -64,6 +64,7 @@
   "cli-anything",
   "superpowers",
   "ffmpeg-skill",
-  "unslop"
+  "unslop",
+  "cangjie-skill"
  ]
 }
