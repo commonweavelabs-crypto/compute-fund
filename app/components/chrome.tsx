@@ -9,6 +9,7 @@
 import Link from "next/link";
 import StackBarToggle from "./stack-bar-toggle";
 import SoundsToggle from "./sounds-toggle";
+import { NotificationBell } from "./notification-bell"; // CF-S77: the header bell (session-gated)
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { orgs } from "../lib/data";
@@ -310,14 +311,17 @@ export function AppHeader() {
             <Link className="ghost" href="/stacks">Browse stacks</Link>
             <Link className="ghost" href="/start">Start a project</Link>
             {user ? (
-              <div
-                className="cf0-user"
-                ref={userMenuRef}
-                onKeyDown={userKeyDown}
-                onBlurCapture={(e) => {
-                  if (!e.currentTarget.contains(e.relatedTarget as Node)) setMenuOpen(false);
-                }}
-              >
+              <>
+                {/* CF-S77: the bell (session-gated: the anonymous surface stays clean). */}
+                <NotificationBell />
+                <div
+                  className="cf0-user"
+                  ref={userMenuRef}
+                  onKeyDown={userKeyDown}
+                  onBlurCapture={(e) => {
+                    if (!e.currentTarget.contains(e.relatedTarget as Node)) setMenuOpen(false);
+                  }}
+                >
                 <button
                   type="button"
                   className="cf0-chip"
@@ -346,7 +350,8 @@ export function AppHeader() {
                     </button>
                   </div>
                 )}
-              </div>
+                </div>
+              </>
             ) : (
               <Link className="ghost" href="/login">Log in</Link>
             )}

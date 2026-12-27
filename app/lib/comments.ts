@@ -13,6 +13,7 @@
 // are allowed (the report-page cookie-free precedent) and carry standing 0.
 import { db, newId } from "./db";
 import { stoneWeight } from "./stacks";
+import { emitComment } from "./notifications"; // CF-S77: the owner-hears-the-community emission (ONE SOURCE write point)
 
 export const COMMENT_KINDS = ["comment", "flag", "report"] as const;
 export type CommentKind = (typeof COMMENT_KINDS)[number];
@@ -63,6 +64,9 @@ export function appendMilestoneComment(a: {
     id, a.projectId, a.milestoneId, a.userId, standing, a.kind,
     a.kind === "flag" ? reason : null, a.body, created_at
   );
+  // CF-S77 comment emission (ONE SOURCE law): the owner hears the community.
+  // Fail-safe: never breaks the comment write (the row is already committed).
+  emitComment({ projectId: a.projectId, milestoneId: a.milestoneId, authorUserId: a.userId });
   return { id, standing, created_at };
 }
 

@@ -4,6 +4,11 @@ import { DatabaseSync } from "node:sqlite";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { engineMapSnapshotRef } from "./engine-map"; // CF-S49: the claim/close engine-map stamp (ONE SOURCE)
+// CF-S77: the notification emission law (ONE SOURCE write points). The cycle
+// (notifications.ts imports ./db back) is deliberate and safe: BOTH sides use
+// the other's exports at CALL time only, never at module-init (the db proxy
+// is lazy by construction). Fail-safe: every emit* swallows its own errors.
+import { emitMilestoneTransition, emitReceipt, emitFunding } from "./notifications";
 
 const DB_PATH = process.env.CF_DB_PATH || join(process.cwd(), "compute-fund.db");
 // Lazy init: route modules import this at build time; the database must not open
@@ -15,12 +20,6 @@ export function getDb(): DatabaseSync {
     _db.exec(readFileSync(join(process.cwd(), "lib", "schema.sql"), "utf8"));
     // Schema drift repair for databases created before the auth port: the
     // lazy initializer is the ONLY safe place for DDL (never at import time).
-    const cols = _db.prepare("PRAGMA table_info(users)").all() as Array<{ name: string }>;
-    if (!cols.some((c) => c.name === "supabase_user_id")) {
-      _db.exec("ALTER TABLE users ADD COLUMN supabase_user_id TEXT");
-    }
-    // D3 create-flow schema drift: draft state, uploads, repo/links, orgs.
-    // (schema.sql runs first above, so the `orgs` CREATE TABLE IF NOT EXISTS lands here.)
     const conn = _db;
     const addCol = (table: string, col: string, ddl: string) => {
       const c2 = conn.prepare(`PRAGMA table_info(${table})`).all() as Array<{ name: string }>;
@@ -29,12 +28,25 @@ export function getDb(): DatabaseSync {
           conn.exec(`ALTER TABLE ${table} ADD COLUMN ${ddl}`);
         } catch (e) {
           // Concurrent-process race (parallel build workers): another process
-          // may have added the column between our check and our ALTER. Verify
-          // the column now exists and tolerate; a REAL error still throws.
-          if (!/duplicate column name/i.test(String((e as Error)?.message ?? e))) throw e;
+          // may have added the column between our check and our ALTER.
+          // Tolerance law (recorded 12/28, CF-S77 build gate): the race has
+          // TWO symptom variants - 'duplicate column name' AND 'SQL logic
+          // error' (errcode 1) when concurrent DDL lands mid-ALTER. The
+          // column-existence re-check covers the whole class: column present
+          // now => another worker added it => tolerate; absent => REAL error
+          // => throw. (The supabase ALTER below used to sit OUTSIDE this
+          // tolerance - same race, no catch - now folded in.)
+          const msg = String((e as Error)?.message ?? e);
+          if (/duplicate column name/i.test(msg)) return;
+          const c3 = conn.prepare(`PRAGMA table_info(${table})`).all() as Array<{ name: string }>;
+          if (c3.some((c) => c.name === col)) return;
+          throw e;
         }
       }
     };
+    addCol("users", "supabase_user_id", "supabase_user_id TEXT");
+    // D3 create-flow schema drift: draft state, uploads, repo/links, orgs.
+    // (schema.sql runs first above, so the `orgs` CREATE TABLE IF NOT EXISTS lands here.)
     addCol("projects", "status", "status TEXT DEFAULT 'active'"); // active | draft
     addCol("projects", "logo_path", "logo_path TEXT");
     addCol("projects", "repo_url", "repo_url TEXT");
@@ -67,8 +79,6 @@ export function getDb(): DatabaseSync {
     addCol("projects", "hidden_by", "hidden_by TEXT");
     addCol("projects", "hidden_report_id", "hidden_report_id TEXT");
     addCol("projects", "hidden_receipt_id", "hidden_receipt_id TEXT");
-    // platform inbox: which project a report is about (takedown requests carry it)
-    addCol("reports", "project_id", "project_id TEXT");
     // orgs table: existing DBs opened before the D3 schema landed need the table
     // even when a schema.exec already ran in this process — CREATE IF NOT EXISTS
     // is idempotent and matches schema.sql verbatim.
@@ -180,6 +190,13 @@ export function getDb(): DatabaseSync {
       id TEXT PRIMARY KEY, kind TEXT NOT NULL, subject TEXT NOT NULL,
       body TEXT NOT NULL, email TEXT, user_id TEXT, url TEXT,
       status TEXT NOT NULL DEFAULT 'new', at TEXT NOT NULL DEFAULT (datetime('now')))`);
+    // platform inbox: which project a report is about (takedown requests carry it).
+    // ORDER LAW (recorded 12/28, CF-S77 build gate): this addCol rides AFTER the
+    // CREATE above - schema.sql does NOT carry the reports table, so at the old
+    // position (before this CREATE) a FRESH database died with "no such table:
+    // reports" on the very first getDb() (deterministic, not a race). Tables
+    // created inside this block must have their drift addCols below their CREATE.
+    addCol("reports", "project_id", "project_id TEXT");
     // CF-S28 step 4 drift: milestone_transitions.transition CHECK extends to
     // 'cancelled' (the owner-cancel mechanic - V3-17 'only owners cancel' +
     // cancel-never-delete: the reason rides as DATA on the transition row
@@ -556,6 +573,18 @@ export function insertDonation(d: Record<string, unknown>) {
   db.prepare(`INSERT INTO donations (id, user_id, project_id, amount_cents, tier, demo, stripe_ref, sponsor_id)
     VALUES (@id, @user_id, @project_id, @amount_cents, @tier, @demo, @stripe_ref, @sponsor_id)`)
     .run({ sponsor_id: null, ...d } as never);
+  // CF-S77 funding emission (ONE SOURCE law): the owner hears the donation.
+  // Pending rows (demo: 2) do NOT notify here - unconfirmed money is not
+  // news; the stripe webhook (demo 2 -> 0, webhook/stripe/route.ts) is the
+  // confirmation point and emits there. Test-rail money (demo: 1) IS real at
+  // insert ("demo money is real at this moment" - the checkout law).
+  if (d.demo !== 2) {
+    emitFunding({
+      projectId: String(d.project_id ?? ""),
+      donorId: (d.user_id as string | undefined) ?? null,
+      amountCents: Number(d.amount_cents ?? 0),
+    });
+  }
 }
 export function sumFundedCents(projectId: string): number {
   const row = db.prepare("SELECT COALESCE(SUM(amount_cents),0) AS total FROM donations WHERE project_id = ? AND demo != 2")
@@ -573,6 +602,16 @@ export function insertReceipt(r: Record<string, unknown>) {
     (id, project_id, cfq_id, ts, model, kind, tokens_in, tokens_out, cost_usd, outcome, output_hash, api_key_id, agent_token_id, milestone_id)
     VALUES (@id, @project_id, @cfq_id, @ts, @model, @kind, @tokens_in, @tokens_out, @cost_usd, @outcome, @output_hash, @api_key_id, @agent_token_id, @milestone_id)`)
     .run({ agent_token_id: null, milestone_id: null, ...r } as never);
+  // CF-S77 receipt emission (ONE SOURCE law): followers hear the spend.
+  // Fail-safe by construction: emitReceipt swallows its own errors, so a
+  // notification failure can never trip the claim/takedown revert laws that
+  // wrap this insert (the receipt row is already committed when this runs).
+  emitReceipt({
+    projectId: String(r.project_id ?? ""),
+    agentTokenId: (r.agent_token_id as string | undefined) ?? null,
+    kind: String(r.kind ?? ""),
+    costUsd: Number(r.cost_usd ?? 0),
+  });
 }
 export function receiptsForProject(projectId: string) {
   return db.prepare("SELECT * FROM receipts WHERE project_id = ? ORDER BY ts DESC LIMIT 100").all(projectId);
@@ -916,6 +955,14 @@ export function insertMilestoneTransition(t: {
       ...t, actor_type: actorType, actor_ref: actorRef,
       engine_map_snapshot: engineSnap, ts: new Date().toISOString(),
     } as never);
+  // CF-S77 transition emission (ONE SOURCE law): followers hear the station's
+  // posted/claimed/closed moves; noted/cancelled are not notification events
+  // (the row's list). The actor never hears their own act; the agent token
+  // owner hears agent_claim. Fail-safe: never breaks the spine write.
+  emitMilestoneTransition({
+    projectId: t.project_id, milestoneId: t.milestone_id, transition: t.transition,
+    agentTokenId: t.agent_token_id, authorUserId: t.author_user_id,
+  });
   return t.id;
 }
 // Current-state read: the header + the LATEST transition (rowid = the true

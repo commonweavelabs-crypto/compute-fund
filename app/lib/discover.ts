@@ -28,6 +28,7 @@
 
 import { db } from "./db";
 import { createHash } from "node:crypto";
+import { emitFollowerThreshold } from "./notifications"; // CF-S77: the every-1000 threshold (ONE SOURCE write point)
 
 export type EventKind = "view" | "fund" | "follow" | "claim";
 export type FollowPick = { slug: string; follows: number };
@@ -164,6 +165,12 @@ export function toggleFollow(userId: string, slug: string): { ok: boolean; follo
       .run(userId, p.id, new Date().toISOString()) as { changes: number };
     if (ins.changes > 0) {
       recordEvent("follow", p.id, userId);
+      // CF-S77: the follower-count threshold (every 1000 - the row's number).
+      // A NEW row means the count went N-1 -> N; crossing a multiple of 1000
+      // is exactly N % 1000 === 0. The OWNER hears it (the recorded decision:
+      // the follower-count milestone is the project's news). Fail-safe.
+      const cnt = Number((db.prepare(`SELECT COUNT(*) AS n FROM follows WHERE project_id = ?`).get(p.id) as { n: number }).n) || 0;
+      if (cnt > 0 && cnt % 1000 === 0) emitFollowerThreshold({ projectId: p.id, count: cnt });
       return { ok: true, following: true };
     }
     db.prepare(`DELETE FROM follows WHERE user_id = ? AND project_id = ?`).run(userId, p.id);

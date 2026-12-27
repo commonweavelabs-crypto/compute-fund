@@ -526,6 +526,31 @@ CREATE TABLE IF NOT EXISTS milestone_assignments (
 CREATE INDEX IF NOT EXISTS idx_milestone_assignments_m ON milestone_assignments(project_id, milestone_id, ts);
 CREATE INDEX IF NOT EXISTS idx_milestone_assignments_project ON milestone_assignments(project_id, ts);
 
+-- CF-S77: the notification center (the header bell - Gui 12/28 order). NOT a
+-- spine table: the CF-S22 append-only law governs receipts/milestone_transitions/
+-- milestones only; read_at is the intended mutation (the mark-read mechanic -
+-- the row's own read law). Emission rides the ONE SOURCE write points through
+-- lib/notifications.ts (fail-safe: a notification failure never breaks the
+-- spine write it rides). kind carries NO DB CHECK on purpose: the 'digest'
+-- kind joins with CF-S09 (the email digest row) without a CHECK rebuild, and
+-- the emission library's fail-safe catch would HIDE a CHECK violation - the
+-- code side (NOTIF_KINDS + the single notify() path) is the kind law here.
+-- milestone_id carries NO FK clause (the milestone_comments precedent: spine
+-- id OR ledger row id - existence is validated at the write, never invented).
+CREATE TABLE IF NOT EXISTS notifications (
+  id           TEXT PRIMARY KEY,              -- ntf_ + uuid (the newId prefix law)
+  user_id      TEXT NOT NULL REFERENCES users(id),   -- the recipient (the read law scopes every query to this)
+  kind         TEXT NOT NULL,                 -- milestone_posted | milestone_claimed | milestone_closed | agent_claim | follower_threshold | receipt | comment | funding (NOTIF_KINDS law)
+  project_id   TEXT REFERENCES projects(id),
+  milestone_id TEXT,                          -- no FK: the milestone_comments precedent
+  actor_id     TEXT,                          -- who acted; never notified about their own act (the emission law)
+  payload      TEXT,                          -- JSON {title, sub} - the render text, stamped at emit time
+  created_at   TEXT NOT NULL,                 -- ISO-8601 UTC (the write law stamps it)
+  read_at      TEXT                           -- NULL = unread; mark-read sets it (the one intended mutation)
+);
+CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications(user_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_notifications_unread ON notifications(user_id, read_at);
+
 -- CF-S65 (spec: docs/SPECS/GATEWAY-BROKER.md sec 3): the two-bucket budget per
 -- claimed milestone - PLANNING (default 25%, flexible, metered) + EXECUTION
 -- (default 75%, strict, capped hard). The split IS the creator's; totals grow

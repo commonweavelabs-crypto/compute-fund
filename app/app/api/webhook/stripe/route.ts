@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { db } from "../../../../lib/db";
 import { recordFund } from "../../../../lib/discover";
 import { verifyStripeSignature } from "../../../../lib/stripe";
+import { emitFunding } from "../../../../lib/notifications"; // CF-S77: the funding confirmation point
 
 // Stripe webhook: the ONLY place a pending donation (demo: 2) becomes real (demo: 0).
 // Signature-verified against raw body; idempotent on session id; unknown/foreign events
@@ -32,8 +33,13 @@ export async function POST(req: Request) {
   // D5: the pending donation just became REAL money (demo 2 -> 0) — that is the
   // moment it counts. user_id/project_id ride the donation row (the webhook has
   // no session); the donation row carries both.
-  const don = db.prepare("SELECT user_id, project_id FROM donations WHERE id = ?").get(row.id) as
-    { user_id: string; project_id: string } | undefined;
+  const don = db.prepare("SELECT user_id, project_id, amount_cents FROM donations WHERE id = ?").get(row.id) as
+    { user_id: string; project_id: string; amount_cents: number } | undefined;
   if (don) recordFund(don.project_id, don.user_id);
+  // CF-S77 funding emission (the confirmation point): pending money (demo 2)
+  // became REAL here (demo 2 -> 0) - the owner hears it NOW, never at insert
+  // (insertDonation skips demo:2 rows - unconfirmed money is not news).
+  // Fail-safe: emitFunding swallows its own errors (the confirmation law).
+  if (don) emitFunding({ projectId: don.project_id, donorId: don.user_id, amountCents: Number(don.amount_cents ?? 0) });
   return NextResponse.json({ received: true, confirmed: row.id });
 }
