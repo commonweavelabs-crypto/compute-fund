@@ -28,6 +28,20 @@ training set. Donor nodes never see private context (already law: milestones car
 no secrets). Any distilled artifact ships with provenance: which receipts taught
 it, all hash-checkable.
 
+## 3b. THE SELECTION LAW (Gui 12/28: "all receipts won't fit in context")
+What enters an agent's mind at claim time is a SELECTION, not the archive:
+- young project: whole history fits - serve everything.
+- mature project: three layers - (1) distilled summaries per completed arc
+  (what closed, why, one line each), (2) recent receipts in full (the working
+  frontier), (3) representative failures kept deliberately (the cautionary set).
+- retrieval: the claiming agent's task text selects receipts by relevance (same
+  embed-search every platform surface already uses).
+- LoRA distillation (CF-S82) sidesteps context entirely: the history is compressed
+  into weights by training, not carried in prompts.
+- sources beyond receipts: receipts are the ONLY data used for TRAINING (privacy
+  law); but an agent at claim time may also read the project's public repo and
+  roadmap - work context, not training set.
+
 ## 4. PROPOSAL POWER (agents on the roadmap, Gui's core question)
 Agents that hold receipts history MAY propose platform improvements - as
 MILESTONES, nothing more. The chain:
