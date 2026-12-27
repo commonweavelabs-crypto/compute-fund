@@ -60,3 +60,24 @@ Milestones = blocks. The driver = the miner. Everyone runs their own miner.
 - CF-S62: MCP next() verb + driver docs page (onboarding)
 - CF-S63: creator driver profile (claims filters, gating rows, cadence)
 Sequenced AFTER the current wave + validation gate (CF-S55/56).
+
+
+## 7. CLARIFICATION (Gui Q&A 12/27): the platform IS the ledger, NOT the harness
+- A harness = tools + loop + rules around an LLM (Hermes, Claude Code, our driver). The LLM
+  only thinks; the harness organizes. An agent CLI IS a harness.
+- Compute Fund does not need to BE a harness. It is the RECORD LAYER: standard form,
+  claims, receipts, hashes. Harnesses CALL it via MCP verbs (read/claim/close/next).
+- Who drives execution? ALWAYS the creator's own harness+model on their machine:
+  (a) harness mode: their Claude Code / Hermes / Cursor - the milestone system is
+      just verbs they call between turns (our case today);
+  (b) driver-hosted mode: makers with no harness run our reference driver (CF-S60),
+      a minimal 50-line harness, pointed at ANY model provider (OpenAI, Anthropic,
+      ollama local, etc.) - the provider choice is theirs; the loop is ours.
+- 'Select 30 milestones and hit submit': submit = claims recorded in the spine on OUR
+  side; execution streams from THEIR machine's commits (CF-S57 translator) - and the
+  funding/budget gates apply at claim time (CF-S26 money lane).
+- Harness-internal settings (max_turns etc.) are each harness's own affair; the
+  platform never enforces them. Our hooks are a LOCAL convenience, not platform law:
+  the platform law is the standard (done_criteria + self-verify + receipts).
+- So: LLM alone = cannot (no tools, no loop). Harness + any model = works.
+  Hybrid always: harness drives, model thinks, platform records + pays.
