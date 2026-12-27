@@ -23,6 +23,10 @@ import { db, receiptsForProject, failureAnalysesForProject } from "./db";
 import { milestonesFor, type MilestoneRow } from "./milestones";
 import { CATEGORY_TAXONOMY, normCat } from "./categories";
 import { ensureTagsColumn } from "./tags";
+// CF-S71 (C.6): the links serve-time law (ONE SOURCE: lib/safe-links.ts) -
+// the MCP get_project payload mirrors the pubproj route, so it rides the
+// same http(s)-only re-filter (links + repo_url).
+import { safeLinks, safeHttpUrl } from "./safe-links";
 // The step-2 validation convention, reused so tool args and REST bodies name
 // the same field/rule shape (one source of truth for the validators).
 import { strField, numField, enumField } from "./agent-api";
@@ -81,18 +85,6 @@ function parseTags(raw: unknown): string[] {
   try {
     const v = JSON.parse(String(raw ?? "[]"));
     return Array.isArray(v) ? v.map(String) : [];
-  } catch {
-    return [];
-  }
-}
-
-// links is TEXT holding JSON; a garbled cell empties the links row, never
-// the whole payload (the pubproj route's law, mirrored).
-function safeLinks(raw: unknown): Array<{ label: string; url: string }> {
-  if (!raw) return [];
-  try {
-    const v = JSON.parse(String(raw));
-    return Array.isArray(v) ? v.filter(l => l && typeof l.url === "string") : [];
   } catch {
     return [];
   }
@@ -277,7 +269,9 @@ function getProject(args: Record<string, unknown>): ToolOutcome {
       failure_analyses: failureAnalysesForProject(pid),
       status: project.status ?? "active", logo_path: project.logo_path,
       claimed: Number(project.claimed) === 1,
-      repo_url: project.repo_url, links: safeLinks(project.links),
+      // CF-S71 (C.6): links + repo_url ride the serve-time http(s) law (the
+      // ONE SOURCE lib/safe-links.ts) - same as the pubproj route mirrors.
+      repo_url: safeHttpUrl(project.repo_url), links: safeLinks(project.links),
       budget_credits: Number(project.budget_credits) || 0,
       one_liner: project.one_liner, story: project.story, roadmap: project.roadmap,
       cfr: {

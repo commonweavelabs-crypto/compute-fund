@@ -385,11 +385,19 @@ def main():
               f"bad_receipt {bool(bad_receipt)} bad_delete {bad_delete} stamps {stamps}")
 
         # -- 15: the ledger claim row ---------------------------------------
+        # CF-S71 (c): DELTA-BASED assert (the S22 check-10 pattern): the
+        # status cell is parsed exactly - 'in progress' at build time, 'done'
+        # after the flip - so the check survives the DONE flip and the next
+        # step's regression run never inherits a fresh point-in-time drift
+        # (the s53/D-TAKEDOWN lesson). The claim markers (Quinn + the claim
+        # date) stay in the note after the flip, so they are still asserted.
         led = open(LEDGER, encoding="utf-8").read()
         row15 = [l for l in led.splitlines() if l.startswith("| CF-S15 ")]
-        check("15 ledger claim row: CF-S15 in progress + Quinn + 2026-12-26",
-              len(row15) == 1 and "in progress" in row15[0] and "Quinn" in row15[0] and "2026-12-26" in row15[0],
-              "" if row15 else "row missing")
+        cells15 = [c.strip() for c in row15[0].split("|")[1:-1]] if row15 else []
+        status15 = cells15[2] if len(cells15) >= 3 else "?"
+        check("15 ledger claim row: CF-S15 carries the Quinn claim (status cell parsed: in progress|done)",
+              len(row15) == 1 and status15 in ("in progress", "done") and "Quinn" in row15[0] and "2026-12-26" in row15[0],
+              f"status={status15} " + ("" if row15 else "row missing"))
 
         # -- 16: collision law (tracked mods subset) -------------------------
         st = subprocess.run(["git", "status", "--short"], capture_output=True, text=True, cwd=ROOT).stdout

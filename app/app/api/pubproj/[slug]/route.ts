@@ -4,6 +4,9 @@ import { currentUser } from "../../../../lib/auth";
 // CF-S51: the media policy of record (whitelist + gallery law) - serve-time
 // re-filter so a hand-edited DB cell never yields an iframe or a rogue path.
 import { safeGallery, safeVideos } from "../../../../lib/oembed";
+// CF-S71 (C.6): the links serve-time law (ONE SOURCE: lib/safe-links.ts) -
+// http(s)-only re-filter on links + repo_url, the oembed serve-time precedent.
+import { safeLinks, safeHttpUrl } from "../../../../lib/safe-links";
 
 // Public, read-only project data: funding state + receipts (the trust product).
 // DRAFT projects are private: they 404 here unless the caller is the owner.
@@ -55,7 +58,9 @@ export async function GET(_req: Request, ctx: { params: Promise<{ slug: string }
     // hero band renders. A write-only field would be dishonest: it is served
     // here (null until the owner sets one - honest absence).
     hero_path: project.hero_path ?? null,
-    repo_url: project.repo_url,
+    // CF-S71 (C.6): repo_url rides the serve-time http(s) law too - a
+    // hand-edited cell can never serve an off-protocol href to the strip.
+    repo_url: safeHttpUrl(project.repo_url),
     links: safeLinks(project.links),
     // CF-S51 media: gallery (upload-rail paths only) + video embeds
     // (whitelist re-filtered at serve time; embedUrl is DERIVED, never the
@@ -69,14 +74,4 @@ export async function GET(_req: Request, ctx: { params: Promise<{ slug: string }
     one_liner: project.one_liner, story: project.story, roadmap: project.roadmap,
     cfr: { seed: project.cfr_seed ?? 0, community: project.cfr_community ?? 0, receipts: project.cfr_receipts ?? 0 },
   });
-}
-
-// links is TEXT holding JSON; a hand-edited/garbled cell must 404-to-empty the
-// links row, never 500 the whole project page.
-function safeLinks(raw: unknown): Array<{ label: string; url: string }> {
-  if (!raw) return [];
-  try {
-    const v = JSON.parse(String(raw));
-    return Array.isArray(v) ? v.filter(l => l && typeof l.url === "string") : [];
-  } catch { return []; }
 }

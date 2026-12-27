@@ -250,6 +250,67 @@ for l in ls:
 def fmt(proof): return " ".join(f"[{('commit ' + p[-7:]) if '/commit/' in p else p}](<{p}>)" for p in proof) if proof else "none on record"
 out = [f"| {i} | {t} | {s} | {n or '-'} | {fmt(p)} |" for i, t, s, n, p in rows]
 out += [f"| {i} | {t} | {s} | {n} | {fmt(p)} |" for i, t, s, n, p, _area in EXTRA]
+
+# ---- CF-S71 (a): the PRESERVE-PASS (the B.7 load-bearing fix) ------------
+# A regen must NEVER silently revert a hand-edited claim. If the CURRENT
+# ledger row carries a claim marker (CLAIMED / BUILD STEP / DONE 2026-) that
+# the generator sources (ROADMAP/OV/EXTRA) do NOT know about - i.e. the
+# freshly generated row lacks the marker while the current row has it with
+# status in progress/done - the hand-edited row wins and is preserved +
+# reported loudly. Rows the generator drops entirely are preserved the same
+# way (the silent-drop guard). Resolver-converted rows are immune by
+# construction: their notes carry VERIFIED, never a claim marker, and their
+# status flips are the resolver's job. This turns the 12/27 silent-reversion
+# incident (Follow-vs-funding in progress->open) into an explicit preserve +
+# report. Healthy trees never fire it: claims go through the generator
+# sources (the three-commit law).
+_CUR_PATH = R + "/docs/MILESTONES.md"
+_MARKERS = ("CLAIMED", "BUILD STEP", "DONE 2026-")
+
+def _cells(row_str):
+    return row_str.split("|")
+
+def _rid(row_str):
+    c = _cells(row_str)
+    return c[1].strip() if len(c) > 1 else ""
+
+def _rstatus(row_str):
+    c = _cells(row_str)
+    return c[3].strip() if len(c) > 3 else ""
+
+def _rmarked(row_str):
+    note = _cells(row_str)[4] if len(_cells(row_str)) > 4 else ""
+    return any(m in note for m in _MARKERS)
+
+preserved = []
+if os.path.exists(_CUR_PATH):
+    cur_rows = {}
+    for ln in open(_CUR_PATH, encoding="utf-8").read().splitlines():
+        if ln.startswith("| ") and not ln.startswith("| ID") and not set(ln) <= set("|- "):
+            rid = _rid(ln)
+            if rid:
+                cur_rows[rid] = ln
+    new_out, seen_ids = [], set()
+    for r in out:
+        rid = _rid(r)
+        seen_ids.add(rid)
+        cur = cur_rows.get(rid)
+        if cur is not None and cur != r and _rstatus(cur) in ("in progress", "done") \
+                and _rmarked(cur) and not _rmarked(r):
+            new_out.append(cur)  # hand-edited claim survives the regen
+            preserved.append(rid)
+        else:
+            new_out.append(r)
+    for rid, cur in cur_rows.items():  # silent-drop guard
+        if rid not in seen_ids and _rstatus(cur) in ("in progress", "done") and _rmarked(cur):
+            new_out.append(cur)
+            preserved.append(rid + " (absent from generator sources)")
+    out = new_out
+    if preserved:
+        print("PRESERVE-PASS: hand-edited rows NOT reverted by this regen: " + ", ".join(preserved))
+        print("  -> sync the generator source (ROADMAP/OV/EXTRA/RESOLVED) to these rows;")
+        print("     the preserved cells are the truth until then.")
+
 head = """# Milestone ledger (the one status source)
 
 Every agent working on Compute Fund reads this file before choosing work. It is the only
