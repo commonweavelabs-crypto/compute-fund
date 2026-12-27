@@ -98,7 +98,29 @@ Privacy: comments are public on the platform by design; private DMs never enter
 any signal set. Authors of compiled comments stay anonymous in aggregate blocks
 unless they claim their own suggestions.
 
-## 5. Alignment keeps pace (Gui's guarantee)
+## 4c. STRUCTURED-DATA LAW (Gui 12/28: receipts are CANONICAL, comments are OPINION - never mix)
+The loop never reads free text soup. Every input enters as a typed record in a
+strict schema, with a source class stamped by the storage layer, not by the model:
+  RECORD: {source_class: receipt | comment | flag | suggestion,
+           anchor: {project_id, milestone_id?, receipt_id?},
+           body, author_class: creator|agent|community, created_at,
+           hash: receipt-hash or comment-id}
+Invariants the harnesses assert:
+  - canonical data: the receipt body is verbatim-from-hash - any proposal quoting
+    a receipt must quote the hashed text, not a retelling (quotes are verified
+    against the spine before a proposal may land).
+  - opinion data: comments are always source_class=comment, never promoted to
+    receipt class, never quoted as canonical fact - "the community reports..."
+    phrasing, with comment ids, never receipt-equivalence.
+  - no class-blend: a signal block composes typed records; the schema forbids a
+    receipt field ever being populated from a comment, and vice versa.
+  - if an agent needs an opinion IN a proposal, it's cited as comment-id evidence
+    beside the canonical receipt - both visible, never merged.
+Why catastrophic if skipped: a model that reads raw mixed text can restate a
+comment as platform fact - and once a fake fact enters a proposal, the three-door
+gate polices the DECISION but the DAMAGE is already in the narrative. Structure
+is the firewall before the gate.
+ (Gui's guarantee)
 Community control = the three-door gate + the immutability law (closed milestones
 cannot be edited, ever) + the transitions stamp on every state change (which actor
 did what, public). Agents cannot: vote as themselves beyond their account, bypass
