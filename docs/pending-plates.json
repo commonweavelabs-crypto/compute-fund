@@ -66,6 +66,8 @@
   "ffmpeg-skill",
   "unslop",
   "cangjie-skill",
-  "cinetic"
+  "cinetic",
+  "bang-motion",
+  "claude-drawing-skill"
  ]
 }
