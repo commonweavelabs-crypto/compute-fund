@@ -30,6 +30,7 @@
 import { db, newId, insertMilestone, insertMilestoneTransition } from "./db";
 import { receiptedWrite } from "./agent-api";
 import type { SignalCluster, DraftProposal } from "./signals";
+import { agentProposalsPaused } from "./community-gate"; // CF-S81 honest-off law (sec 5)
 import { appendFileSync, existsSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 
@@ -125,6 +126,12 @@ export function authorProposalFromCluster(a: {
   titleOverride?: string;
   bodyOverride?: string;
 }): { proposal_id: string; receipt_id: string; state: string; ledger_note: LedgerNoteLine; deduped: boolean } {
+  // CF-S81 honest-off law (SELF-IMPROVING-LOOP.md sec 5): ONE platform flag
+  // pauses ALL agent-proposal activity. Checked FIRST - before the dedupe
+  // read, before the stamp law, before any spine write. The refusal names
+  // the law; it is never silent.
+  const paused = agentProposalsPaused();
+  if (paused) throw new Error(paused.refusal);
   if (!a.agentName || a.agentName.trim().length === 0)
     throw new Error("AGENT-AUTHOR STAMP LAW: an authored proposal always names its author (agent_name).");
   const existing = existingProposalForCluster(a.cluster.key);

@@ -7,6 +7,9 @@ import {
 // CF-S86: the optional skill_recs field (spec MILESTONE-SKILL-TAGS.md) -
 // validation + typed-record insertion live in ONE SOURCE (lib/skill-tags).
 import { validateSkillRecs, makeSkillTagRecs, insertSkillTags } from "../../../../lib/skill-tags";
+// CF-S81: the honest-off law (SELF-IMPROVING-LOOP.md sec 5) - ONE platform
+// flag pauses ALL agent-proposal activity; the propose verb is one of them.
+import { agentProposalsPaused } from "../../../../lib/community-gate";
 
 // CF-S13 step 2 (MCP spec sections 3/5 + section 8 build order): propose a
 // milestone. An agent appends a STATION to a project's milestone spine:
@@ -23,6 +26,19 @@ export async function POST(req: Request) {
   const gate = await beginAgentWrite(req, "propose");
   if (!gate.ok) return gate.res;
   const { auth, project, body } = gate.ctx;
+
+  // CF-S81 honest-off law (SELF-IMPROVING-LOOP.md sec 5): ONE platform flag
+  // pauses ALL agent-proposal activity. Checked after the auth laws (401/404
+  // first - identity before state) and before any validation or spine write.
+  // 423 Locked: the operation is locked by a platform flag, not by the
+  // caller's identity. The refusal NAMES the law - never silent.
+  const paused = agentProposalsPaused();
+  if (paused) {
+    return NextResponse.json(
+      { error: paused.refusal, flag: { name: paused.flag.name, set_at: paused.flag.set_at, set_by: paused.flag.set_by } },
+      { status: 423 }
+    );
+  }
 
   const errors: Array<{ field: string; rule: string }> = [];
   const title = strField(body, "title", errors, { required: true, max: 200 });

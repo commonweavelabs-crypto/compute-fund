@@ -592,3 +592,21 @@ CREATE TABLE IF NOT EXISTS milestone_skill_tags (
   added_at TEXT NOT NULL,         -- ISO-8601 UTC
   removed_at TEXT                 -- the X (untag) stamp; NULL = live tag; the row IS the history
 );
+
+-- CF-S81 (spec of record: docs/SPECS/SELF-IMPROVING-LOOP.md sec 5): the
+-- platform flags - the honest-off kill-switch lives here. ONE flag name in
+-- v1 ('agent-proposals-paused'): set once, tested, never needed so far.
+-- Mark-never-delete (the CF-S86 X-button precedent): clearing flips active
+-- to 0 and stamps cleared_at, the row stays (the flag's own history). NOT a
+-- spine table (the CF-S22 append-only triggers guard receipts/transitions/
+-- milestones; a platform flag is platform state, set through the admin door
+-- only - the CF-S15 gate, never by an agent token).
+CREATE TABLE IF NOT EXISTS platform_flags (
+  id         TEXT PRIMARY KEY,            -- pfl_ + uuid (newId)
+  name       TEXT NOT NULL UNIQUE,        -- the flag name (v1: 'agent-proposals-paused' only)
+  active     INTEGER NOT NULL DEFAULT 0,  -- 1 = the flag stands; 0 = cleared (the row stays)
+  set_by     TEXT NOT NULL,               -- the admin identity that set it (requireAdmin law)
+  set_at     TEXT NOT NULL,               -- ISO-8601 UTC
+  note       TEXT,                        -- why (the honest-off is never silent)
+  cleared_at TEXT                         -- NULL while active; stamped when cleared (the row stays)
+);
