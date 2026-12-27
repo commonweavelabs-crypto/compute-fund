@@ -77,3 +77,8 @@ work happens with the margin they set -> close -> receipt -> payout. One loop,
 no forms police, no surprise pauses (caps pause only with a visible notice and
 a one-click top-up). The strictness lives in the default numbers, not in the
 doors: every door is open to the creator, with the community watching the receipt.
+
+## 8. DECIDED (Gui 12/28): crypto rails = NOWPayments first
+Hosted, 350+ coins (ADA/BTC/ETH day one), 1% / 1.5% w/ conversion, no keys on
+our machines. Stripe stays the CARD lane (stablecoins later as complement).
+Gate 2/5 closed; converter row CF-S26 is buildable.
