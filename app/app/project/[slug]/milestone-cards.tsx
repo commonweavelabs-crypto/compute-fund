@@ -39,6 +39,12 @@ type Decision = {
   window_closes_at: string; created_at: string; resolved_at: string | null;
   tally: DecisionTally | null; voted: boolean; manageable: boolean;
 };
+// CF-S84: the worker dimension as served by GET /api/milestones/assignments
+// (lib/agent-visibility ONE SOURCE: CF-S48 assignment -> spine claim stamp ->
+// the receipts' model stamp; LIVE = the canonical signals heartbeat < 15 min).
+type Worker = { agent_name: string | null; agent_token_id: string | null; since: string | null; source: "assignment" | "claim" | null; model: string | null; live: boolean };
+type VisRow = { milestone_id: string; worker: Worker; suggested: { model: string; runs: number; note: string } | null };
+type VisAgent = { id: string; agent_name: string };
 
 const GLYPH: Record<string, string> = { done: "✓", "in progress": "◧", open: "○", unverified: "?", "on hold": "❚❚" };
 
@@ -223,6 +229,110 @@ function DecisionBlock({ slug, decision, onDone }: {
   );
 }
 
+// CF-S84: the WORKER line + the owner's operate doors on one card. The laws
+// live server-side (lib/agent-visibility + the two door routes); this surface
+// renders the payload honestly: the worker line only when a stamp exists, the
+// LIVE badge only when the server says live, the dropdown only when the
+// payload says the viewer is the owner - and the suggested line is labeled
+// advisory (suggestions never constrain who claims).
+function WorkerBar({ row, slug, manageable, agents, doors, onDone }: {
+  row: VisRow;
+  slug: string;
+  manageable: boolean;
+  agents: VisAgent[];
+  doors: { reassign: string; cancel_claim: string };
+  onDone: () => void;
+}) {
+  const [pick, setPick] = useState<string>("");
+  const [reason, setReason] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  const w = row.worker;
+
+  async function post(url: string, body: Record<string, unknown>) {
+    setBusy(true);
+    setMsg(null);
+    try {
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      const data = await res.json().catch(() => ({})) as { error?: string };
+      if (!res.ok) {
+        setMsg(data.error || `Request failed (${res.status}).`);
+        return;
+      }
+      onDone(); // the assignment/spine moved server-side; re-read the payload
+    } catch {
+      setMsg("Network error - try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  const btn: React.CSSProperties = {
+    cursor: busy ? "wait" : "pointer",
+    border: "1px solid rgba(128,128,128,0.5)",
+    borderRadius: 6, background: "rgba(128,128,128,0.12)", color: "inherit",
+    fontSize: "0.68rem", padding: "2px 8px", marginLeft: 6,
+  };
+  const claimed = w && w.agent_name != null;
+
+  if (!claimed && !row.suggested) return null;
+  return (
+    <>
+      {claimed ? (
+        <div className="mono" style={{ fontSize: "0.7rem", opacity: 0.9, marginTop: 6 }}
+          title="assigned/claiming agent + the engine stamp from the receipts spine; LIVE reads the canonical signals heartbeat (< 15 min = running), never guessed">
+          AGENT {w!.agent_name}{w!.model ? ` · ${w!.model}` : ""}
+          {w!.live ? (
+            <span className="mono" title="canonical signals heartbeat < 15 min: the agent is running now"
+              style={{ marginLeft: 6, fontWeight: 700, border: "1px solid var(--ok, rgba(46,125,50,0.6))", background: "rgba(46,125,50,0.15)", borderRadius: 6, padding: "0 6px", opacity: 1 }}>
+              &#9679; LIVE
+            </span>
+          ) : null}
+        </div>
+      ) : (
+        <div className="mono" style={{ fontSize: "0.68rem", opacity: 0.65, marginTop: 6 }}
+          title="advisory only - from this project's own verified runs; a suggestion never constrains who claims">
+          SUGGESTED: {row.suggested!.model} · advisory
+        </div>
+      )}
+      {manageable && agents.length > 0 ? (
+        <div style={{ marginTop: 8, display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6 }}>
+          <select className="mono" value={pick} disabled={busy} onChange={e => setPick(e.target.value)}
+            style={{ fontSize: "0.68rem", padding: "2px 6px", background: "rgba(128,128,128,0.08)", color: "inherit", border: "1px solid rgba(128,128,128,0.5)", borderRadius: 6 }}>
+            <option value="">assign to agent...</option>
+            {agents.map(a => <option key={a.id} value={a.id}>{a.agent_name}</option>)}
+          </select>
+          <button type="button" className="mono" disabled={busy || !pick}
+            style={{ ...btn, marginLeft: 0, fontWeight: 700 }}
+            onClick={() => pick && post(doors.reassign, {
+              project_slug: slug, milestone_id: row.milestone_id, agent_token_id: pick,
+            })}>
+            APPLY
+          </button>
+          {claimed ? (
+            <button type="button" className="mono" disabled={busy} style={{ ...btn, marginLeft: 0 }}
+              onClick={() => post(doors.cancel_claim, {
+                project_slug: slug, milestone_id: row.milestone_id,
+                ...(reason.trim() !== "" ? { reason: reason.trim() } : {}),
+              })}>
+              CANCEL CLAIM
+            </button>
+          ) : null}
+          {claimed ? (
+            <input className="mono" type="text" maxLength={400} value={reason} disabled={busy}
+              placeholder="cancel reason (optional)" onChange={e => setReason(e.target.value)}
+              style={{ fontSize: "0.66rem", padding: "2px 6px", background: "rgba(128,128,128,0.08)", color: "inherit", border: "1px solid rgba(128,128,128,0.5)", borderRadius: 6, width: 150 }} />
+          ) : null}
+          {msg && <span className="mono" style={{ fontSize: "0.66rem", color: "#b45309", width: "100%" }}>{msg}</span>}
+        </div>
+      ) : null}
+    </>
+  );
+}
+
 export default function MilestoneCards({ slug }: { slug: string }) {
   const [rows, setRows] = useState<Row[] | null>(null);
   const [spend, setSpend] = useState<Record<string, Spend>>({});
@@ -234,6 +344,33 @@ export default function MilestoneCards({ slug }: { slug: string }) {
   // additive-fetch pattern of spend/runtime; a failed/absent fetch just means
   // no decision state - honest absence by construction).
   const [decisions, setDecisions] = useState<Record<string, Decision[]>>({});
+  // CF-S84 AGENT-ASSIGNMENT VISIBILITY: the worker dimension (assigned agent
+  // id + model + the LIVE badge from the canonical signals heartbeat) + the
+  // owner's operate slots (dropdown feed + doors read from the server payload
+  // - never guessed client-side). Failed/absent fetch = no worker line
+  // (honest absence by construction).
+  const [vis, setVis] = useState<Record<string, VisRow>>({});
+  const [visMeta, setVisMeta] = useState<{ manageable: boolean; agents: VisAgent[]; doors: { reassign: string; cancel_claim: string } }>({ manageable: false, agents: [], doors: { reassign: "/api/agents/reassign", cancel_claim: "/api/milestones/cancel-claim" } });
+  const reloadVis = useCallback(() => {
+    if (!rows || rows.length === 0) return;
+    const ids = encodeURIComponent(rows.map(r => r.id).join(","));
+    fetch(`/api/milestones/assignments?project=${encodeURIComponent(slug)}&ids=${ids}`).then(r => r.json()).then(d => {
+      if (!d || !Array.isArray(d.rows)) return;
+      const map: Record<string, VisRow> = {};
+      for (const x of d.rows) map[x.milestone_id] = x;
+      setVis(map);
+      if (d.manageable && Array.isArray(d.agents)) {
+        setVisMeta({
+          manageable: true, agents: d.agents,
+          doors: d.doors ? { reassign: d.doors.reassign, cancel_claim: d.doors.cancel_claim }
+            : { reassign: "/api/agents/reassign", cancel_claim: "/api/milestones/cancel-claim" },
+        });
+      } else {
+        setVisMeta({ manageable: false, agents: [], doors: { reassign: "/api/agents/reassign", cancel_claim: "/api/milestones/cancel-claim" } });
+      }
+    }).catch(() => {});
+  }, [slug, rows]);
+  useEffect(() => { reloadVis(); }, [reloadVis]);
   const [open, setOpen] = useState<string | null>(null);
   const reloadDecisions = useCallback(() => {
     fetch(`/api/decisions?project=${encodeURIComponent(slug)}`).then(r => r.json()).then(d => {
@@ -283,7 +420,7 @@ export default function MilestoneCards({ slug }: { slug: string }) {
         {rows.length} milestones, each one a card. {summary}. Status is read from the project's milestone record; decisions are answered through the decision API - the milestone record itself is never edited here.
       </p>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(170px, 1fr))", gap: 10 }}>
-        {rows.map(r => { const s = spend[r.id]; const rt = runtime[r.id]; const decs = decisions[r.id] || []; const pendingDecision = decs.some(x => x.status === "pending"); return (
+        {rows.map(r => { const s = spend[r.id]; const rt = runtime[r.id]; const decs = decisions[r.id] || []; const v = vis[r.id]; const pendingDecision = decs.some(x => x.status === "pending"); return (
           <details key={r.id} open={open === r.id} onToggle={e => { if ((e.target as HTMLDetailsElement).open) setOpen(r.id); }}
             style={{ border: "1px solid rgba(128,128,128,0.35)", borderRadius: 10, padding: "10px 12px", background: "rgba(128,128,128,0.06)", alignSelf: "start" }}>
             <summary style={{ cursor: "pointer", listStyle: "none" }}>
@@ -339,6 +476,13 @@ export default function MilestoneCards({ slug }: { slug: string }) {
                   {rt.closed_cycles > 1 ? ` · ${rt.closed_cycles} close cycles` : ""}
                 </div>
               )}
+              {/* CF-S84: the worker line (assigned agent id + model + LIVE badge) on
+                  claimed/done cards, the advisory SUGGESTED line on unclaimed cards,
+                  and the owner dropdown + submit (payload-driven; never guessed). */}
+              {v && (v.worker.agent_name != null || v.suggested) ? (
+                <WorkerBar row={v} slug={slug} manageable={visMeta.manageable}
+                  agents={visMeta.agents} doors={visMeta.doors} onDone={reloadVis} />
+              ) : null}
               {/* CF-S31: OPEN FULL PAGE - the milestone full page (/p/<slug>/<mid>):
                   the receipt chain + comment stack + state history + the stamps,
                   reached from the card panel (spec V3-20; the CF-S28 listening space
