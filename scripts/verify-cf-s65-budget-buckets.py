@@ -58,6 +58,7 @@ import hashlib
 import hmac
 import json
 import os
+import re
 import shutil
 import socket
 import sqlite3
@@ -178,7 +179,24 @@ try:
         id TEXT PRIMARY KEY, kind TEXT NOT NULL, subject TEXT NOT NULL,
         body TEXT NOT NULL, email TEXT, user_id TEXT, url TEXT,
         status TEXT NOT NULL DEFAULT 'new', at TEXT NOT NULL DEFAULT (datetime('now')));
-        """)
+    """)
+    # Activate the db.ts DRIFT COLUMNS (parsed from the source, applied here):
+    # on a prod-age DB every getDb() addCol/ALTER no-ops, so build workers
+    # never race on concurrent ALTERs (a DB freshly seeded from schema.sql
+    # still triggers them, and two build workers race -> 'SQL logic error').
+    # The seed MUST look like the real DB.
+    for m in re.finditer(r'addCol\("(\w+)", "(\w+)", "([^"]+)"\)', read(os.path.join(APP, "lib", "db.ts"))):
+        table, col, ddl = m.group(1), m.group(2), m.group(3)
+        try:
+            db.execute(f"ALTER TABLE {table} ADD COLUMN {ddl}")
+        except sqlite3.OperationalError:
+            pass  # already present
+    for m in re.finditer(r'ALTER TABLE (\w+) ADD COLUMN (\w+)', read(os.path.join(APP, "lib", "db.ts"))):
+        table, col = m.group(1), m.group(2)
+        try:
+            db.execute(f"ALTER TABLE {table} ADD COLUMN {col} TEXT")
+        except sqlite3.OperationalError:
+            pass  # already present
     db.execute("INSERT INTO users (id, email, pw_hash, display_name, role, created_at)"
                " VALUES ('u_s65_owner', 'o@cf-s65.test', 'x$y', 'Owner S65', 'user', ?)", (now,))
     db.execute("INSERT INTO users (id, email, pw_hash, display_name, role, created_at)"

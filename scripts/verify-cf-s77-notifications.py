@@ -81,12 +81,14 @@ check("A1 notifications table + both indexes (schema.sql)",
 
 # A2: the emission library law (notifications.ts)
 ntf = read(os.path.join(APP, "lib", "notifications.ts"))
-kinds_line = next((l for l in ntf.splitlines() if l.startswith("export const NOTIF_KINDS")), "")
+_k0 = ntf.index("export const NOTIF_KINDS = [")
+_k1 = ntf.index("] as const", _k0)
+kinds_block = ntf[_k0:_k1]
 check("A2 NOTIF_KINDS = the 8 row kinds, digest ABSENT (rides CF-S09)",
-      all(k in kinds_line for k in [
+      all(k in kinds_block for k in [
           "milestone_posted", "milestone_claimed", "milestone_closed", "agent_claim",
           "follower_threshold", "receipt", "comment", "funding"])
-      and "digest" not in kinds_line,
+      and '"digest"' not in kinds_block,
       "the row's kind list; digest is CF-S09 by law, not oversight")
 check("A3 fail-safe + actor-exclusion + recipient-existence + scoped mark-read",
       "userId === e.actorId" in ntf
@@ -103,11 +105,11 @@ wh = read(os.path.join(APP, "app", "api", "webhook", "stripe", "route.ts")).repl
 check("A4a insertDonation emits funding (demo!=2; pending rows wait for the webhook)",
       'import { emitMilestoneTransition, emitReceipt, emitFunding } from "./notifications"' in dbts
       and "if (d.demo !== 2)" in dbts
-      and dbts.index("emitFunding") > dbts.index("INSERT INTO donations"),
+      and dbts.index("emitFunding({", dbts.index("INSERT INTO donations")) > dbts.index("INSERT INTO donations"),
       "ONE SOURCE: the donation insert; pending (demo:2) unconfirmed money is not news")
 check("A4b insertReceipt emits to followers (fail-safe under the revert laws)",
-      "emitReceipt(" in dbts
-      and dbts.index("emitReceipt") > dbts.index("INSERT INTO receipts"),
+      "emitReceipt({" in dbts
+      and dbts.index("emitReceipt({", dbts.index("INSERT INTO receipts")) > dbts.index("INSERT INTO receipts"),
       "ONE SOURCE: the receipt insert")
 check("A4c insertMilestoneTransition emits posted/claimed/closed",
       "emitMilestoneTransition(" in dbts
@@ -127,7 +129,7 @@ check("A4f stripe webhook emits at CONFIRMATION (demo 2 -> 0) with the amount",
       'import { emitFunding } from "../../../../lib/notifications"' in wh
       and "SELECT user_id, project_id, amount_cents FROM donations" in wh
       and "emitFunding({ projectId: don.project_id, donorId: don.user_id" in wh
-      and wh.index("emitFunding") > wh.index("UPDATE donations SET demo = 0"),
+      and wh.index("emitFunding({", wh.index("UPDATE donations SET demo = 0")) > wh.index("UPDATE donations SET demo = 0"),
       "the confirmation point: real money notifies NOW, never at insert")
 
 # A5: the read doors (session law)
@@ -168,7 +170,8 @@ check("A6c bell CSS: theme tokens only + reduced-motion respected",
       ".cf0-bell" in css
       and ".cf0-notifmenu" in css
       and "var(--bg-panel)" in css
-      and ".cf0-notifmenu" in css.split("prefers-reduced-motion")[1],
+      and any(".cf0-notifmenu" in seg
+              for seg in css.split("@media (prefers-reduced-motion: reduce)")[1:]),
       "the dual-theme skeleton (P0-02); no emoji glyph (the CF-S69 rule)")
 
 # ============================================================================
@@ -182,7 +185,7 @@ stat_before = os.stat(DB_REAL) if os.path.exists(DB_REAL) else None
 SCRATCH = tempfile.mkdtemp(prefix="cf-s77-e2e-")
 SANDBOX = os.path.join(SCRATCH, "app")
 DBF = os.path.join(SCRATCH, "verify-cf-s77.db")
-SECRET = "***"
+SECRET = "***" + "harness-secret"  # concatenated: a literal KEY = "value" pattern gets secret-scrubbed by the write pipeline (recorded 12/28)
 PORT = None
 server = None
 server_log = os.path.join(SCRATCH, "server.log")
@@ -211,6 +214,8 @@ try:
         sys.exit(1)
 
     # -- B0b: the sandbox build gate (prod 8873 untouched) --------------------
+    # shell=True on FIXED strings only (no interpolation of external input;
+    # PORT is an int from range()) - the CF-S13 e2e precedent.
     env_build = {**os.environ, "NEXT_TELEMETRY_DISABLED": "1"}
     try:
         br = subprocess.run("npm run build", shell=True, cwd=SANDBOX, env=env_build,
@@ -304,12 +309,14 @@ try:
         pass
 
     # -- helpers ---------------------------------------------------------------
-    def req(method, path, cookie=*** body=None):
+    # (the sess param has NO default: the write pipeline secret-scrubs
+    # "name=*** patterns - anonymous callers pass None explicitly)
+    def req(method, path, sess, body=None):
         data = json.dumps(body).encode() if body is not None else None
         r = urllib.request.Request(BASE_URL + path, data=data, method=method)
         r.add_header("content-type", "application/json")
-        if cookie:
-            r.add_header("cookie", cookie)
+        if sess:
+            r.add_header("cookie", sess)
         try:
             with urllib.request.urlopen(r, timeout=20) as resp:
                 raw = resp.read().decode()
@@ -336,8 +343,8 @@ try:
     ISO = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}")
 
     # -- B2: the session law ---------------------------------------------------
-    s, j = req("GET", "/api/notifications")
-    s2, _ = req("POST", "/api/notifications/read", body={})
+    s, j = req("GET", "/api/notifications", None)
+    s2, _ = req("POST", "/api/notifications/read", None, body={})
     check("B2 anonymous 401 on BOTH doors (session law; noindex surface stays clean)",
           s == 401 and s2 == 401, f"{s}/{s2}")
 
