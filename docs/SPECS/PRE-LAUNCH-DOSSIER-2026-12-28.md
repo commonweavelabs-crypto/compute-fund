@@ -62,14 +62,14 @@ HEAD):
 
 ## 3. Open risks (ranked; every one grounded)
 
-1. **R1 — CF-S77 notifications system is UNCOMMITTED on main.** The working tree carries
-   untracked `app/app/api/notifications/`, `app/components/notification-bell.tsx`,
-   `app/lib/notifications.ts`, plus 6 modified files (stripe webhook route, chrome.tsx,
-   comments.ts, db.ts, discover.ts, schema.sql; 125 insertions). HEAD (9d00bdf) does NOT contain
-   the notifications work — yet its harness runs 31/31 only WITH this drift. This breaches the
-   one-commit-on-main law and is the single largest go-live blocker: commit the wave (or
-   its owning agent does) before anything else, then re-run the harness gates on the committed
-   tree.
+1. **R1 — CF-S77 notifications system committed late, gates not re-proven on the committed
+   tree.** (Recorded while the work was uncommitted drift on 9d00bdf; landed as commit 69dde05
+   "CF-S77 NOTIFICATION SYSTEM - app code" within the hour, before this dossier's own commit.)
+   The 31/31 harness pass in §2 ran on the drifted tree, not the committed one: re-run
+   `verify-cf-s77-notifications.py` + tsc/sandbox gates on the committed tree before the CF-S85
+   gate fires. The underlying lesson stands: the work existed in the tree without its
+   one-commit-on-main landing for hours, and any "last row closed" gate statement must check
+   BOTH committed-state and tree-drift.
 2. **R2 — Ledger-state drift on the gateway rows.** `docs/MILESTONES.md` rows CF-S64, CF-S65,
    CF-S66 still read `open` while their code + harnesses are committed on main (CF-S65: commit
    8c04097, harness 29/29 PASS this sweep; CF-S66: work db20a74, 19/19 PASS this sweep). The
