@@ -525,3 +525,24 @@ CREATE TABLE IF NOT EXISTS milestone_assignments (
 );
 CREATE INDEX IF NOT EXISTS idx_milestone_assignments_m ON milestone_assignments(project_id, milestone_id, ts);
 CREATE INDEX IF NOT EXISTS idx_milestone_assignments_project ON milestone_assignments(project_id, ts);
+
+-- CF-S65 (spec: docs/SPECS/GATEWAY-BROKER.md sec 3): the two-bucket budget per
+-- claimed milestone - PLANNING (default 25%, flexible, metered) + EXECUTION
+-- (default 75%, strict, capped hard). The split IS the creator's; totals grow
+-- ONLY via top-ups (the one-click top-up law). NOT a spine table (the CF-S77
+-- notifications precedent): the money spine stays the receipts; a budget
+-- bucket is an editable planning state. Pause-at-cap is a DERIVED read state
+-- in lib/budgets.ts (spent >= cap), never a stored flag - a bucket
+-- un-pauses only through a top-up, by construction. milestone_id carries NO
+-- FK clause (the milestone_comments precedent: spine id OR ledger row id -
+-- existence validated at the write via milestones.ts milestoneIdExistsForProject,
+-- the X-CF-Milestone ONE SOURCE) and is UNIQUE: one bucket set per milestone.
+CREATE TABLE IF NOT EXISTS budget_buckets (
+  id             TEXT PRIMARY KEY,            -- bud_ + uuid (the newId prefix law)
+  project_id     TEXT NOT NULL REFERENCES projects(id),
+  milestone_id   TEXT NOT NULL UNIQUE,        -- spine id OR ledger row id (validated at the write)
+  total_usd      REAL NOT NULL,               -- = planning_usd + execution_usd; grows only by top-ups
+  planning_share REAL NOT NULL,                -- creator-chosen 0.05..0.95 (default 0.25)
+  created_at     TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at     TEXT                         -- the last re-split / top-up stamp (NULL = never touched)
+);
