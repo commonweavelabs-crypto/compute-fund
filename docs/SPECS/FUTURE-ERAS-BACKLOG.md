@@ -52,3 +52,28 @@ Demand-proven/delivery-starved niche scanner + the auth-flow refinement pass.
   revisit at CF-S76's revenue event-gates.
 - P2-06 release comments/ratings/badges: the CFR v0 rating engine shipped
   (commit 73402d7); release-gated comments fold into FE-02's spine extensions.
+
+## FE-13 MONEY-RAIL EXTRAS (was Cardano-commit stamping + Unspent-credit return
+flows + treasury display)
+The commit-stamping idea (kept separate from the converter), unspent-credit return
+flows, and the treasury display - land with the crypto converter's rails.
+
+## FE-14 THE WEALTH-SOCIETY DEPARTMENT (was A1 AGENT PATRONS + A2 AUTOMATIC
+UPSTREAM RENT + A3 AGENT COMPUTE MARKETPLACE + A4 AUTO-REPLENISH PATRON POOLS +
+Commercial-Layer/Reserve-Layer + Open-GPU pools + Co-ownership note)
+The manifesto's agent-economy society layer. The Co-ownership/revenue-share ideas
+from the legacy manifesto stand DISAVOWED (conflicts with the platform's laws) -
+recorded, never built.
+
+## FE-15 PLATFORM POLICY UI (was Community-governance votes (fee %, feature
+priority, allocations))
+Lands with CF-S81's vote door: the governance UI for fee %, feature priority,
+allocations.
+
+## FE-16 FUND-NAVIGATION REPAIRS (was Follow-vs-funding split; auto-follow on
+fund + Copy-Project button/adopt-and-rename + Unspent-credit display kin)
+Ride-with-receipts polish family for the follow/unfollow and copy flows.
+
+## CONSOLIDATED-AS-COVERED (no future row): Cardano-commit stamping -> FE-13;
+N-3 -> standing law (done-by-adoption); P5-04 + Platform-fee -> deferred decision
+(revisit at revenue gates); M-AUTH-REFINE -> FE-12.

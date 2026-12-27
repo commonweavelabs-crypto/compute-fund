@@ -8,7 +8,125 @@ ls = open(R + "/docs/ROADMAP.md", encoding="utf-8").read().splitlines()
 C = "https://github.com/commonweavelabs-crypto/compute-fund/commit/"
 def exists(p): return os.path.exists(R + "/" + p)
 # (match-on-title-prefix-lowercase) -> (status, note, proof links)
+    
+("a-verify stripe agent-pay", ("done", "CONSOLIDATED 12/28 -> FE-12/FE-15 kin. Spec: docs/SPECS/FUTURE-ERAS-BACKLOG.md", ["docs/SPECS/FUTURE-ERAS-BACKLOG.md"])),
+
+("a1 agent patrons", ("done", "CONSOLIDATED 12/28 -> FE-14. Spec: docs/SPECS/FUTURE-ERAS-BACKLOG.md", ["docs/SPECS/FUTURE-ERAS-BACKLOG.md"])),
+
+("a2 automatic upstream rent", ("done", "CONSOLIDATED 12/28 -> FE-14. Spec: docs/SPECS/FUTURE-ERAS-BACKLOG.md", ["docs/SPECS/FUTURE-ERAS-BACKLOG.md"])),
+
+("a3 agent compute marketplace", ("done", "CONSOLIDATED 12/28 -> FE-14. Spec: docs/SPECS/FUTURE-ERAS-BACKLOG.md", ["docs/SPECS/FUTURE-ERAS-BACKLOG.md"])),
+
+("a4 auto-replenish patron pools", ("done", "CONSOLIDATED 12/28 -> FE-14. Spec: docs/SPECS/FUTURE-ERAS-BACKLOG.md", ["docs/SPECS/FUTURE-ERAS-BACKLOG.md"])),
+
+("commercial layer", ("done", "CONSOLIDATED 12/28 -> FE-14 (reserve layer sibling). Spec: docs/SPECS/FUTURE-ERAS-BACKLOG.md", ["docs/SPECS/FUTURE-ERAS-BACKLOG.md"])),
+
+("open gpu pools", ("done", "CONSOLIDATED 12/28 -> FE-14. Spec: docs/SPECS/FUTURE-ERAS-BACKLOG.md", ["docs/SPECS/FUTURE-ERAS-BACKLOG.md"])),
+
+("cardano commit stamping", ("done", "CONSOLIDATED 12/28 -> FE-13. Spec: docs/SPECS/FUTURE-ERAS-BACKLOG.md", ["docs/SPECS/FUTURE-ERAS-BACKLOG.md"])),
+
+("unspent-credit", ("done", "CONSOLIDATED 12/28 -> FE-13. Spec: docs/SPECS/FUTURE-ERAS-BACKLOG.md", ["docs/SPECS/FUTURE-ERAS-BACKLOG.md"])),
+
+("community governance votes", ("done", "CONSOLIDATED 12/28 -> FE-15. Spec: docs/SPECS/FUTURE-ERAS-BACKLOG.md", ["docs/SPECS/FUTURE-ERAS-BACKLOG.md"])),
+
+("copy-project button", ("done", "CONSOLIDATED 12/28 -> FE-16. Spec: docs/SPECS/FUTURE-ERAS-BACKLOG.md", ["docs/SPECS/FUTURE-ERAS-BACKLOG.md"])),
+
+("follow vs funding", ("done", "CONSOLIDATED 12/28 -> FE-16. Spec: docs/SPECS/FUTURE-ERAS-BACKLOG.md", ["docs/SPECS/FUTURE-ERAS-BACKLOG.md"])),
+
+("m-auth-refine", ("done", "CONSOLIDATED 12/28 -> FE-12. Spec: docs/SPECS/FUTURE-ERAS-BACKLOG.md", ["docs/SPECS/FUTURE-ERAS-BACKLOG.md"])),
+
+("stacks follow-ons", ("done", "CONSOLIDATED 12/28 -> FE-16 (stacks-surface family). Spec: docs/SPECS/FUTURE-ERAS-BACKLOG.md", ["docs/SPECS/FUTURE-ERAS-BACKLOG.md"])),
+
+("mvp gate", ("done", "CONSOLIDATED 12/28 -> FE-08. Spec: docs/SPECS/FUTURE-ERAS-BACKLOG.md", ["docs/SPECS/FUTURE-ERAS-BACKLOG.md"])),
+
+("mirror-repo layer", ("done", "CONSOLIDATED 12/28 -> FE-11. Spec: docs/SPECS/FUTURE-ERAS-BACKLOG.md", ["docs/SPECS/FUTURE-ERAS-BACKLOG.md"])),
+
+("n-5 open-gates", ("done", "CONSOLIDATED 12/28 -> FE-12. Spec: docs/SPECS/FUTURE-ERAS-BACKLOG.md", ["docs/SPECS/FUTURE-ERAS-BACKLOG.md"])),
+
+("p1-16", ("done", "CONSOLIDATED 12/28 -> FE-08. Spec: docs/SPECS/FUTURE-ERAS-BACKLOG.md", ["docs/SPECS/FUTURE-ERAS-BACKLOG.md"])),
+
+("p2-06", ("done", "CONSOLIDATED 12/28 -> FE-02 (comments spine extensions). Spec: docs/SPECS/FUTURE-ERAS-BACKLOG.md", ["docs/SPECS/FUTURE-ERAS-BACKLOG.md"])),
+
+("p2-10", ("done", "CONSOLIDATED 12/28 -> FE-06. Spec: docs/SPECS/FUTURE-ERAS-BACKLOG.md", ["docs/SPECS/FUTURE-ERAS-BACKLOG.md"])),
+
+("p2-11", ("done", "CONSOLIDATED 12/28 -> FE-05. Spec: docs/SPECS/FUTURE-ERAS-BACKLOG.md", ["docs/SPECS/FUTURE-ERAS-BACKLOG.md"])),
+
+("p2-13", ("done", "CONSOLIDATED 12/28 -> FE-07. Spec: docs/SPECS/FUTURE-ERAS-BACKLOG.md", ["docs/SPECS/FUTURE-ERAS-BACKLOG.md"])),
+
+("p5-04", ("done", "CONSOLIDATED 12/28 -> FE-decisions (deferred). Spec: docs/SPECS/FUTURE-ERAS-BACKLOG.md", ["docs/SPECS/FUTURE-ERAS-BACKLOG.md"])),
+
+("platform fee", ("done", "CONSOLIDATED 12/28 -> FE-decisions (deferred). Spec: docs/SPECS/FUTURE-ERAS-BACKLOG.md", ["docs/SPECS/FUTURE-ERAS-BACKLOG.md"])),
+
+("printed compute", ("done", "CONSOLIDATED 12/28 -> FE-11. Spec: docs/SPECS/FUTURE-ERAS-BACKLOG.md", ["docs/SPECS/FUTURE-ERAS-BACKLOG.md"])),
+
+("project images", ("done", "CONSOLIDATED 12/28 -> FE-11. Spec: docs/SPECS/FUTURE-ERAS-BACKLOG.md", ["docs/SPECS/FUTURE-ERAS-BACKLOG.md"])),
+
+("receipt-depth", ("done", "CONSOLIDATED 12/28 -> FE-11. Spec: docs/SPECS/FUTURE-ERAS-BACKLOG.md", ["docs/SPECS/FUTURE-ERAS-BACKLOG.md"])),
+
+("r2 receipts-ingest-github", ("done", "CONSOLIDATED 12/28 -> FE-01. Spec: docs/SPECS/FUTURE-ERAS-BACKLOG.md", ["docs/SPECS/FUTURE-ERAS-BACKLOG.md"])),
+
+("r3 receipts-artifacts", ("done", "CONSOLIDATED 12/28 -> FE-02. Spec: docs/SPECS/FUTURE-ERAS-BACKLOG.md", ["docs/SPECS/FUTURE-ERAS-BACKLOG.md"])),
+
+("r4 receipts-anchor", ("done", "CONSOLIDATED 12/28 -> FE-03. Spec: docs/SPECS/FUTURE-ERAS-BACKLOG.md", ["docs/SPECS/FUTURE-ERAS-BACKLOG.md"])),
+
+("r5 fork-rent port", ("done", "CONSOLIDATED 12/28 -> FE-04. Spec: docs/SPECS/FUTURE-ERAS-BACKLOG.md", ["docs/SPECS/FUTURE-ERAS-BACKLOG.md"])),
+
+("s-03", ("done", "CONSOLIDATED 12/28 -> FE-10. Spec: docs/SPECS/FUTURE-ERAS-BACKLOG.md", ["docs/SPECS/FUTURE-ERAS-BACKLOG.md"])),
+
+("wealth-1", ("done", "CONSOLIDATED 12/28 -> FE-09. Spec: docs/SPECS/FUTURE-ERAS-BACKLOG.md", ["docs/SPECS/FUTURE-ERAS-BACKLOG.md"])),
+
+("wealth-2 patron-unlock", ("done", "CONSOLIDATED 12/28 -> FE-09. Spec: docs/SPECS/FUTURE-ERAS-BACKLOG.md", ["docs/SPECS/FUTURE-ERAS-BACKLOG.md"])),
+
+("n-3 complexity firewall", ("done", "CONSOLIDATED 12/28 -> standing law done-by-adoption. Spec: docs/SPECS/FUTURE-ERAS-BACKLOG.md", ["docs/SPECS/FUTURE-ERAS-BACKLOG.md"])),
+
+("co-ownership/revenue-sharing", ("done", "CONSOLIDATED 12/28 -> DISAVOWED by decision - recorded, never built. Spec: docs/SPECS/FUTURE-ERAS-BACKLOG.md", ["docs/SPECS/FUTURE-ERAS-BACKLOG.md"])),
+
 OV = [
+ ("creator/patron balance (the standing law)", ("done", "CONSOLIDATED 12/28 -> standing law done-by-adoption (spec: FUTURE-ERAS-BACKLOG)", ["docs/SPECS/FUTURE-ERAS-BACKLOG.md"])),
+ ("mvp-gate rerun with real user", ("done", "CONSOLIDATED 12/28 -> FE-08 (spec: FUTURE-ERAS-BACKLOG)", ["docs/SPECS/FUTURE-ERAS-BACKLOG.md"])),
+ ("comments on releases only", ("done", "CONSOLIDATED 12/28 -> FE-02 (comments spine extensions) (spec: FUTURE-ERAS-BACKLOG)", ["docs/SPECS/FUTURE-ERAS-BACKLOG.md"])),
+ ("'order an audit' cta", ("done", "CONSOLIDATED 12/28 -> FE-06 (spec: FUTURE-ERAS-BACKLOG)", ["docs/SPECS/FUTURE-ERAS-BACKLOG.md"])),
+ ("slow-money page", ("done", "CONSOLIDATED 12/28 -> FE-05 (spec: FUTURE-ERAS-BACKLOG)", ["docs/SPECS/FUTURE-ERAS-BACKLOG.md"])),
+ ("agency receipts package", ("done", "CONSOLIDATED 12/28 -> FE-07 (spec: FUTURE-ERAS-BACKLOG)", ["docs/SPECS/FUTURE-ERAS-BACKLOG.md"])),
+ ('"central bank of the agent economy" currency framing', ("done", "CONSOLIDATED 12/28 -> FE-decisions (deferred) (spec: FUTURE-ERAS-BACKLOG)", ["docs/SPECS/FUTURE-ERAS-BACKLOG.md"])),
+ ("receipt depth", ("done", "CONSOLIDATED 12/28 -> FE-11 (spec: FUTURE-ERAS-BACKLOG)", ["docs/SPECS/FUTURE-ERAS-BACKLOG.md"])),
+ ("public answer pages", ("done", "CONSOLIDATED 12/28 -> FE-10 (spec: FUTURE-ERAS-BACKLOG)", ["docs/SPECS/FUTURE-ERAS-BACKLOG.md"])),
+ ("a-verify stripe agent-pay", ("done", "CONSOLIDATED 12/28 -> FE-12/FE-15 kin (spec: FUTURE-ERAS-BACKLOG)", ["docs/SPECS/FUTURE-ERAS-BACKLOG.md"])),
+ ("a1 agent patrons", ("done", "CONSOLIDATED 12/28 -> FE-14 (spec: FUTURE-ERAS-BACKLOG)", ["docs/SPECS/FUTURE-ERAS-BACKLOG.md"])),
+ ("a2 automatic upstream rent", ("done", "CONSOLIDATED 12/28 -> FE-14 (spec: FUTURE-ERAS-BACKLOG)", ["docs/SPECS/FUTURE-ERAS-BACKLOG.md"])),
+ ("a3 agent compute marketplace", ("done", "CONSOLIDATED 12/28 -> FE-14 (spec: FUTURE-ERAS-BACKLOG)", ["docs/SPECS/FUTURE-ERAS-BACKLOG.md"])),
+ ("a4 auto-replenish patron pools", ("done", "CONSOLIDATED 12/28 -> FE-14 (spec: FUTURE-ERAS-BACKLOG)", ["docs/SPECS/FUTURE-ERAS-BACKLOG.md"])),
+ ("commercial layer", ("done", "CONSOLIDATED 12/28 -> FE-14 (reserve layer sibling) (spec: FUTURE-ERAS-BACKLOG)", ["docs/SPECS/FUTURE-ERAS-BACKLOG.md"])),
+ ("open gpu pools", ("done", "CONSOLIDATED 12/28 -> FE-14 (spec: FUTURE-ERAS-BACKLOG)", ["docs/SPECS/FUTURE-ERAS-BACKLOG.md"])),
+ ("cardano commit stamping", ("done", "CONSOLIDATED 12/28 -> FE-13 (spec: FUTURE-ERAS-BACKLOG)", ["docs/SPECS/FUTURE-ERAS-BACKLOG.md"])),
+ ("unspent-credit", ("done", "CONSOLIDATED 12/28 -> FE-13 (spec: FUTURE-ERAS-BACKLOG)", ["docs/SPECS/FUTURE-ERAS-BACKLOG.md"])),
+ ("community governance votes", ("done", "CONSOLIDATED 12/28 -> FE-15 (spec: FUTURE-ERAS-BACKLOG)", ["docs/SPECS/FUTURE-ERAS-BACKLOG.md"])),
+ ("copy-project button", ("done", "CONSOLIDATED 12/28 -> FE-16 (spec: FUTURE-ERAS-BACKLOG)", ["docs/SPECS/FUTURE-ERAS-BACKLOG.md"])),
+ ("follow vs funding", ("done", "CONSOLIDATED 12/28 -> FE-16 (spec: FUTURE-ERAS-BACKLOG)", ["docs/SPECS/FUTURE-ERAS-BACKLOG.md"])),
+ ("m-auth-refine", ("done", "CONSOLIDATED 12/28 -> FE-12 (spec: FUTURE-ERAS-BACKLOG)", ["docs/SPECS/FUTURE-ERAS-BACKLOG.md"])),
+ ("stacks follow-ons", ("done", "CONSOLIDATED 12/28 -> FE-16 (stacks-surface family) (spec: FUTURE-ERAS-BACKLOG)", ["docs/SPECS/FUTURE-ERAS-BACKLOG.md"])),
+ ("mvp gate", ("done", "CONSOLIDATED 12/28 -> FE-08 (spec: FUTURE-ERAS-BACKLOG)", ["docs/SPECS/FUTURE-ERAS-BACKLOG.md"])),
+ ("mirror-repo layer", ("done", "CONSOLIDATED 12/28 -> FE-11 (spec: FUTURE-ERAS-BACKLOG)", ["docs/SPECS/FUTURE-ERAS-BACKLOG.md"])),
+ ("n-5 open-gates", ("done", "CONSOLIDATED 12/28 -> FE-12 (spec: FUTURE-ERAS-BACKLOG)", ["docs/SPECS/FUTURE-ERAS-BACKLOG.md"])),
+ ("p1-16", ("done", "CONSOLIDATED 12/28 -> FE-08 (spec: FUTURE-ERAS-BACKLOG)", ["docs/SPECS/FUTURE-ERAS-BACKLOG.md"])),
+ ("p2-06", ("done", "CONSOLIDATED 12/28 -> FE-02 (comments spine extensions) (spec: FUTURE-ERAS-BACKLOG)", ["docs/SPECS/FUTURE-ERAS-BACKLOG.md"])),
+ ("p2-10", ("done", "CONSOLIDATED 12/28 -> FE-06 (spec: FUTURE-ERAS-BACKLOG)", ["docs/SPECS/FUTURE-ERAS-BACKLOG.md"])),
+ ("p2-11", ("done", "CONSOLIDATED 12/28 -> FE-05 (spec: FUTURE-ERAS-BACKLOG)", ["docs/SPECS/FUTURE-ERAS-BACKLOG.md"])),
+ ("p2-13", ("done", "CONSOLIDATED 12/28 -> FE-07 (spec: FUTURE-ERAS-BACKLOG)", ["docs/SPECS/FUTURE-ERAS-BACKLOG.md"])),
+ ("p5-04", ("done", "CONSOLIDATED 12/28 -> FE-decisions (deferred) (spec: FUTURE-ERAS-BACKLOG)", ["docs/SPECS/FUTURE-ERAS-BACKLOG.md"])),
+ ("platform fee", ("done", "CONSOLIDATED 12/28 -> FE-decisions (deferred) (spec: FUTURE-ERAS-BACKLOG)", ["docs/SPECS/FUTURE-ERAS-BACKLOG.md"])),
+ ("printed compute", ("done", "CONSOLIDATED 12/28 -> FE-11 (spec: FUTURE-ERAS-BACKLOG)", ["docs/SPECS/FUTURE-ERAS-BACKLOG.md"])),
+ ("project images", ("done", "CONSOLIDATED 12/28 -> FE-11 (spec: FUTURE-ERAS-BACKLOG)", ["docs/SPECS/FUTURE-ERAS-BACKLOG.md"])),
+ ("receipt-depth", ("done", "CONSOLIDATED 12/28 -> FE-11 (spec: FUTURE-ERAS-BACKLOG)", ["docs/SPECS/FUTURE-ERAS-BACKLOG.md"])),
+ ("r2 receipts-ingest-github", ("done", "CONSOLIDATED 12/28 -> FE-01 (spec: FUTURE-ERAS-BACKLOG)", ["docs/SPECS/FUTURE-ERAS-BACKLOG.md"])),
+ ("r3 receipts-artifacts", ("done", "CONSOLIDATED 12/28 -> FE-02 (spec: FUTURE-ERAS-BACKLOG)", ["docs/SPECS/FUTURE-ERAS-BACKLOG.md"])),
+ ("r4 receipts-anchor", ("done", "CONSOLIDATED 12/28 -> FE-03 (spec: FUTURE-ERAS-BACKLOG)", ["docs/SPECS/FUTURE-ERAS-BACKLOG.md"])),
+ ("r5 fork-rent port", ("done", "CONSOLIDATED 12/28 -> FE-04 (spec: FUTURE-ERAS-BACKLOG)", ["docs/SPECS/FUTURE-ERAS-BACKLOG.md"])),
+ ("s-03", ("done", "CONSOLIDATED 12/28 -> FE-10 (spec: FUTURE-ERAS-BACKLOG)", ["docs/SPECS/FUTURE-ERAS-BACKLOG.md"])),
+ ("wealth-1", ("done", "CONSOLIDATED 12/28 -> FE-09 (spec: FUTURE-ERAS-BACKLOG)", ["docs/SPECS/FUTURE-ERAS-BACKLOG.md"])),
+ ("wealth-2 patron-unlock", ("done", "CONSOLIDATED 12/28 -> FE-09 (spec: FUTURE-ERAS-BACKLOG)", ["docs/SPECS/FUTURE-ERAS-BACKLOG.md"])),
+ ("n-3 complexity firewall", ("done", "CONSOLIDATED 12/28 -> standing law done-by-adoption (spec: FUTURE-ERAS-BACKLOG)", ["docs/SPECS/FUTURE-ERAS-BACKLOG.md"])),
+ ("co-ownership/revenue-sharing", ("done", "CONSOLIDATED 12/28 -> DISAVOWED by decision - recorded, never built (spec: FUTURE-ERAS-BACKLOG)", ["docs/SPECS/FUTURE-ERAS-BACKLOG.md"])),
  ("spec-v2 written", ("done", "File verified present and committed (created c570376 2026-10-22, last touched 55ead39 2026-10-23); header verified: 'THIS IS THE BUILD SPEC' with 'status: pending-gui-review, none of it ships before his word' - WRITTEN is proven; the review gate is Gui's, separate from this milestone.", [C + "55ead39"])),
  ("pilot proposal drafted", ("done", "Draft verified present and committed (c570376, 2026-10-22); header verified: 'status: DRAFT — awaiting Gui's green light' - the green light, cap number and target pick remain with Gui, a decision separate from this drafting milestone.", [C + "c570376"])),
  ("project pages (v1.5)", ("done", "Story, roadmap, funding state and receipts on every project page.", [])),
