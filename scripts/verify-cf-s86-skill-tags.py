@@ -217,8 +217,9 @@ try:
     s, j = req("POST", "/api/milestones/skill-tags", None, body={"projectId": "p_s86", "milestoneId": "x", "skill": "t"})
     check("B2 the X door is session-gated (401 anonymous)", s == 401, f"{s}")
 
+    # mint: propose+claim+note (note covers the no-regression check)
     s, j = req("POST", "/api/agents", C_O, body={"projectId": "p_s86", "agentName": "s86agent",
-                                                "scopes": ["propose", "claim"]})
+                                                "scopes": ["propose", "claim", "note"]})
     token = (j or {}).get("token")
     check("B3 owner agent token minted (scopes propose+claim)", s == 200 and token, f"{s} {str(j)[:120]}")
     if not token: raise SystemExit(1)
@@ -325,10 +326,25 @@ try:
     check("B19 the frozen tag row is UNTOUCHED (row stays live at claim)",
           row == (None,), str(row))
 
-    # B20: the form-post path (the server-rendered chip's X button)
-    s, j = req("POST", "/api/milestones/skill-tags", C_O,
-               form={"projectId": "p_s86", "milestoneId": m1, "skill": "hallmark"})
-    check("B20 form-post X redirects (303) - no JSON dump", s == 303, f"{s} {str(j)[:80]}")
+    # B20: the form-post path (the server-rendered chip's X button). urllib
+    # follows redirects by default: a NoRedirect opener catches the 303 and
+    # proves the redirect WITHOUT the JSON dump landing in a browser.
+    class _NoRedirect(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self, req, fp, code, msg, headers, newurl):
+            return None
+    opener = urllib.request.build_opener(_NoRedirect)
+    data = urllib.parse.urlencode(
+        {"projectId": "p_s86", "milestoneId": m1, "skill": "hallmark"}).encode()
+    r = urllib.request.Request(BASE + "/api/milestones/skill-tags", data=data, method="POST")
+    r.add_header("content-type", "application/x-www-form-urlencoded")
+    r.add_header("cookie", C_O)
+    try:
+        with opener.open(r, timeout=30) as resp:
+            code, final_url = resp.status, resp.geturl()
+    except urllib.error.HTTPError as e:
+        code, final_url = e.code, (e.headers.get("Location") or "")
+    check("B20 form-post X redirects (303) toward the milestone page - no JSON dump",
+          code == 303 and f"/p/{SLUG}/{m1}" in final_url, f"{code} {final_url[:120]}")
     row = db.execute("SELECT removed_at IS NOT NULL FROM milestone_skill_tags"
                      " WHERE milestone_id = ? AND skill = 'hallmark'", (m1,)).fetchone()
     check("B20b the form X landed (history kept, row stays)", row == (1,), str(row))
@@ -354,13 +370,16 @@ try:
     try:
         db.execute("UPDATE milestones SET title = 'nope' WHERE project_id = 'p_s86'")
         spine_guarded = False
-    except sqlite3.OperationalError as e:
+    except (sqlite3.OperationalError, sqlite3.IntegrityError) as e:
+        # RAISE(ABORT) in a trigger surfaces as IntegrityError in Python's
+        # sqlite3 (recorded 12/28 from the first run); OperationalError covers
+        # the older shape. The message names the CF-S22 law either way.
         spine_guarded = "append-only" in str(e).lower()
     check("C1 the milestones spine stays append-only (db-level trigger)", spine_guarded)
     try:
         db.execute("UPDATE milestone_skill_tags SET removed_at = removed_at WHERE 0")
         check("C2 the tag table stays mutable (its own history law)", True)
-    except sqlite3.OperationalError as e:
+    except (sqlite3.OperationalError, sqlite3.IntegrityError) as e:
         check("C2 the tag table stays mutable", False, str(e)[:120])
     rows = db.execute("SELECT COUNT(*) FROM milestone_skill_tags").fetchone()[0]
     check("C3 tag rows never deleted (history rows only grew)",
