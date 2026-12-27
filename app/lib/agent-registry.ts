@@ -163,7 +163,7 @@ export function ownerReassign(a: {
         id: newId("asg"),
         project_id: a.projectId,
         milestone_id: a.milestoneId,
-        agent_token_id: ***
+        agent_token_id: a.agentTokenId,
         agent_name: a.agentName, // denormalized at write time (the record stays honest)
         previous_agent_token_id: a.previousAgentTokenId,
         assigned_by_user_id: a.userId,
