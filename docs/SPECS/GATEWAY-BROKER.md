@@ -37,6 +37,12 @@ time, with defaults driven by cost data:
   Planning that produced nothing visible is still FINE — every real project
   has a graveyard; receipts just make the graveyard countable.
 
+## 3.1 DECIDED (Gui 12/28): pricing basis = MIRROR PROVIDER PUBLISHED RATES
+Gui's ruling: transparent accounting, provider price competition, creator freedom
+(premium models spend credits their budget allows). No aggregator in the loop.
+Rate stamp: each metered request records the provider's published rate + capture
+date; quarterly review re-syncs rates. CF-S60/66 implement accordingly.
+
 ## 4. Model policy per bucket
 - Planning: any model the budget covers (creator choice; premium models allowed).
 - Execution: gateway allowlist per claim tier; premium models allowed for
