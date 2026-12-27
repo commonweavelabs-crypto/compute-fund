@@ -14,13 +14,14 @@ confirmation point, the session-gated read doors, the bell component + its
 session-gated mount, the theme-token CSS law.
 
 Part B: FUNCTIONAL e2e on the served app - the .next-conflict law: a
-junction-sandbox build (prod 8873 is NEVER touched; `next start` is
-read-only on its own sandbox .next), a throwaway DB via CF_DB_PATH seeded
-from schema.sql (the harness-seeds-pre-server law), forged cf_session
-cookies (HMAC over userId.expiry, the CF_AUTH_SECRET family law), the
-tracked DB is os.stat-only, tree-kill-first teardown, junction removed
-with cmd rmdir BEFORE rmtree (a junction rmtree footgun deletes the
-TARGET - never rmtree over one).
+sandbox build of a source copy with HARDLINKED node_modules (a junction
+escapes the Turbopack root and dies - recorded 12/28; prod 8873 is NEVER
+touched; `next start` is read-only on its own sandbox .next), a throwaway
+DB via CF_DB_PATH seeded from schema.sql (the harness-seeds-pre-server
+law), forged cf_session cookies (HMAC over userId.expiry, the
+CF_AUTH_SECRET family law), the tracked DB is os.stat-only, and
+tree-kill-first teardown. The hardlinked sandbox rmtree is copy-safe
+(it only drops link counts - the original node_modules survives).
 
 Exit law: 0 = ALL PASS, 1 = any FAIL.
 """
@@ -192,7 +193,12 @@ server_log = os.path.join(SCRATCH, "server.log")
 build_log = os.path.join(SCRATCH, "build.log")
 
 try:
-    # -- B0: the junction sandbox (source copy + node_modules junction) -------
+    # -- B0: the sandbox (source copy + HARDLINKED node_modules) --------------
+    # node_modules must be a hardlink COPY, never a junction: Turbopack infers
+    # the project root by resolving node_modules' realpath; a junction escapes
+    # the sandbox root and the build dies with a turbopack root-directory error
+    # (recorded 12/28, first harness run). Hardlinks are same-volume fast
+    # copies; the final rmtree only decrements link counts (original safe).
     shutil.copytree(
         APP, SANDBOX,
         ignore=shutil.ignore_patterns(
@@ -200,16 +206,21 @@ try:
     )
     junc = os.path.join(SANDBOX, "node_modules")
     real_nm = os.path.join(APP, "node_modules")
-    if IS_WIN:
-        r = subprocess.run(["cmd", "/c", "mklink", "/J", winpath(junc), winpath(real_nm)],
-                           capture_output=True, text=True)
-        junction_ok = r.returncode == 0 and os.path.isdir(junc)
-    else:
-        os.symlink(real_nm, junc)
-        junction_ok = os.path.isdir(junc)
-    check("B0 junction sandbox built (source copy + node_modules junction)", junction_ok,
-          "" if junction_ok else r.stderr.strip()[:120] if IS_WIN else "symlink failed")
-    if not junction_ok:
+    nm_err = ""
+
+    def _link_copy(src, dst):
+        try:
+            os.link(src, dst)
+        except OSError:
+            shutil.copy2(src, dst)
+
+    try:
+        shutil.copytree(real_nm, junc, ignore=shutil.ignore_patterns(".cache"),
+                        copy_function=_link_copy, symlinks=True)
+    except OSError as e:
+        nm_err = str(e)[:200]
+    check("B0 sandbox built (source copy + hardlinked node_modules)", nm_err == "", nm_err)
+    if nm_err:
         print("FATAL: no sandbox - aborting Part B")
         sys.exit(1)
 
@@ -226,8 +237,19 @@ try:
         build_ok, build_out = False, "TIMEOUT after 600s"
     with open(build_log, "w", encoding="utf-8", errors="replace") as f:
         f.write(build_out)
+    if not build_ok:
+        # persist the log OUTSIDE the scratch dir so a failed run stays debuggable
+        try:
+            keep = os.path.join(os.path.expanduser("~"), "AppData", "Local",
+                                "hermes", "profiles", "qwen", "cache", "scratch",
+                                "cf-s77-build-fail.log")
+            shutil.copyfile(build_log, keep)
+        except OSError:
+            keep = build_log
+    else:
+        keep = build_log
     check("B0b sandbox build EXIT=0 (the gate; prod 8873 untouched)", build_ok,
-          "" if build_ok else "see " + build_log + " tail: " + build_out.strip()[-200:])
+          "" if build_ok else "see " + keep + " tail: " + build_out.strip()[-600:])
     if not build_ok:
         raise SystemExit(1)
 
@@ -278,7 +300,12 @@ try:
     # -- B0e: start the server (next start: read-only on the sandbox .next) ---
     env_srv = {**os.environ, "CF_DB_PATH": DBF, "CF_AUTH_SECRET": SECRET,
                "NEXT_TELEMETRY_DISABLED": "1"}
-    env_srv.pop("STRIPE_SECRET_KEY", None)  # stripeMode() off -> the demo money path
+    # Next.js fills UNDEFINED process.env keys from .env.local (copied into the
+    # sandbox by B0), which carries a real STRIPE_SECRET_KEY. Popping it lets
+    # .env.local RE-INJECT it (stripeMode -> "test", the stripe path, no demo
+    # money). Setting "" (defined-but-empty) survives the fill and
+    # stripeMode() sees falsy -> "off" -> the demo money path this check needs.
+    env_srv["STRIPE_SECRET_KEY"] = ""
     with open(server_log, "w", encoding="utf-8") as lf:
         server = subprocess.Popen(
             f"npx next start -H 127.0.0.1 -p {PORT}", shell=True, cwd=SANDBOX,
@@ -492,14 +519,11 @@ finally:
                 server.wait(timeout=10)
             except subprocess.TimeoutExpired:
                 server.kill()
-    # THE JUNCTION FOOTGUN: remove the junction ITSELF (cmd rmdir) BEFORE any
-    # rmtree - an rmtree over a junction can walk into the TARGET and delete
-    # the real node_modules. Junction first, tree second. Never the reverse.
-    junc = os.path.join(SANDBOX, "node_modules")
-    if IS_WIN and os.path.isdir(junc) and not os.path.isfile(junc):
-        subprocess.run(["cmd", "/c", "rmdir", winpath(junc)], capture_output=True)
+    # node_modules is a HARDLINK COPY (B0) - rmtree over hardlinks only drops
+    # the copies; the original tree only loses link counts. No junction to
+    # unlink first (the old junction footgun is gone with the junction).
     shutil.rmtree(SCRATCH, ignore_errors=True)
-    print("cleanup: server tree-killed; junction rmdir'd before rmtree; scratch removed")
+    print("cleanup: server tree-killed; sandbox removed (hardlinks are copy-safe)")
 
 failed = [n for n, ok, _ in RESULTS if not ok]
 print(f"\n{len(RESULTS) - len(failed)}/{len(RESULTS)} checks passed"
