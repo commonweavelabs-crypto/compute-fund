@@ -35,6 +35,7 @@ function ProjectPageInner({ slug }: { slug: string }) {
           name: d.name,
           one: d.one_liner ?? "",
           tags: [d.status ?? "active"].map((s: string) => (s === "active" ? "LIVE" : s)),
+          license: (d.license ?? null) as string | null,
           raised_usd: d.funded_usd ?? 0,
           goal_usd: Number(d.budget_credits) || 500,
           tiers: [25, 100, 500],
@@ -120,6 +121,17 @@ function ProjectPageInner({ slug }: { slug: string }) {
         <section className="orgrow">
           <span className="orgby">by</span>
           <OrgChip org={org} />
+          {live && live.license ? (
+            <a
+              className="licchip"
+              href={`https://spdx.org/licenses/${live.license.toUpperCase()}.html`}
+              target="_blank"
+              rel="noopener noreferrer"
+              title="Project license (auto-recorded at import)"
+            >
+              {live.license.toUpperCase()}
+            </a>
+          ) : null}
         </section>
 
         {/* the QUESTION */}

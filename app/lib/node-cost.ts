@@ -25,7 +25,7 @@ export type NodeCostProfile = {
 export function nodeCostProfile(): NodeCostProfile | null {
   const override = (process.env.CF_NODE_COST_PROFILE_FILE || "").trim();
   const candidates: string[] = override
-    ? [isAbsolute(override) ? override : resolve(process.cwd(), override)]
+    ? [isAbsolute(override) ? override : resolve(/*turbopackIgnore: true*/ process.cwd(), override)]
     : [resolve(process.cwd(), "node-cost-profile.json")];
   for (const p of candidates) {
     try {
