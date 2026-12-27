@@ -2,15 +2,17 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { readFileSync } from "fs";
 import { requireAdmin } from "../../../../../lib/admin";
-import { scanDocs, renderMarkdown } from "../../../../../lib/doc-library";
+import { docById, renderMarkdown } from "../../../../../lib/doc-library";
 
 // CF-S44: click-to-render. The id is OPAQUE (sha256-16 of the relpath - the
-// spec's 'no API exposure of raw file paths' law): the id format is validated
-// BEFORE lookup, unknown id = notFound, and the fs path comes ONLY from the
-// server-side scan (never from user input - path traversal is structurally
-// impossible). The read + render happen at request time; HTML out
-// (escape-first renderer - injection-safe by construction). The CF-S15 ONE
-// gate: anon AND non-admin both notFound (the spec zero-footprint law).
+// spec's 'no API exposure of raw file paths' law). CF-S70 (B.1): the id
+// format-validate + scan-find law is ONE SOURCE - lib/doc-library's docById
+// (the route used to re-implement it inline; the view route now imports it).
+// Unknown/invalid id = notFound; the fs path comes ONLY from the server-side
+// scan (never user input - path traversal is structurally impossible). The
+// read + render happen at request time; HTML out (escape-first renderer -
+// injection-safe by construction). The CF-S15 ONE gate: anon AND non-admin
+// both notFound (the spec zero-footprint law).
 export const instant = false;
 
 export default async function DocViewPage({
@@ -21,8 +23,7 @@ export default async function DocViewPage({
   const gate = await requireAdmin();
   if ("error" in gate) notFound();
   const { id } = await params;
-  if (!/^[0-9a-f]{16}$/.test(id)) notFound();
-  const doc = scanDocs().find((d) => d.id === id);
+  const doc = docById(id); // the ONE SOURCE law: format-validate BEFORE lookup
   if (!doc) notFound();
   let html = "";
   try {

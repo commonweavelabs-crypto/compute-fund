@@ -31,7 +31,9 @@ type LogData = {
 // CF-S50: 'update_page' joins the mint-time scopes (default OFF at mint, the
 // ask_decision precedent): the page-editing door is the owner's prerogative
 // verb - scope at mint + the verified-owner law gate it at the door.
-const SCOPES = ["propose", "claim", "close", "note", "ask_decision", "update_page"] as const;
+// CF-S70 (B.3): the scope list is ONE SOURCE (lib/agent-scopes.ts) - this
+// mint-page checkbox mirror imports it (the alias keeps the local name).
+import { AGENT_SCOPES as SCOPES } from "../../../lib/agent-scopes";
 
 export default function AgentsPage() {
   const [me, setMe] = useState<Me>(null);

@@ -2,6 +2,9 @@ import { NextResponse } from "next/server";
 import { randomBytes, createHash } from "node:crypto";
 import { db, newId, insertAgentToken, activeAgentTokenForPair, agentTokensForUser } from "../../../../lib/db";
 import { currentUser } from "../../../../lib/auth";
+// CF-S70 (B.3): the scope list is ONE SOURCE (lib/agent-scopes.ts); the
+// alias keeps this route's local name (usage sites untouched).
+import { AGENT_SCOPES as WRITE_SCOPES } from "../../../../lib/agent-scopes";
 
 // CF-S13 step 1 (docs/SPECS/MCP-SPEC-COMPUTE-FUND.md section 4 token law +
 // section 8 build order): agent tokens are the ID badges an owner's agents
@@ -21,7 +24,8 @@ import { currentUser } from "../../../../lib/auth";
 //   append-only receipt + event rows. Credential issuance follows the
 //   virtual_keys precedent (no compute receipt - the receipts table is the
 //   compute spine: model/tokens/cost are NOT NULL there).
-const WRITE_SCOPES = ["propose", "claim", "close", "note", "ask_decision", "update_page"] as const; // CF-S50: update_page joins (the mint route's AGENT_SCOPES sibling - the page-editing verb)
+// The write-scope list itself lives in lib/agent-scopes.ts (ONE SOURCE,
+// CF-S70 B.3) - imported above as WRITE_SCOPES.
 
 export async function GET() {
   const user = await currentUser();

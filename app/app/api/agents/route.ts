@@ -2,6 +2,11 @@ import { NextResponse } from "next/server";
 import { randomBytes, createHash } from "node:crypto";
 import { db, newId, insertAgentToken, agentTokensForUser, activeAgentToken } from "../../../lib/db";
 import { currentUser } from "../../../lib/auth";
+// CF-S70 (B.3): the scope list is ONE SOURCE (lib/agent-scopes.ts) - the
+// re-export keeps this route's public surface identical.
+import { AGENT_SCOPES } from "../../../lib/agent-scopes";
+
+export { AGENT_SCOPES };
 
 // CF-S13 build step 1 (MCP spec §4, the token law): agent identity.
 //   GET  /api/agents          - list the signer's tokens (metadata only; hashes never leave)
@@ -10,8 +15,7 @@ import { currentUser } from "../../../lib/auth";
 // exactly once, in the mint response; only its SHA-256 hash is stored.
 // Scopes default OFF: read is always on; propose/claim/close/note/ask_decision/update_page
 // must be granted explicitly by the owner. One ACTIVE token per (project, agent).
-
-export const AGENT_SCOPES = ["propose", "claim", "close", "note", "ask_decision", "update_page"] as const; // CF-S35 step 3: the agent-stall scope (spec V3-24); CF-S50: update_page joins (the owner's prerogative verb - PROJECT-PAGE-BLUEPRINT owner view)
+// The scope list itself lives in lib/agent-scopes.ts (ONE SOURCE, CF-S70 B.3).
 
 export async function GET() {
   const user = await currentUser();

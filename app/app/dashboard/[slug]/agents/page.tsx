@@ -12,8 +12,10 @@
 // /api/dashboard/<slug>/agents carries the same law). Client-rendered shell:
 // the API contract carries the payload (DOM-level rendering is browser-lane).
 import { useCallback, useEffect, useState } from "react";
-
-const SCOPES = ["propose", "claim", "close", "note", "ask_decision", "update_page"] as const; // the mint route's AGENT_SCOPES (mirrored for the checkboxes; the server validates); CF-S50: update_page joins
+// CF-S70 (B.3): the scope list is ONE SOURCE (lib/agent-scopes.ts) - the
+// checkbox mirror imports it (the alias keeps the local name; a plain const
+// array is client-safe). The server validates regardless.
+import { AGENT_SCOPES as SCOPES } from "../../../../lib/agent-scopes";
 
 type Badge = {
   id: string;

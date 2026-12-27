@@ -2,9 +2,9 @@
 // map + the explainer video + the one-page PDF + the manifest facts. The
 // artifacts are committed under app/public/engine/ (published by
 // scripts/engine-map-regen.py; the manifest is the honest record of what they
-// are - produced_at, source_git, per-artifact sha256). The admin doc library
-// placement rides CF-S44 (open row) - until then this page is the public home
-// of the map (honest absence, stated on the page).
+// are - produced_at, source_git, per-artifact sha256). CF-S70 (I-6): the map
+// also lives in the admin doc library (CF-S44, done) - this page stays the
+// public home of the map (the stale open-row copy is gone).
 import fs from "node:fs";
 import path from "node:path";
 import Link from "next/link";
@@ -84,8 +84,8 @@ export default function EnginePage() {
             <a href="/engine/map.png">map.png</a> / <a href="/engine/map.svg">map.svg</a> - static exports
           </p>
           <p className="engine-absent">
-            the admin doc library placement rides CF-S44 (open row) - until
-            then this page is the public home of the map (honest absence).
+            the map also lives in the admin doc library (CF-S44, done) - this
+            page stays the public home of the map.
           </p>
         </div>
       </div>
