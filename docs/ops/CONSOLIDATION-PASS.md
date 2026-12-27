@@ -63,7 +63,7 @@ Law: no wave ends in silence; no gap becomes a lost note; the report is the wave
 
 ## PASS -> SKILL MAP (Gui order 12/27: the milestone names its skill; coordinator fills the gaps)
 - SECURITY/ADVERSARIAL pass -> bughunter-kit (installed: skills/software-development/bughunter-kit, 88-skill red-team bundle, MIT 41K stars)
-- UNSLOPIFY pass -> antislop family (antislop-ui/layoutmobile/human/core) + design-token contrast checks
+- UNSLOPIFY pass -> antislop family (antislop-ui/layoutmobile/human/core) + heydamir/unslop one-command polish (CC-BY 34.1K, imported 12/27) + design-token contrast checks (the two are complementary: antislop = codegen-time law; unslop = post-hoc 9-step polish pass)
 - DEBUG pass -> systematic-debugging (4-phase root cause), e2e scripts/verify-* harness first
 - INTEGRATION/MERGE pass -> sequential one-milestone-per-commit + CF's verify scripts as gate
 - RENDER/VIDEO edits -> ffmpeg-skill (imported; render-lane edits become one-call checked ops)
