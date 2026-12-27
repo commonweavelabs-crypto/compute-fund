@@ -12,7 +12,7 @@ import subprocess, time, glob, os, json, urllib.request, re, subprocess as sp
 
 SANDBOX = "C:/Users/Guilherme/AppData/Local/hermes/projects/compute-fund-quinn"
 RUNLOGS = "C:/Users/Guilherme/AppData/Local/hermes/projects/compute-fund-QUINN-RUNLOG-*.md"
-IDLE_MIN = 30  # Gui 2026-12-23: never idle > 20-30 min
+IDLE_MIN = 15.0  # Gui 2026-12-23: never idle > 20-30 min
 RESUME_CMD = [
     os.environ.get("HERMES_BIN", "C:/Users/Guilherme/AppData/Local/hermes/bin/hermes.exe"),
     "-p", "qwen", "chat", "-q",
@@ -98,6 +98,36 @@ def brain_idle_min():
     except Exception: pass
     return None
 
+
+def alert(content, tg=True):
+    if os.environ.get("WD_TEST_MODE"):   # tests: never touch prod dirs
+        return
+    """v6.2: (1) writes an alert file for the coordinator-cron reader;
+    (2) TELEGRAM-PINGS Gui instantly via the Quinn bot (direct Bot API) -
+    no waiting for any second scheduler. Token read at runtime, never logged."""
+    import datetime as _dt
+    d = "C:/Users/Guilherme/vox_work/qwen4/watchdog-ALERTS"
+    os.makedirs(d, exist_ok=True)
+    fn = os.path.join(d, "alert-" + _dt.datetime.now().strftime("%Y%m%d-%H%M%S") + ".txt")
+    open(fn, "w").write(time.strftime("%Y-%m-%d %H:%M") + " | " + content[:500])
+    try:
+        _tok = ""
+        _env = "C:/Users/Guilherme/AppData/Local/hermes/profiles/qwen/.env"
+        with open(_env, encoding="utf-8", errors="replace") as _f:
+            for _l in _f:
+                if _l.startswith("TELEGRAM_BOT_TOKEN="):
+                    _tok = _l.split("=", 1)[1].strip(); break
+        if _tok and tg:
+            _req = urllib.request.Request(
+                "https://api.telegram.org/bot" + _tok + "/sendMessage",
+                data=json.dumps({"chat_id": 6711292358,
+                                 "text": "QWEN WATCHDOG: " + content[:350]}).encode(),
+                headers={"Content-Type": "application/json"})
+            urllib.request.urlopen(_req, timeout=15)
+    except Exception:
+        pass
+
+
 def main():
     for p in glob.glob(RUNLOGS):
         try: t = open(p, encoding="utf-8", errors="replace").read()
@@ -105,22 +135,26 @@ def main():
         if "ALL-MILESTONES-CLAIMED-DONE" in t or "GOAL-COMPLETE" in t:
             # v5.5: handoff delivered ONCE (state file), then silent - 10-min ticks
             # must never repeat the line. Delivered + processed 2026-12-27.
-            import os
             sent = "C:/Users/Guilherme/vox_work/qwen4/.watchdog-handoff-delivered"
+            if os.environ.get("WD_TEST_MODE"): sent += ".test"
             if not os.path.exists(sent):
                 open(sent, "w").write(time.strftime("%Y-%m-%d %H:%M"))
-                print("QWEN_HANDOFF: completion marker in the runlog - build waves exhausted; coordinator owns the next action (consolidation pass). Watchdog self-dismantled by design.")
+                alert("QWEN_HANDOFF: completion marker in the runlog - build waves exhausted; coordinator owns the next action (consolidation pass). Watchdog self-dismantled by design.")
             return
 
-    acts = []
-    lg = sorted(glob.glob(RUNLOGS), key=os.path.getmtime)
-    if lg: acts.append(os.path.getmtime(lg[-1]))
     try:
-        ct = sp.run(["git", "-C", SANDBOX, "log", "-1", "--format=%ct"], capture_output=True, text=True, timeout=20)
-        if ct.stdout.strip().isdigit(): acts.append(int(ct.stdout.strip()))
-    except Exception: pass
-    if not acts: return  # silent: nothing measurable
-    idle = (time.time() - max(acts)) / 60.0
+        idle = brain_idle_min()
+    except Exception:
+        idle = None
+    if idle is None:
+        lg = sorted(glob.glob(RUNLOGS), key=os.path.getmtime)
+        acts = [os.path.getmtime(lg[-1])] if lg else []
+        try:
+            ct = sp.run(["git", "-C", SANDBOX, "log", "-1", "--format=%ct"], capture_output=True, text=True, timeout=20)
+            if ct.stdout.strip().isdigit(): acts.append(int(ct.stdout.strip()))
+        except Exception: pass
+        if not acts: return  # silent: nothing measurable
+        idle = (time.time() - max(acts)) / 60.0
     loaded, up = engine_loaded()
     # SPIN SIGNAL (v5.1): gate-probe/no-commit replies in the last hour + stale
     # commit = polite-loop escalation (NOT plain idle)
@@ -172,7 +206,7 @@ def main():
             alive = pr.poll() is None
             resumed = alive
             if not alive:
-                print(f"QWEN_RESUME_SPAWN_DIED rc={pr.returncode} - see watchdog_resume.log; COORDINATOR: resume manually")
+                alert(f"QWEN_RESUME_SPAWN_DIED rc={pr.returncode} - see watchdog_resume.log; COORDINATOR: resume manually")
         except Exception as e:
             print("RESUME_SPAWN_ERR", str(e)[:80])
 
@@ -183,9 +217,9 @@ def main():
     except Exception: pass
     if warmed and resumed:
         sg = signals()
-        sg = signals()
-        print(f"QWEN_IDLE_WARM_RESUMED idle={int(idle)}min warm=true resume_alive={resumed} | SIGNALS commit=[{sg['commit']}] gpu={sg['gpu']} alive={sg['sessions_alive']} brain={sg['last_brain_msg']}")
+        alert(f"QWEN_IDLE_WARM_RESUMED idle={int(idle)}min warm=true resume_alive={resumed} | SIGNALS commit=[{sg['commit']}] gpu={sg['gpu']} alive={sg['sessions_alive']} brain={sg['last_brain_msg']}", tg=False)
     else:
-        print(f"QWEN_STALL idle={int(idle)}min engine_loaded={loaded} engine_up={up} warm_failed={not warmed} last_commit={last} - COORDINATOR INTERVENTION NEEDED")
+        alert(f"QWEN_STALL idle={int(idle)}min engine_loaded={loaded} engine_up={up} warm_failed={not warmed} last_commit={last} - COORDINATOR INTERVENTION NEEDED")
 
-main()
+if __name__ == "__main__":
+    main()
