@@ -38,7 +38,7 @@ if drv.exists():
     chk("driver reads CF_SKIP_GATED", "CF_SKIP_GATED" in code)
     chk("driver reads CF_POLL_S", "CF_POLL_S" in code)
     chk("driver never stores the token (env only)", "CF_AGENT_TOKEN:?" in code and "token-file" not in code)
-    r = subprocess.run(["bash", "-n", str(drv).replace("\\", "/")], capture_output=True, text=True, shell=False)
+    r = subprocess.run(["bash", "-n", drv.name], cwd=str(drv.parent), capture_output=True, text=True, shell=False)
     chk("bash -n parses driver", r.returncode == 0, r.stderr[:120])
 
 print(f"CF-S63 verify: {len(fails)} failures")
