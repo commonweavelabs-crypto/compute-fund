@@ -35,6 +35,8 @@ import {
   milestoneSpendRollup,
 } from "../../../../lib/db";
 import { milestonesFor } from "../../../../lib/milestones";
+// CF-S86: the skill-tag chips on the card (typed records, ONE SOURCE read).
+import { skillTagsFor } from "../../../../lib/skill-tags";
 import { milestoneCommentsFor } from "../../../../lib/comments";
 import { currentUser } from "../../../../lib/auth";
 
@@ -230,6 +232,15 @@ export default async function MilestoneFullPage({
   const outputs = history
     .flatMap((t) => jsonList(t.outputs))
     .filter(Boolean);
+  // CF-S86: the card's skill-tag chips (typed records; live = the chips,
+  // removed = the change trail rendered as history - no silent loses).
+  const tags = station ? skillTagsFor(mid) : [];
+  const liveTags = tags.filter((t) => t.removed_at === null);
+  const removedTags = tags.filter((t) => t.removed_at !== null);
+  const preClaim = ["planned", "community-proposal"].includes(
+    String(station?.to_state ?? station?.state ?? ""),
+  );
+  const viewer = await currentUser();
 
   return (
     <main style={{ maxWidth: 860, margin: "0 auto", padding: "32px 20px 64px", lineHeight: 1.55 }}>
@@ -303,6 +314,61 @@ export default async function MilestoneFullPage({
           </p>
         </section>
       )}
+
+      {/* -- CF-S86: the skill-tag chips (the Facebook-tag shape) ------------- */}
+      {station && (() => {
+        const isOwner = viewer && (viewer as { id: string }).id === project.owner_id;
+        return (
+          <section style={card}>
+            <h2 style={h2}>Skill tags (advisory)</h2>
+            {liveTags.length === 0 && removedTags.length === 0 ? (
+              <p className="mono" style={{ ...mono, color: "var(--fg-muted, #6b6353)" }}>
+                no skill tags (an open field, never required - tags verify nothing, the proof
+                harness still verifies the work)
+              </p>
+            ) : (
+              <p>
+                {liveTags.map((t) => (
+                  <span
+                    key={t.id}
+                    style={{
+                      border: "1px solid var(--border, #d8d2c4)", borderRadius: 999,
+                      padding: "2px 10px", marginRight: 6, display: "inline-block", marginBottom: 4,
+                    }}
+                  >
+                    {t.skill}
+                    {isOwner && preClaim && (
+                      <form method="post" action="/api/milestones/skill-tags" style={{ display: "inline", marginLeft: 4 }}>
+                        <input type="hidden" name="projectId" value={project.id} />
+                        <input type="hidden" name="milestoneId" value={mid} />
+                        <input type="hidden" name="skill" value={t.skill} />
+                        <button
+                          type="submit"
+                          aria-label={`remove skill tag ${t.skill}`}
+                          title="X out this tag (owner, pre-claim only)"
+                          style={{ background: "none", border: "0", cursor: "pointer", padding: "0 2px" }}
+                        >
+                          ×
+                        </button>
+                      </form>
+                    )}
+                  </span>
+                ))}
+                {removedTags.length > 0 && (
+                  <span className="mono" style={{ ...mono, color: "var(--fg-muted, #6b6353)" }}>
+                    X-ed (change trail): {removedTags.map((t) => t.skill).join(", ")}
+                    {!preClaim ? " (frozen at claim - the X-ed set is the record)" : ""}
+                  </span>
+                )}
+              </p>
+            )}
+            <p className="mono" style={{ ...mono, margin: "6px 0 0", color: "var(--fg-muted, #6b6353)" }}>
+              recommendations are advisory forever: agents use their own judgment - a tag never
+              constrains or proves anything; the set freezes at claim (suggested tools at authoring time).
+            </p>
+          </section>
+        );
+      })()}
 
       {/* -- RUN TIME + TOKENS stamps (the CF-S34 ONE SOURCE, rendered) ----- */}
       {(() => {

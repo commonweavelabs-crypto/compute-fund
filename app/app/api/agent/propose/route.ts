@@ -4,6 +4,9 @@ import {
   beginAgentWrite, withProjectWriteLock, receiptedWrite,
   strField, strArrayField, numField,
 } from "../../../../lib/agent-api";
+// CF-S86: the optional skill_recs field (spec MILESTONE-SKILL-TAGS.md) -
+// validation + typed-record insertion live in ONE SOURCE (lib/skill-tags).
+import { validateSkillRecs, makeSkillTagRecs, insertSkillTags } from "../../../../lib/skill-tags";
 
 // CF-S13 step 2 (MCP spec sections 3/5 + section 8 build order): propose a
 // milestone. An agent appends a STATION to a project's milestone spine:
@@ -28,6 +31,10 @@ export async function POST(req: Request) {
   const questionList = strArrayField(body, "question_list", errors, { max: 500, maxItems: 50 });
   const budgetClaimed = numField(body, "budget_claimed", errors, { min: 0, max: 1e9 }) ?? 0;
   const falsifiedBy = strField(body, "falsified_by", errors, { max: 2000 });
+  // CF-S86 (MILESTONE-SKILL-TAGS.md sec 1/5): the OPTIONAL skill_recs field -
+  // open, not required; advisory forever, tags verify nothing. Typed records
+  // (skill/added_by/added_at/removed_at) land via lib/skill-tags.
+  const skillRecs = validateSkillRecs(body, errors);
   if (errors.length) return NextResponse.json({ errors }, { status: 422 });
 
   const state = project.claimed === 0 ? "community-proposal" : "planned";
@@ -57,6 +64,8 @@ export async function POST(req: Request) {
           author_user_id: auth.userId,
           author_agent_name: auth.agentName,
         });
+        insertSkillTags(project.id, milestoneId,
+          makeSkillTagRecs(skillRecs, auth.agentName ?? `user:${auth.userId}`));
         insertMilestoneTransition({
           id: newId("mtr"),
           milestone_id: milestoneId,

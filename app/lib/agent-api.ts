@@ -279,7 +279,9 @@ export function receiptedWrite(opts: {
   // owner-human door vocabulary HERE only - never a token scope (spec V3-28:
   // reassignment is the owner's prerogative, V3-27; the door is session-owner
   // gated, so the widened verb can never ride the token path either).
-  verb: WriteVerb | "cancel" | "reassign";
+  // CF-S86: 'skill-tag' joins the same owner-human door (the pre-claim X
+  // mutation of MILESTONE-SKILL-TAGS.md - receipted, never a token scope).
+  verb: WriteVerb | "cancel" | "reassign" | "skill-tag";
   // CF-S28: the community voice path rides the SAME single write path -
   // tokenId null = the human/system receipts law (the schema comment:
   // "NULL = human/system path"). The agent path always passes its token id

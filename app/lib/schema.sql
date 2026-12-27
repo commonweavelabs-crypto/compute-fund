@@ -571,3 +571,24 @@ CREATE TABLE IF NOT EXISTS budget_buckets (
   created_at     TEXT NOT NULL DEFAULT (datetime('now')),
   updated_at     TEXT                         -- the last re-split / top-up stamp (NULL = never touched)
 );
+
+-- CF-S86 (spec of record: docs/SPECS/MILESTONE-SKILL-TAGS.md): the milestone
+-- skill tags - OPTIONAL, ADVISORY, never validated for existence (the spec's
+-- own "recommendations are opinions" law; no tags = an acceptable row).
+-- NOT a spine table (the budget_buckets + notifications precedent): the CF-S22
+-- DB-level append-only triggers guard receipts/milestone_transitions/
+-- milestones, and a tag row IS its own edit history - the typed record shape
+-- of the spec is the row itself, {skill, added_by, added_at, removed_at};
+-- deleting a tag = setting removed_at (the X button), the row stays (no
+-- silent loses, the change trail law). milestone_id carries NO FK clause
+-- (the milestone_comments precedent); tags lock at claim by endpoint state
+-- gate (only planned/community-proposal stations are X-able pre-claim).
+CREATE TABLE IF NOT EXISTS milestone_skill_tags (
+  id TEXT PRIMARY KEY,            -- stg_ + uuid (newId)
+  milestone_id TEXT NOT NULL,     -- the spine station (msn_); ledger rows carry none - honest absence
+  project_id TEXT NOT NULL REFERENCES projects(id),
+  skill TEXT NOT NULL,            -- the recommended skill/tool identifier (advisory string)
+  added_by TEXT NOT NULL,         -- actor: the proposing agent's name or the owner's identity
+  added_at TEXT NOT NULL,         -- ISO-8601 UTC
+  removed_at TEXT                 -- the X (untag) stamp; NULL = live tag; the row IS the history
+);

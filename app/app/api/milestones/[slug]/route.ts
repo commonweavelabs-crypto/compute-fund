@@ -1,5 +1,9 @@
 import { NextResponse } from "next/server";
 import { milestonesFor, type MilestoneRow } from "../../../../lib/milestones";
+// CF-S86: the skill tags ride the card payload per station (ONE SOURCE read
+// in lib/skill-tags; ledger rows carry none - honest absence, the ledger is
+// the manual path).
+import { attachSkillRecs } from "../../../../lib/skill-tags";
 
 // CF-S12 step 2: this route now serves TWO additive payloads over one ledger read:
 //   1. the milestone-CARDS payload (unchanged, CF-S08): { source, rows }
@@ -78,7 +82,7 @@ function transitFor(slug: string): TransitPayload {
   const m = milestonesFor(slug);
   const empty: TransitPayload = { stations: [], counts: {}, updated_at: new Date(now).toISOString() };
   if (!m) return empty;
-  const stations = m.rows.map(r => rowToStation(r, m.source));
+  const stations = attachSkillRecs(m.rows.map(r => rowToStation(r, m.source))) as Station[];
   const counts: Record<string, number> = {};
   for (const s of stations) counts[s.state] = (counts[s.state] ?? 0) + 1;
   const payload: TransitPayload = { stations, counts, updated_at: new Date(now).toISOString() };

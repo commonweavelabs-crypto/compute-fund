@@ -599,6 +599,7 @@ export const MCP_TOOLS: McpTool[] = [
         intent: { type: "string", description: "What the work is for (max 4000)." },
         done_criteria: { type: "string", description: "How delivery is judged (max 2000)." },
         question_list: { type: "array", items: { type: "string" }, description: "Optional: the questions inside (max 50 items, 500 chars each)." },
+        skill_recs: { type: "array", items: { type: "string" }, description: "Optional (CF-S86, MILESTONE-SKILL-TAGS.md): up to 10 skill/tool suggestions for executing this milestone (80 chars each). ADVISORY by law: tags verify nothing, the proof harness still verifies the work. The owner may X them out pre-claim; the set freezes at claim." },
         budget_claimed: { type: "number", description: "Optional: credits the milestone needs (0..1e9, default 0; no money moves today - Phase 4)." },
         falsified_by: { type: "string", description: "Optional: the milestone's own falsification criterion (max 2000)." },
       },
