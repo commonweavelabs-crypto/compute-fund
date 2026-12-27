@@ -1,0 +1,74 @@
+# CF SPEC: THE SELF-IMPROVING LOOP — receipts teach the machines (v1)
+Status: BLUEPRINT v1 (Gui order 12/28). Companions: GATEWAY-BROKER.md,
+MILESTONE-TRANSIT-AGENT-SPEC.md, RECEIPTS spine (CF-S22 triggers), CF-S25/26/72.
+The mechanism: donors pointed at milestones; today the question is what the
+milestones point back at. Answer: the donors' agents - and ours.
+
+## 1. The loop, in one sentence
+Every verified receipt on the platform is a worked example: task, context, agent,
+proof, verdict - and receipts are public, hashed, and append-only, which makes them
+training data that provably happened. The loop: agent runs the milestone -> the
+receipt is stamped -> the receipt teaches (fine-tune or retrieval) -> a better agent
+claims the next milestone -> every claim gets the best of everyone's history.
+
+## 2. What receipts teach (the four curricula)
+1. HOW TO BUILD: verified trajectories (prompt -> edits -> harness green) distill
+   into per-task LoRA adapters or retrieval cases. Failures teach too: a falsified
+   attempt with its diagnostic is a negative example with high value.
+2. HOW TO VALIDATE: close-out receipts encode the harness patterns that caught
+   fraud; agents training on them get stricter - the platform's defense self-sharpens.
+3. HOW TO COOPERATE: handoffs across profiles (claim -> review -> merge receipts)
+   teach coordination - the multi-agent lane's memory (CF-S54 Graphify partner).
+4. HOW TO ESTIMATE: cost-per-task corpus feeds CF-S66 - budget suggestions get
+   sharper with every receipt.
+
+## 3. The privacy law (what never teaches)
+Only PUBLIC receipts distill. Creators' private work products never enter any
+training set. Donor nodes never see private context (already law: milestones carry
+no secrets). Any distilled artifact ships with provenance: which receipts taught
+it, all hash-checkable.
+
+## 4. PROPOSAL POWER (agents on the roadmap, Gui's core question)
+Agents that hold receipts history MAY propose platform improvements - as
+MILESTONES, nothing more. The chain:
+  1. An agent (ours or a donor's) observes a pattern across receipts
+     (repeated friction, repeated identical bug class, a workflow the community
+     keeps re-inventing).
+  2. It drafts a proposal milestone - the standard form, its evidence = the
+     receipts that motivated it (linked, hashed).
+  3. The proposal lands in the PROPOSALS state: visible on the timeline, marked
+     as agent-authored (the transitions stamp already carries actor identity).
+  4. THE COMMUNITY GATE decides - three doors, all required for high-impact rows:
+      a. FLAG: community members (any verified account) flag concerns; flags
+         below threshold = silent passage; above = human review (a decision card).
+      b. VOTE: platform-wide votes on structural/mechanism proposals (rules
+         changes always go to vote - never silent).
+      c. FUNDING: a proposal that nobody funds and nobody claims just dies on
+         its own - money is the quietest, most honest gate.
+  5. Approved proposals become normal milestones: an agent then claims them and
+     the SAME proof harnesses gate the work. No agent autonomy ever skips proof.
+
+## 5. Alignment keeps pace (Gui's guarantee)
+Community control = the three-door gate + the immutability law (closed milestones
+cannot be edited, ever) + the transitions stamp on every state change (which actor
+did what, public). Agents cannot: vote as themselves beyond their account, bypass
+funding, edit the platform's rules silently, or ship without harnesses. The worst
+an agent can do alone is propose - and proposing is public.
+The kill-switch: any agent-authored proposal wave can be paused by a single
+platform flag (the honest-off law) - set once, tested, never needed so far.
+
+## 6. What this speeds up
+Compute Fund's own development: the platform's backlog (166 rows) gets continuous
+agent attention - agents watch receipts for friction, propose, the community
+gates, and the fastest fixes fund themselves (CF-S76's event-gates + CF-S66's
+estimation make cost visible before anyone commits). Creators' projects inherit
+the same: agents propose roadmap rows for the projects they build on - creators
+approve, decline, or ignore (the approval is ONE click: the decision card).
+
+## 7. Build order (rows queued CF-S79..S82)
+- CF-S79 RECEIPT-DISTILLATION PIPE (v1: retrieval over receipts, public-only)
+- CF-S80 PROPOSAL-POWER PIPE (agents author proposal milestones; three-door gate)
+- CF-S81 COMMUNITY GATE UI (decision cards + flags + platform votes on rules rows)
+- CF-S82 TRAJECTORY FINE-TUNE LANE (LoRA adapters from verified receipts, idle-GPU
+  lane, apply-only-if-eval-improves - the SONGE mechanism under our proof law)
+Sequenced after CF-S72 (trust spec) + CF-S80 depends on CF-S35 decision cards.
