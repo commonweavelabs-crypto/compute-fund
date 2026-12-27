@@ -1,0 +1,41 @@
+[2026-12-27T22:36:40Z] event-gates run: users=40 revenue_usd=75.00 (donations real cents=7500) receipts_spend_usd=0.0045
+[2026-12-27T22:36:40Z] GATE users-1k: users=40 threshold>=1000 state=PENDING action=ads posture revisit
+[2026-12-27T22:36:40Z] GATE users-10k: users=40 threshold>=10000 state=PENDING action=growth review
+[2026-12-27T22:36:40Z] GATE revenue-1k: revenue_usd=75 threshold>=1000 state=PENDING action=pricing review
+[2026-12-27T22:36:40Z] GATE revenue-10k: revenue_usd=75 threshold>=10000 state=PENDING action=paid-campaigns + raise posture
+[2026-12-27T22:36:40Z] event-gates end: 0 gate(s) crossed
+[2026-12-27T22:36:41Z] event-gates run: users=1001 revenue_usd=1001.50 (donations real cents=100150) receipts_spend_usd=0.0000
+[2026-12-27T22:36:41Z] table absent: receipts - its metric = honest 0
+[2026-12-27T22:36:41Z] GATE users-1k: users=1001 threshold>=1000 state=CROSSED action=ads posture revisit
+[2026-12-27T22:36:41Z] FLIP-NOTE LAUNCH-ADS: on hold -> revisit the ads study frame (threshold met)
+[2026-12-27T22:36:41Z] ALERT coordinator: gate users-1k CROSSED (1001 >= 1000) - ads posture revisit
+[2026-12-27T22:36:41Z] GATE users-10k: users=1001 threshold>=10000 state=PENDING action=growth review
+[2026-12-27T22:36:41Z] GATE revenue-1k: revenue_usd=1001.5 threshold>=1000 state=CROSSED action=pricing review
+[2026-12-27T22:36:41Z] FLIP-NOTE Platform-fee: fee % decision is due (threshold met)
+[2026-12-27T22:36:41Z] ALERT coordinator: gate revenue-1k CROSSED (1001.5 >= 1000) - pricing review
+[2026-12-27T22:36:41Z] GATE revenue-10k: revenue_usd=1001.5 threshold>=10000 state=PENDING action=paid-campaigns + raise posture
+[2026-12-27T22:36:41Z] event-gates end: 2 gate(s) crossed
+[2026-12-27T22:36:54Z] event-gates run: users=40 revenue_usd=75.00 (donations real cents=7500) receipts_spend_usd=0.0045
+[2026-12-27T22:36:54Z] GATE users-1k: users=40 threshold>=1000 state=PENDING action=ads posture revisit
+[2026-12-27T22:36:54Z] GATE users-10k: users=40 threshold>=10000 state=PENDING action=growth review
+[2026-12-27T22:36:54Z] GATE revenue-1k: revenue_usd=75 threshold>=1000 state=PENDING action=pricing review
+[2026-12-27T22:36:54Z] GATE revenue-10k: revenue_usd=75 threshold>=10000 state=PENDING action=paid-campaigns + raise posture
+[2026-12-27T22:36:54Z] event-gates end: 0 gate(s) crossed
+[2026-12-27T22:36:54Z] event-gates run: users=1001 revenue_usd=1001.50 (donations real cents=100150) receipts_spend_usd=0.0000
+[2026-12-27T22:36:54Z] table absent: receipts - its metric = honest 0
+[2026-12-27T22:36:54Z] GATE users-1k: users=1001 threshold>=1000 state=CROSSED action=ads posture revisit
+[2026-12-27T22:36:54Z] FLIP-NOTE LAUNCH-ADS: on hold -> revisit the ads study frame (threshold met)
+[2026-12-27T22:36:54Z] ALERT coordinator: gate users-1k CROSSED (1001 >= 1000) - ads posture revisit
+[2026-12-27T22:36:54Z] GATE users-10k: users=1001 threshold>=10000 state=PENDING action=growth review
+[2026-12-27T22:36:54Z] GATE revenue-1k: revenue_usd=1001.5 threshold>=1000 state=CROSSED action=pricing review
+[2026-12-27T22:36:54Z] FLIP-NOTE Platform-fee: fee % decision is due (threshold met)
+[2026-12-27T22:36:54Z] ALERT coordinator: gate revenue-1k CROSSED (1001.5 >= 1000) - pricing review
+[2026-12-27T22:36:54Z] GATE revenue-10k: revenue_usd=1001.5 threshold>=10000 state=PENDING action=paid-campaigns + raise posture
+[2026-12-27T22:36:54Z] event-gates end: 2 gate(s) crossed
+[2026-12-27T22:36:54Z] event-gates run: users=0 revenue_usd=0.00 (donations real cents=0) receipts_spend_usd=0.0000
+[2026-12-27T22:36:54Z] platform DB absent at C:\Users\GUILHE~1\AppData\Local\Temp\cf-s76-nope.db - honest-empty 0
+[2026-12-27T22:36:54Z] GATE users-1k: users=0 threshold>=1000 state=PENDING action=ads posture revisit
+[2026-12-27T22:36:54Z] GATE users-10k: users=0 threshold>=10000 state=PENDING action=growth review
+[2026-12-27T22:36:54Z] GATE revenue-1k: revenue_usd=0 threshold>=1000 state=PENDING action=pricing review
+[2026-12-27T22:36:54Z] GATE revenue-10k: revenue_usd=0 threshold>=10000 state=PENDING action=paid-campaigns + raise posture
+[2026-12-27T22:36:54Z] event-gates end: 0 gate(s) crossed
