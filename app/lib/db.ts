@@ -246,6 +246,30 @@ export function getDb(): DatabaseSync {
     // as the engine stood'). Same addCol pattern: pre-existing rows stay NULL
     // forever (the drift law); the write law stamps claimed/closed only.
     addCol("milestone_transitions", "engine_map_snapshot", "engine_map_snapshot TEXT");
+    // CF-S22 (adversarial pass): DB-LEVEL APPEND-ONLY LAW on the spine. The
+    // helper-level law (zero UPDATE/DELETE on receipts/milestone_transitions/
+    // milestones in app code - the grep of record) is upgraded to DB-level
+    // refusal: BEFORE UPDATE / BEFORE DELETE triggers RAISE(ABORT) on all
+    // three spine tables, so ANY connection - app code, raw SQL, a bug in a
+    // future path - cannot mutate or delete a spine row. Idempotent (IF NOT
+    // EXISTS), created on every init AFTER the guarded rebuilds (a rebuild
+    // DROPs the old table and its triggers with it; this block re-creates
+    // them on the final shape). Placement law (claim note of record): NOT
+    // schema.sql - the harness seeds execute schema.sql directly PRE-server
+    // and delete fixture rows (the idempotent-seed pattern); the app's own
+    // bootstrap is the enforcement surface.
+    for (const t of ["receipts", "milestone_transitions", "milestones"]) {
+      _db.exec(`CREATE TRIGGER IF NOT EXISTS trg_${t}_no_update
+        BEFORE UPDATE ON ${t}
+        BEGIN
+          SELECT RAISE(ABORT, '${t} are append-only: UPDATE refused (CF-S22 DB-level law)');
+        END`);
+      _db.exec(`CREATE TRIGGER IF NOT EXISTS trg_${t}_no_delete
+        BEFORE DELETE ON ${t}
+        BEGIN
+          SELECT RAISE(ABORT, '${t} are append-only: DELETE refused (CF-S22 DB-level law)');
+        END`);
+    }
     const projCols = conn.prepare("PRAGMA table_info(projects)").all() as Array<{ name: string }>;
     if (!projCols.some((c) => c.name === "created_at")) {
       // backfill = slug timestamp: created_at takes the slug itself as a stable,
