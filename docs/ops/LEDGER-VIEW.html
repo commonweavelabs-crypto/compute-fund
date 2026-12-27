@@ -46,6 +46,7 @@ p{font-size:12px;color:#a9b7ce;margin:6px 0 0}
 <div class="card" data-s="done"><h4>P2-10 &#x27;Order an audit&#x27; CTA</h4><span class="st">done</span><p>CONSOLIDATED 12/28 -&gt; FE-06 (spec: FUTURE-ERAS-BACKLOG)</p></div>
 <div class="card" data-s="done"><h4>P2-11 SLOW-MONEY page</h4><span class="st">done</span><p>CONSOLIDATED 12/28 -&gt; FE-05 (spec: FUTURE-ERAS-BACKLOG)</p></div>
 <div class="card" data-s="done"><h4>P2-12 MESSAGING LAW</h4><span class="st">done</span><p>VERIFIED 12/26: banned lead phrases absent app-wide; the live home leads with receipts (&#x27;receipts are the product&#x27;, &#x27;investors: none&#x27;). A full marketing-surface audit was not performed - the law spans every surface. Checked 2026-12-17 (Quinn).</p></div>
+<div class="card" data-s="done"><h4>P2-13 AGENCY RECEIPTS package</h4><span class="st">done</span><p>CONSOLIDATED 12/28 -&gt; FE-07 (spec: FUTURE-ERAS-BACKLOG)</p></div>
 <div class="card" data-s="done"><h4>P2-14 METRIC LAW</h4><span class="st">done</span><p>CONSOLIDATED 12/28 -&gt; done-verified (A8 shipped) (spec: FUTURE-ERAS-BACKLOG)</p></div>
 <div class="card" data-s="done"><h4>P2-15 CURATED LISTS v1 SHIPPED</h4><span class="st">done</span><p>Curated lists with one vote per account per item.</p></div>
 <div class="card" data-s="done"><h4>S-01 v2a+v2b SHIPPED (12/05)</h4><span class="st">done</span><p>Stacks and weighted stones live.</p></div>
@@ -188,7 +189,6 @@ p{font-size:12px;color:#a9b7ce;margin:6px 0 0}
 <div class="card" data-s="parked"><h4>OUTREACH-1 OUTREACH-1</h4><span class="st">on hold</span><p>Owner: Gui.</p></div>
 <div class="card" data-s="parked"><h4>Domain-negotiation Domain negotiation outreach (send-when-Gmail-connected)</h4><span class="st">on hold</span><p>Owner: Gui.</p></div>
 <div class="card" data-s="parked"><h4>compute-fund-expiry compute.fund expiry watch</h4><span class="st">on hold</span><p>Renewal date 2027-01-22; owner: Gui.</p></div>
-<div class="card" data-s="open"><h4>P2-13 AGENCY RECEIPTS package</h4><span class="st">open</span><p>VERIFIED-ABSENT 12/26: no agency lane - later-phase decision.</p></div>
 <div class="card" data-s="open"><h4>CF-S10 Project timeline on every project page: milestones, budgets and forks</h4><span class="st">open</span><p>Blueprint + visual brainstorm + standalone modules built and verified (commits 5072b0e/6af7ee6; spec of record TIMELINE-VISUALIZER-SPEC.md). PICK 2026-12-21 (Gui): the lab v1.1 combined map - timeline-map-lab/transit-map.html (two lenses: ALL ecosystem &lt;-&gt; single project, compare/grid/spacing/sound </p></div>
 <div class="card" data-s="open"><h4>CF-S09 Reports reach a human by email automatically</h4><span class="st">open</span><p>Today reports sit in the database and are relayed by hand.</p></div>
 <div class="card" data-s="open"><h4>CF-S36 EPICS: zoom-level day/hour grouping of milestones on the map</h4><span class="st">open</span><p>Gui 2026-12-23 (spec V3-23): the LOD law - week zoom collapses each day&#x27;s milestones into a DAY epic, day zoom collapses hourly ones into HOUR epics; epic expands to the stone + the next zoom level; label &#x27;Epic - N milestones today&#x27;. Visual-only: never touches the ledger (milestones never merge). OW</p></div>
@@ -202,13 +202,13 @@ function f(s){document.querySelectorAll('.card').forEach(c=>{c.style.display=(s=
 document.querySelectorAll('button').forEach(b=>b.classList.remove('active'));document.getElementById('b-'+(s==='all'?'all':s)).classList.add('active');
 document.getElementById('why').style.display=(s==='open')?'block':'none';}
 </script>
-<div id="openwhy" style="display:none"><h2>Why the OPEN rows are open</h2><div class="g"><h3>needs your decision (6)</h3><p>CF-S10, CF-S36, CF-S52, CF-S26, CF-S16, CF-S85</p></div><div class="g"><h3>general backlog (next build wave) (3)</h3><p>P2-13, CF-S09, CF-S82</p></div></div>
+<div id="openwhy" style="display:none"><h2>Why the OPEN rows are open</h2><div class="g"><h3>needs your decision (6)</h3><p>CF-S10, CF-S36, CF-S52, CF-S26, CF-S16, CF-S85</p></div><div class="g"><h3>general backlog (next build wave) (2)</h3><p>CF-S09, CF-S82</p></div></div>
 <div class="prompt"><h3>Waiting on you right now (1)</h3><p>CF-S30 - the decision gate: 'which compute / which cost basis / which trigger surface'.</p><p>This is a pick-list, not a yes/no - answer in chat when ready: A) donated community compute only; B) paid cloud compute only; C) both, donated first; D) hold - decide after the merge.</p></div>
 <script>document.getElementById('b-review').textContent = 'DONE, PENDING YOUR REVIEW (0)';
 document.getElementById('b-progress').textContent = 'IN PROGRESS (27)';
-document.getElementById('b-open').textContent = 'OPEN (9) - grouped by reason';
+document.getElementById('b-open').textContent = 'OPEN (8) - grouped by reason';
 </script>
-<p style="color:#5c6b8a;font-size:11px">Generated 2026-12-27 18:55 by ledger-view.py - reruns after every ledger regen.</p>
+<p style="color:#5c6b8a;font-size:11px">Generated 2026-12-27 18:58 by ledger-view.py - reruns after every ledger regen.</p>
 <script>
 const why = document.getElementById('openwhy');
 window.f_orig = f; window.f = function(s){f_orig(s); if(s==='open'){why.style.display='block';document.getElementById('cards').prepend(why);} else {why.style.display='none';}}

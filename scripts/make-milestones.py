@@ -82,6 +82,7 @@ def exists(p): return os.path.exists(R + "/" + p)
 ("co-ownership/revenue-sharing", ("done", "CONSOLIDATED 12/28 -> DISAVOWED by decision - recorded, never built. Spec: docs/SPECS/FUTURE-ERAS-BACKLOG.md", ["docs/SPECS/FUTURE-ERAS-BACKLOG.md"])),
 
 OV = [
+ ("(value-audit 11/25 - a7) agency receipts package", ("done", "CONSOLIDATED 12/28 -> FE-07 (spec: FUTURE-ERAS-BACKLOG)", ["docs/SPECS/FUTURE-ERAS-BACKLOG.md"])),
  ("(value-audit 11/25 - a4)", ("done", "CONSOLIDATED 12/28 -> FE-06 (spec: FUTURE-ERAS-BACKLOG)", ["docs/SPECS/FUTURE-ERAS-BACKLOG.md"])),
  ("(value-audit 11/25 - a5)", ("done", "CONSOLIDATED 12/28 -> FE-05 (spec: FUTURE-ERAS-BACKLOG)", ["docs/SPECS/FUTURE-ERAS-BACKLOG.md"])),
  ("(value-audit 11/25 - a3", ("done", "CONSOLIDATED 12/28 -> done-verified (A3 shipped per ledger note) (spec: FUTURE-ERAS-BACKLOG)", ["docs/SPECS/FUTURE-ERAS-BACKLOG.md"])),

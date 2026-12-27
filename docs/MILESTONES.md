@@ -60,7 +60,7 @@ specs; it never records status, and its checkboxes are not kept current.
 | P2-10 | 'Order an audit' CTA | done | CONSOLIDATED 12/28 -> FE-06 (spec: FUTURE-ERAS-BACKLOG) | [docs/SPECS/FUTURE-ERAS-BACKLOG.md](<docs/SPECS/FUTURE-ERAS-BACKLOG.md>) |
 | P2-11 | SLOW-MONEY page | done | CONSOLIDATED 12/28 -> FE-05 (spec: FUTURE-ERAS-BACKLOG) | [docs/SPECS/FUTURE-ERAS-BACKLOG.md](<docs/SPECS/FUTURE-ERAS-BACKLOG.md>) |
 | P2-12 | MESSAGING LAW | done | VERIFIED 12/26: banned lead phrases absent app-wide; the live home leads with receipts ('receipts are the product', 'investors: none'). A full marketing-surface audit was not performed - the law spans every surface. Checked 2026-12-17 (Quinn). | [https://computefund.dev/](<https://computefund.dev/>) |
-| P2-13 | AGENCY RECEIPTS package | open | VERIFIED-ABSENT 12/26: no agency lane - later-phase decision. | none on record |
+| P2-13 | AGENCY RECEIPTS package | done | CONSOLIDATED 12/28 -> FE-07 (spec: FUTURE-ERAS-BACKLOG) | [docs/SPECS/FUTURE-ERAS-BACKLOG.md](<docs/SPECS/FUTURE-ERAS-BACKLOG.md>) |
 | P2-14 | METRIC LAW | done | CONSOLIDATED 12/28 -> done-verified (A8 shipped) (spec: FUTURE-ERAS-BACKLOG) | [docs/SPECS/FUTURE-ERAS-BACKLOG.md](<docs/SPECS/FUTURE-ERAS-BACKLOG.md>) |
 | P2-15 | CURATED LISTS v1 SHIPPED | done | Curated lists with one vote per account per item. | [commit 262f16d](<https://github.com/commonweavelabs-crypto/compute-fund/commit/262f16d>) |
 | P2-16 | CURATED LISTS v2 | in progress | Stacks builder, match, refine, comments and a featured stack are live; demote rule and list editor not checked. | [commit 2e4bc75](<https://github.com/commonweavelabs-crypto/compute-fund/commit/2e4bc75>) [commit 3206091](<https://github.com/commonweavelabs-crypto/compute-fund/commit/3206091>) |
