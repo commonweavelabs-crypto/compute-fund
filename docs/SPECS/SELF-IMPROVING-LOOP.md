@@ -71,10 +71,17 @@ Mechanism (extends CF-S30 owner digest, the existing AI-sentiment row):
   1. Collect: every comment on a project's milestones, plus flag texts, plus
      unfunded-but-liked suggestions. Public only - the comment store (CF-S29) is
      already the spine.
-  2. Classify: sentiment (happy/upset/mixed), type (bug report, feature ask,
-     review-of-the-output, workflow friction), target (which milestone/receipt),
-     intensity.
-  3. Cluster: repeating signals merge - ten separate "the camera is too fast"
+  2. SCOPE FIRST (Gui 12/28 order: ID before classify): every comment carries its
+     anchor ids - which surface it lives on (project page / milestone thread /
+     receipt view / home), which project, which milestone, which receipt reply.
+     A comment under a milestone inherits that milestone's id + its project id;
+     the home page carries no milestone anchor and is excluded from per-milestone
+     signals entirely. Sentiment classification happens only AFTER the scope ids
+     are verified - a comment is never attributed to a milestone it did not sit on.
+     Cross-thread drift = the one classified failure mode the spec forbids, and
+     the harnesses must assert it (a comment's id triple must match its thread's
+     triple, checked by the S83 verification).
+  3. Cluster: within the same anchor (per project + per milestone), repeating signals merge - ten separate "the camera is too fast"
      comments become ONE signal block with linked evidence, not ten lines.
   4. Propose: when a signal block crosses its threshold (critical bug = instant;
      feature ask = volume or creator endorsement), the loop drafts the proposal
