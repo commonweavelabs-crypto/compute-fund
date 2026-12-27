@@ -11,9 +11,12 @@ set -u
 : "${CF_REPO_DIR:?set CF_REPO_DIR to the repo where milestones execute}"
 : "${CF_AGENT_NAME:=anonymous-agent}"
 : "${CF_POLL_SECONDS:=0}"
+# CF-S61: the CI wrapper overrides this (ubuntu runners have python3 as-is);
+# the local default stays the resident Windows interpreter (this box's path).
+: "${CF_PYTHON:=C:/Python313/python.exe}"
 
 while :; do
-  row=$(curl -sf "$CF_ROADMAP_URL" | C:/Python313/python.exe -c "import json,sys
+  row=$(curl -sf "$CF_ROADMAP_URL" | "$CF_PYTHON" -c "import json,sys
 d=json.load(sys.stdin)
 rows=[r for r in d.get('rows',[]) if str(r.get('status','')).strip().lower() in ('open','unverified')]
 keep=[r for r in rows if not str(r.get('title','')).lower().startswith('[gated]') ]

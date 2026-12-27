@@ -1,0 +1,52 @@
+# CF-S61 DRIVER-AS-CI: the reference driver (scripts/milestone-driver.sh)
+# wrapped as a scheduled GitHub Action - runs the creator's outer loop
+# (next -> claim -> execute -> close) in CI for makers without a local box.
+# Law of the row (UNIVERSAL-MILESTONE-DRIVER.md sec 3b):
+#   - skip-gated: the driver's next() selection keeps only open/unverified rows
+#     and drops '[gated]'-prefixed titles; the workflow adds no second selector.
+#   - honest-empty: with CF_POLL_SECONDS=0 the driver exits 0 on an empty
+#     claimable set (one cycle per invocation; cron provides the cadence).
+#   - credentials env-only: the agent command rides the CF_AGENT_CMD secret;
+#     nothing is committed or printed. Absent secret = the wrapper exits 0
+#     BEFORE the loop ever runs (skip, never fail) with the honest line.
+name: milestone-driver
+
+on:
+  schedule:
+    # every 3 hours, off the hour (avoid the top-of-hour CI stampede)
+    - cron: "17 */3 * * *"
+  workflow_dispatch:
+
+permissions:
+  # the driver commits close-proof artifacts inside CF_REPO_DIR
+  contents: write
+
+jobs:
+  loop:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CF_ROADMAP_URL: ${{ vars.CF_ROADMAP_URL || 'https://computefund.dev/api/milestones/compute-fund' }}
+      CF_REPO_DIR: ${{ github.workspace }}
+      CF_AGENT_NAME: github-ci-driver
+      CF_POLL_SECONDS: "0"
+      # one cycle per run: the cron IS the cadence; the driver breaks
+      # honest-empty on EMPTY and exits 0.
+      CF_PYTHON: python3
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python (the driver's JSON selection helper)
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Run one honest cycle of the milestone driver
+        env:
+          CF_AGENT_CMD: ${{ secrets.CF_AGENT_CMD }}
+        run: |
+          if [ -z "${CF_AGENT_CMD:-}" ]; then
+            echo "[ci] CF_AGENT_CMD secret not set - skip-gated: the driver-as-CI job stands down (exit 0), never a red run."
+            exit 0
+          fi
+          bash scripts/milestone-driver.sh

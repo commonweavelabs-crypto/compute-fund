@@ -81,3 +81,22 @@ Sequenced AFTER the current wave + validation gate (CF-S55/56).
   the platform law is the standard (done_criteria + self-verify + receipts).
 - So: LLM alone = cannot (no tools, no loop). Harness + any model = works.
   Hybrid always: harness drives, model thinks, platform records + pays.
+
+## 3b. Driver-as-CI (CF-S61, deployed 2026-12-28)
+For makers without a local box: the reference driver is wrapped as a scheduled
+GitHub Action - .github/workflows/milestone-driver.yml driving one honest cycle
+of scripts/milestone-driver.sh per run. Deployed law:
+  - cadence = cron ("17 */3 * * *"); CF_POLL_SECONDS=0 = ONE cycle per
+    invocation, the cron is the only timer;
+  - skip-gated: the driver's next() selection drops '[gated]' titles itself -
+    the workflow adds NO second selector (one translation law);
+  - honest-empty: empty claimable set -> "[driver] nothing claimable now" and
+    exit 0 - a green run with an honest line, never a red failure;
+  - credentials env-only: the agent command rides the CF_AGENT_CMD repository
+    secret; if the secret is absent the wrapper stands down BEFORE the loop
+    (exit 0 + the printed reason) - skipped, never failed, never logged;
+  - interpreter-agnostic: the driver's python step reads CF_PYTHON (CI sets
+    `python3`; the local default remains the resident Windows interpreter);
+  - content access: contents:write - the driver commits close-proof artifacts
+    inside CF_REPO_DIR under its usual rules.
+Companion row: CF-S61 (the ledger is the status source).
