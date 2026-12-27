@@ -42,9 +42,11 @@ p{font-size:12px;color:#a9b7ce;margin:6px 0 0}
 <div class="card" data-s="done"><h4>Follow-vs-funding Follow vs funding split; auto-follow on fund (David-era pattern)</h4><span class="st">done</span><p>CONSOLIDATED 12/28 -&gt; FE-16 (spec: FUTURE-ERAS-BACKLOG)</p></div>
 <div class="card" data-s="done"><h4>P2-06 Comments ON RELEASES only; ratings; community badges (&quot;Compute Sponsor&quot;)</h4><span class="st">done</span><p>CONSOLIDATED 12/28 -&gt; FE-02 (comments spine extensions) (spec: FUTURE-ERAS-BACKLOG)</p></div>
 <div class="card" data-s="done"><h4>P2-08 LANDING HERO copy</h4><span class="st">done</span><p>VERIFIED 12/26: hero live on the deployed site; adapted line visible &#x27;AI made output infinite; what is scarce now is provenance, trust, and care&#x27; (computefund.dev, fetched 2026-12-17) but NOT the full A1 copy - &#x27;funds the scarce half - and proves it landed&#x27; is absent; no CFR badge on cards (CFR rend</p></div>
-<div class="card" data-s="done"><h4>P2-09 FAILURE-ANALYSIS receipts</h4><span class="st">done</span><p>VERIFIED 12/26: failure-analysis minting merged tonight (owner-or-admin, receipt-quote); e2e 19/19. Previously: (app/lib/schema.sql; /api/project accepts it; /api/pubproj exposes it) but no failure-analysis template minting on falsification is found in app code. Checked 2026-12-17 (Quinn). Evidence </p></div>
+<div class="card" data-s="done"><h4>P2-09 FAILURE-ANALYSIS receipts</h4><span class="st">done</span><p>CONSOLIDATED 12/28 -&gt; done-verified (A3 shipped per ledger note) (spec: FUTURE-ERAS-BACKLOG)</p></div>
+<div class="card" data-s="done"><h4>P2-10 &#x27;Order an audit&#x27; CTA</h4><span class="st">done</span><p>CONSOLIDATED 12/28 -&gt; FE-06 (spec: FUTURE-ERAS-BACKLOG)</p></div>
+<div class="card" data-s="done"><h4>P2-11 SLOW-MONEY page</h4><span class="st">done</span><p>CONSOLIDATED 12/28 -&gt; FE-05 (spec: FUTURE-ERAS-BACKLOG)</p></div>
 <div class="card" data-s="done"><h4>P2-12 MESSAGING LAW</h4><span class="st">done</span><p>VERIFIED 12/26: banned lead phrases absent app-wide; the live home leads with receipts (&#x27;receipts are the product&#x27;, &#x27;investors: none&#x27;). A full marketing-surface audit was not performed - the law spans every surface. Checked 2026-12-17 (Quinn).</p></div>
-<div class="card" data-s="done"><h4>P2-14 METRIC LAW</h4><span class="st">done</span><p>VERIFIED 12/26: metric law holds; HeroMetrics receipt-tied. follow/velocity event metrics (commit 9f260f5) - action-facts, not receipts; whether that satisfies the law is a judgment call, not mechanically verifiable. Checked 2026-12-17 (Quinn).</p></div>
+<div class="card" data-s="done"><h4>P2-14 METRIC LAW</h4><span class="st">done</span><p>CONSOLIDATED 12/28 -&gt; done-verified (A8 shipped) (spec: FUTURE-ERAS-BACKLOG)</p></div>
 <div class="card" data-s="done"><h4>P2-15 CURATED LISTS v1 SHIPPED</h4><span class="st">done</span><p>Curated lists with one vote per account per item.</p></div>
 <div class="card" data-s="done"><h4>S-01 v2a+v2b SHIPPED (12/05)</h4><span class="st">done</span><p>Stacks and weighted stones live.</p></div>
 <div class="card" data-s="done"><h4>S-02 CFR v0</h4><span class="st">done</span><p>Rating computed from a one-time sample of external signals plus community and receipts.</p></div>
@@ -186,8 +188,6 @@ p{font-size:12px;color:#a9b7ce;margin:6px 0 0}
 <div class="card" data-s="parked"><h4>OUTREACH-1 OUTREACH-1</h4><span class="st">on hold</span><p>Owner: Gui.</p></div>
 <div class="card" data-s="parked"><h4>Domain-negotiation Domain negotiation outreach (send-when-Gmail-connected)</h4><span class="st">on hold</span><p>Owner: Gui.</p></div>
 <div class="card" data-s="parked"><h4>compute-fund-expiry compute.fund expiry watch</h4><span class="st">on hold</span><p>Renewal date 2027-01-22; owner: Gui.</p></div>
-<div class="card" data-s="open"><h4>P2-10 &#x27;Order an audit&#x27; CTA</h4><span class="st">open</span><p>VERIFIED-ABSENT 12/26: no audit CTA - wave-3 build/decision candidate.</p></div>
-<div class="card" data-s="open"><h4>P2-11 SLOW-MONEY page</h4><span class="st">open</span><p>VERIFIED-ABSENT 12/26: no SLOW-MONEY page - wave-3 build candidate.</p></div>
 <div class="card" data-s="open"><h4>P2-13 AGENCY RECEIPTS package</h4><span class="st">open</span><p>VERIFIED-ABSENT 12/26: no agency lane - later-phase decision.</p></div>
 <div class="card" data-s="open"><h4>CF-S10 Project timeline on every project page: milestones, budgets and forks</h4><span class="st">open</span><p>Blueprint + visual brainstorm + standalone modules built and verified (commits 5072b0e/6af7ee6; spec of record TIMELINE-VISUALIZER-SPEC.md). PICK 2026-12-21 (Gui): the lab v1.1 combined map - timeline-map-lab/transit-map.html (two lenses: ALL ecosystem &lt;-&gt; single project, compare/grid/spacing/sound </p></div>
 <div class="card" data-s="open"><h4>CF-S09 Reports reach a human by email automatically</h4><span class="st">open</span><p>Today reports sit in the database and are relayed by hand.</p></div>
@@ -202,13 +202,13 @@ function f(s){document.querySelectorAll('.card').forEach(c=>{c.style.display=(s=
 document.querySelectorAll('button').forEach(b=>b.classList.remove('active'));document.getElementById('b-'+(s==='all'?'all':s)).classList.add('active');
 document.getElementById('why').style.display=(s==='open')?'block':'none';}
 </script>
-<div id="openwhy" style="display:none"><h2>Why the OPEN rows are open</h2><div class="g"><h3>needs your decision (6)</h3><p>CF-S10, CF-S36, CF-S52, CF-S26, CF-S16, CF-S85</p></div><div class="g"><h3>general backlog (next build wave) (5)</h3><p>P2-10, P2-11, P2-13, CF-S09, CF-S82</p></div></div>
+<div id="openwhy" style="display:none"><h2>Why the OPEN rows are open</h2><div class="g"><h3>needs your decision (6)</h3><p>CF-S10, CF-S36, CF-S52, CF-S26, CF-S16, CF-S85</p></div><div class="g"><h3>general backlog (next build wave) (3)</h3><p>P2-13, CF-S09, CF-S82</p></div></div>
 <div class="prompt"><h3>Waiting on you right now (1)</h3><p>CF-S30 - the decision gate: 'which compute / which cost basis / which trigger surface'.</p><p>This is a pick-list, not a yes/no - answer in chat when ready: A) donated community compute only; B) paid cloud compute only; C) both, donated first; D) hold - decide after the merge.</p></div>
 <script>document.getElementById('b-review').textContent = 'DONE, PENDING YOUR REVIEW (0)';
 document.getElementById('b-progress').textContent = 'IN PROGRESS (27)';
-document.getElementById('b-open').textContent = 'OPEN (11) - grouped by reason';
+document.getElementById('b-open').textContent = 'OPEN (9) - grouped by reason';
 </script>
-<p style="color:#5c6b8a;font-size:11px">Generated 2026-12-27 18:53 by ledger-view.py - reruns after every ledger regen.</p>
+<p style="color:#5c6b8a;font-size:11px">Generated 2026-12-27 18:55 by ledger-view.py - reruns after every ledger regen.</p>
 <script>
 const why = document.getElementById('openwhy');
 window.f_orig = f; window.f = function(s){f_orig(s); if(s==='open'){why.style.display='block';document.getElementById('cards').prepend(why);} else {why.style.display='none';}}

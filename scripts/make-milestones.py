@@ -82,6 +82,10 @@ def exists(p): return os.path.exists(R + "/" + p)
 ("co-ownership/revenue-sharing", ("done", "CONSOLIDATED 12/28 -> DISAVOWED by decision - recorded, never built. Spec: docs/SPECS/FUTURE-ERAS-BACKLOG.md", ["docs/SPECS/FUTURE-ERAS-BACKLOG.md"])),
 
 OV = [
+ ("(value-audit 11/25 - a4)", ("done", "CONSOLIDATED 12/28 -> FE-06 (spec: FUTURE-ERAS-BACKLOG)", ["docs/SPECS/FUTURE-ERAS-BACKLOG.md"])),
+ ("(value-audit 11/25 - a5)", ("done", "CONSOLIDATED 12/28 -> FE-05 (spec: FUTURE-ERAS-BACKLOG)", ["docs/SPECS/FUTURE-ERAS-BACKLOG.md"])),
+ ("(value-audit 11/25 - a3", ("done", "CONSOLIDATED 12/28 -> done-verified (A3 shipped per ledger note) (spec: FUTURE-ERAS-BACKLOG)", ["docs/SPECS/FUTURE-ERAS-BACKLOG.md"])),
+ ("(value-audit 11/25 - a8)", ("done", "CONSOLIDATED 12/28 -> done-verified (A8 shipped) (spec: FUTURE-ERAS-BACKLOG)", ["docs/SPECS/FUTURE-ERAS-BACKLOG.md"])),
  ("creator/patron balance (the standing law)", ("done", "CONSOLIDATED 12/28 -> standing law done-by-adoption (spec: FUTURE-ERAS-BACKLOG)", ["docs/SPECS/FUTURE-ERAS-BACKLOG.md"])),
  ("mvp-gate rerun with real user", ("done", "CONSOLIDATED 12/28 -> FE-08 (spec: FUTURE-ERAS-BACKLOG)", ["docs/SPECS/FUTURE-ERAS-BACKLOG.md"])),
  ("comments on releases only", ("done", "CONSOLIDATED 12/28 -> FE-02 (comments spine extensions) (spec: FUTURE-ERAS-BACKLOG)", ["docs/SPECS/FUTURE-ERAS-BACKLOG.md"])),
