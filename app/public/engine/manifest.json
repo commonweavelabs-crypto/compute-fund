@@ -2,7 +2,7 @@
   "tool": "show-my-code",
   "mode": "smc",
   "produced_at": "2026-12-27T07:43:32Z",
-  "copied_at": "2026-12-27T08:07:09Z",
+  "copied_at": "2026-12-27T19:16:15Z",
   "source_git": "1dc53f79b95239babe8f009a3d339d6fc515418b",
   "palette": {
     "edges": "compute-fund",
@@ -43,7 +43,7 @@
     }
   },
   "last_refresh": {
-    "at": "2026-12-27T08:07:09Z",
+    "at": "2026-12-27T19:16:15Z",
     "drift": []
   }
 }
