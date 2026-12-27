@@ -55,3 +55,21 @@ shareable public artifact - the receipt page as its own press release. The SEO/A
 audit rides NOW (AI assistants cite sources; receipts are citation gold). Paid ads
 only if a specific pilot creator's campaign justifies them.
 Queued as: CF-S75 RECEIPT-SHARE ARTEFACTS (og/canonical/share cards + press-release framing of closed milestones for the creators' pages) + the SEO audit row CF-S20 already rides in the active wave.
+
+## Gate 5/5 - the raise (12/28)
+Decided: SMALL ANGEL ROUND FIRST (friends/founder-class, private, our terms) -
+crowdfunding rails built FIRST so funding-ourselves-in-public stays real; approach
+no one until the platform's first real revenue (valuation story compounds with
+every receipt). CF-S40 remains deliberately last.
+
+## THE REVISIT MECHANISM (Gui 12/28 - the gates worked; institutionalize them)
+Gui's ruling: the five-gate review format WORKS (forced decisions, forgotten
+nothing) - so real-life outcomes become EVENT GATES that reopen the same questions:
+- 1,000 registered users -> revisit + paid-ads posture (gate 4)
+- 10,000 users -> platform strategy review (org growth, invites)
+- first $1,000 revenue -> pricing/fee revisit (gate 1 quarterly sync pairs here)
+- first $10,000 revenue -> PAID CAMPAIGNS unlock + raise posture revisit (gate 5)
+- quarterly cadence: rates re-sync + gates-light review (one session)
+Implemented as CF-S76 EVENT-GATE MILESTONES: platform metrics spine counts users +
+revenue; when a threshold fires, the gated row uncloaks + the coordinator gets the
+one-at-a-time decision session (the same law that runs these gates).
