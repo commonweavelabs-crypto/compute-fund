@@ -64,8 +64,8 @@ check(8, not missing, "all 6 malicious-behavior classes named (missing: %s)" % (
 check(9, all(w in text for w in ["FLAG", "REVIEW", "BAN", "APPEAL", "LADDER"]),
       "flag/review/ban-with-appeal lifecycle + ladder present")
 
-# 10. non-cash positioning law
-check(10, "NEVER CASH" in text and "no-returns" in text,
+# 10. non-cash positioning law (case-insensitive: the spec writes 'NEVER cash')
+check(10, "never cash" in text.lower() and "no-returns" in text.lower(),
       "rewards non-cash law + no-returns law present")
 
 # 11. privacy thesis
