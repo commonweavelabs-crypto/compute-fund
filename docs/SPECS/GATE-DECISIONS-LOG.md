@@ -48,3 +48,10 @@ CF-S74 reward accounting.
 ## DEPLOY (Gui go-ahead 12/28)
 Wave build live: build exit 0, prod 200, CF cache purged. The entire wave's
 platform work is public.
+
+## Gate 4/5 - growth posture (12/28)
+Decided: ORGANIC-FIRST, no paid acquisition. Every funded project completion is a
+shareable public artifact - the receipt page as its own press release. The SEO/AEO
+audit rides NOW (AI assistants cite sources; receipts are citation gold). Paid ads
+only if a specific pilot creator's campaign justifies them.
+Queued as: CF-S75 RECEIPT-SHARE ARTEFACTS (og/canonical/share cards + press-release framing of closed milestones for the creators' pages) + the SEO audit row CF-S20 already rides in the active wave.
