@@ -139,12 +139,13 @@ const note = JSON.parse(readFileSync(logPath, "utf8").trim()) as Record<string, 
 out.ledger_note = note;
 
 // DEDUPE: the same cluster again answers with the existing proposal; the file does not grow
+const logBefore2 = readFileSync(logPath, "utf8").length;
 const again = authorProposalFromCluster({
   projectId: pid, cfqId: "CFQ-2026-830", cluster: feat,
   agentName: "Oni (CF-S80 proposal pipe v1)", agentTokenId: null, userId: uid,
 });
-const logAfter = statSync(logPath, { throwIfNoEntry: false }) ? readFileSync(logPath, "utf8").length : 0;
-out.dedupe = { same_id: again.proposal_id === authored.proposal_id, deduped: again.dedupe, log_grew: logAfter > logBefore };
+const logAfter = readFileSync(logPath, "utf8").length;
+out.dedupe = { same_id: again.proposal_id === authored.proposal_id, deduped: (again as { deduped?: boolean }).deduped === true, log_grew: logAfter > logBefore2 };
 
 // the FORM gate: a proposal without evidence is structuredly refused
 out.form_gate = validateProposalForm({ title: "x", body: "y", done_criteria: "z", evidence: [] });

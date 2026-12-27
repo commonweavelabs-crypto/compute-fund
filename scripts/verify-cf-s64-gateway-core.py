@@ -128,13 +128,21 @@ try {
 out.scope_law = scopeErr.startsWith("MODEL-SCOPE LAW");
 
 // -- METERING (the request path IS the meter; append-only + chain) -----------
-const metered = gatewayRequest({
-  key: { id: created.key_id, project_id: null, models: ["gpt-4o", "llama3-local"], label: null, created_at: "" },
-  model: "gpt-4o",
-  messages: [{ role: "user", content: "plan this" }],
-  bucket: "planning", milestone_id: null, tokens_in: 100000, tokens_out: 200000,
-});
-out.metered = metered.metered;
+// gatewayRequest meters BEFORE re-throwing the v1 stub throw - the metering
+// row lands either way; read it from the ledger.
+let meterThrow = "";
+try {
+  gatewayRequest({
+    key: { id: created.key_id, project_id: null, models: ["gpt-4o", "llama3-local"], label: null, created_at: "" },
+    model: "gpt-4o",
+    messages: [{ role: "user", content: "plan this" }],
+    bucket: "planning", milestone_id: null, tokens_in: 100000, tokens_out: 200000,
+  });
+} catch (e) { meterThrow = String((e as Error).message); }
+const rows1 = meteringForKey(created.key_id);
+const metered = rows1[rows1.length - 1] as Record<string, unknown>;
+out.metered = metered;
+out.meter_throw_was_stub = meterThrow.startsWith("NO_REAL_PROVIDER_CALLS_IN_V1");
 
 // a request whose SEND fails (the v1 stub throw) still METERED: count grows by 1
 const countBefore = (db.prepare("SELECT COUNT(*) AS n FROM gateway_metering").get() as { n: number }).n;
@@ -232,9 +240,9 @@ m = res.get("metered", {})
 check(18, abs((m.get("cost_usd") or 0) - 2.25) < 1e-6 and m.get("rate_captured_at") is not None
       and m.get("rate_input_usd_per_mtok") == 2.5 and m.get("rate_output_usd_per_mtok") == 10.0,
       f"MIRROR stamp + math: gpt-4o 100k in / 200k out = exactly 2.25 USD (independent Python math), capture date recorded [got {m.get('cost_usd')}]")
-check(19, res.get("stub_throw_still_metered") is True,
+check(19, res.get("stub_throw_still_metered") is True and res.get("meter_throw_was_stub") is True,
       "METERING APPEND-ONLY: the failed (stub-throw) request is STILL metered - receipts are never skipped")
-check(20, res.get("unknown_route_refused") is True, "an unroutable model refuses with UNKNOWN-ROUTE (after metering)")
+check(20, res.get("unknown_route_refused") is True, "an unroutable model refuses with UNKNOWN-ROUTE (no provider to bill - never a guessed route)")
 ns = res.get("null_stamp", {})
 check(21, ns.get("cost") is None and ns.get("captured") is None,
       "HONEST NULL: an unmirrored model meters with NULL rate/cost - never a guessed price")

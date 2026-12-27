@@ -136,9 +136,18 @@ export const OPENAI_ADAPTER: ProviderAdapter = {
   },
 };
 
+const LOCAL_FAMILIES = ["llama", "mistral", "qwen", "phi", "gemma", "glm", "kimi", "deepseek", "devstral"];
+export const OLLAMA_SUPPORT_LAW =
+  "the ollama lane routes KNOWN LOCAL FAMILIES only; a model outside every family is an honest no-route " +
+  "(the gateway never guesses a provider).";
+const ollamaSupports = (m: string): boolean => {
+  const s = m.trim().toLowerCase();
+  return LOCAL_FAMILIES.some((f) => s.includes(f)) || s.endsWith("-local") || s.includes("ollama");
+};
+
 export const OLLAMA_ADAPTER: ProviderAdapter = {
   provider: "ollama",
-  supports: () => true, // local ollama family - the fallback lane for non-OpenAI models
+  supports: ollamaSupports, // the local lane for the known families - never a catch-all guess
   buildRequest(model, messages) {
     // Ollama-shaped body (/api/chat). Local endpoint; still a keyless stub in v1.
     return { model, messages: messages.map(({ role, content }) => ({ role, content })), stream: false };
