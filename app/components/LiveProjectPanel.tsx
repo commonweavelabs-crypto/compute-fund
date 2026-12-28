@@ -3,12 +3,14 @@ import type React from "react";
 import { useEffect, useState } from "react";
 
 type Receipt = { id: string; ts: string; model: string; kind: string; tokens_in: number; tokens_out: number; cost_usd: number; outcome: string };
-type Live = { cfq_id: string; funded_usd: number; donors: number; receipts: Receipt[] };
+type Live = { cfq_id: string; funded_usd: number; donors: number; receipts: Receipt[]; fund_mode?: "test" | "live" | "off" };
 type ClaimState = { slug: string; name?: string; claimed: boolean; claimable: boolean; repo_url?: string | null };
 
 // Live panel on the project page: funding state from the database, receipts appended after
-// each governed run, demo funding button, and key issuance for the owner. Demo payment is
-// labeled demo everywhere it appears. D2: UNCLAIMED projects (research-imported stubs)
+// each governed run, funding button, and key issuance for the owner. B5 (2026-12-27,
+// Gui-delegated): tier labels render the SERVER's funding mode (fund_mode on the pubproj
+// payload) - off = demo, test = Stripe test checkout, live = real charge; never a guess.
+// D2: UNCLAIMED projects (research-imported stubs)
 // get a maintainer-claim section; a successful claim moves REAL ownership to the claimant.
 export default function LiveProjectPanel({ slug, isOwner }: { slug: string; isOwner: boolean }) {
   const [live, setLive] = useState<Live | null>(null);
@@ -208,6 +210,18 @@ useEffect(() => {
     } else setNote(d.error ?? "Takedown request failed.");
   }
 
+  // B5: the tier label + note render the server's funding mode, never a guess.
+  const fundMode = live?.fund_mode ?? "";
+  const tierSuffix = fundMode === "off" ? " · demo" : fundMode === "test" ? " · test" : "";
+  const modeAria = fundMode === "off" ? ", demo payment recorded instantly"
+    : fundMode === "test" ? ", via Stripe test checkout (no real charge)"
+    : fundMode === "live" ? ", real card charge" : "";
+  const modeNote = fundMode === "test"
+    ? "Stripe test mode — the hosted checkout is real, no real charge. The webhook confirms the donation."
+    : fundMode === "live"
+      ? "Real card charge at checkout."
+      : "";
+
   return (
     <section className="cfq">
       <div className="cfqhead"><span>LIVE FUNDING</span>{live && <span className="cfqid">donors: {live.donors}</span>}</div>
@@ -255,11 +269,12 @@ useEffect(() => {
       )}
       <div className="tier-row">
         {(["25","100","500"] as const).map(t => (
-          <button key={t} className="tier-btn" onClick={() => fund(t)} disabled={busy === t} aria-label={`Fund ${t} dollars, demo`}>
-            ${t}{busy === t ? "…" : " · demo"}
+          <button key={t} className="tier-btn" onClick={() => fund(t)} disabled={busy === t} aria-label={`Fund ${t} dollars${modeAria}`}>
+            ${t}{busy === t ? "…" : tierSuffix}
           </button>
         ))}
       </div>
+      {modeNote && <p className="onedim" style={{ marginTop: 6 }}>{modeNote}</p>}
       {claim && !claim.claimed && (
         <div style={{ marginTop: 14 }}>
           <div className="cfqhead"><span>MAINTAINERSHIP — UNCLAIMED</span>{claim.repo_url && <a className="cfqid" href={claim.repo_url} rel="noopener noreferrer">repo ↗</a>}</div>

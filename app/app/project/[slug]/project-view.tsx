@@ -25,6 +25,9 @@ function repoHost(url: string) {
 
 function ProjectPageInner({ slug }: { slug: string }) {
   const [live, setLive] = useState<Project | null>(null);
+  // B5 (2026-12-27, Gui-delegated): the funding mode of record from the pubproj
+  // payload - the tier note renders the server's truth, never a guess.
+  const [fundMode, setFundMode] = useState("");
   // B3 fix: the live mapping lives in ONE function so the fund handler can
   // refresh the board after a demo payment (the progress bar went stale).
   const mapLive = (d: any): Project => ({
@@ -52,7 +55,7 @@ function ProjectPageInner({ slug }: { slug: string }) {
   const reloadLive = () => {
     fetch(`/api/pubproj/${slug}`)
       .then(r => (r.ok ? r.json() : null))
-      .then(d => { if (d && d.name) setLive(mapLive(d)); })
+      .then(d => { if (d && d.name) { setLive(mapLive(d)); setFundMode(d.fund_mode ?? ""); } })
       .catch(() => {});
   };
   useEffect(() => {
@@ -62,6 +65,7 @@ function ProjectPageInner({ slug }: { slug: string }) {
       .then(d => {
         if (!alive || !d || !d.name) return;
         setLive(mapLive(d));
+        setFundMode(d.fund_mode ?? "");
       })
       .catch(() => {});
     return () => { alive = false; };
@@ -121,6 +125,12 @@ function ProjectPageInner({ slug }: { slug: string }) {
   const pct = Math.min(100, Math.round((p.raised_usd / p.goal_usd) * 100));
   const sum = ledgerSummary(p);
   const money = (n: number) => n.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
+  // B5: the mode note renders the server's truth below the tiers.
+  const modeNote = fundMode === "test"
+    ? "Stripe test mode — the hosted checkout is real, no real charge. The webhook confirms the donation."
+    : fundMode === "live"
+      ? "Real card charge at checkout."
+      : "";
   return (
     <>
       <header className="top">
@@ -162,6 +172,7 @@ function ProjectPageInner({ slug }: { slug: string }) {
                 </button>
               ))}
             </div>
+            {modeNote && <p className="onedim" style={{ marginTop: 6 }}>{modeNote}</p>}
             {fundNote && <p className="form-note" role="status">{fundNote}</p>}
           </div>
         </section>

@@ -7,6 +7,9 @@ import { safeGallery, safeVideos } from "../../../../lib/oembed";
 // CF-S71 (C.6): the links serve-time law (ONE SOURCE: lib/safe-links.ts) -
 // http(s)-only re-filter on links + repo_url, the oembed serve-time precedent.
 import { safeLinks, safeHttpUrl } from "../../../../lib/safe-links";
+// B5 (2026-12-27, Gui-delegated): the funding mode of record rides the public
+// payload so tier labels render the SERVER's truth, never a client guess.
+import { stripeMode } from "../../../../lib/stripe";
 
 // Public, read-only project data: funding state + receipts (the trust product).
 // DRAFT projects are private: they 404 here unless the caller is the owner.
@@ -48,6 +51,8 @@ export async function GET(_req: Request, ctx: { params: Promise<{ slug: string }
     .get(String(project.owner_id ?? "")) as { display_name: string; avatar_path: string | null } | undefined;
   return NextResponse.json({
     cfq_id: project.cfq_id, name: project.name, question: project.question,
+    // B5: off = demo write, test = Stripe test checkout, live = real charge.
+    fund_mode: stripeMode(),
     deliverable: project.deliverable, done_criteria: project.done_criteria,
     falsified_by: project.falsified_by, deadline: project.deadline,
     funded_usd: fundedRow.usd, donors: fundedRow.n, receipts,
