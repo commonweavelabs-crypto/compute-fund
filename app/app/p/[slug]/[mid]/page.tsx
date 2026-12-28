@@ -38,6 +38,10 @@ import { milestonesFor } from "../../../../lib/milestones";
 // CF-S86: the skill-tag chips on the card (typed records, ONE SOURCE read).
 import { skillTagsFor } from "../../../../lib/skill-tags";
 import { milestoneCommentsFor } from "../../../../lib/comments";
+// CF-S81 step 2: the community gate (spec SELF-IMPROVING-LOOP.md sec 4/5) -
+// the lib IS the ONE SOURCE: this server component renders the payload, it
+// never re-evaluates a door.
+import { evaluateProposal } from "../../../../lib/community-gate";
 import { currentUser } from "../../../../lib/auth";
 
 export const instant = false;
@@ -242,6 +246,27 @@ export default async function MilestoneFullPage({
   );
   const viewer = await currentUser();
 
+  // -- CF-S81 step 2: the community gate (the proposal page) ----------------
+  // The gate's own domain is the protocol path: spine stations render the
+  // panel ALWAYS. A LEDGER row renders it ONLY with gate activity (flags >= 1
+  // from the comment spine the page already loads, or an open platform
+  // decision - one read). A quiet ledger row renders NOTHING (honest absence
+  // - the gate stands over protocol proposals; the manual path is first-class,
+  // the page's own recorded law). The laws live server-side (lib/community-gate
+  // ONE SOURCE): this page renders the payload, never re-evaluates a door.
+  const gateFlagCount = comments.filter((c) => c.kind === "flag").length;
+  const openPlatformDecision = db
+    .prepare(
+      `SELECT id FROM milestone_decisions
+       WHERE project_id = ? AND milestone_id = ? AND scope = 'platform' AND status = 'pending'
+       ORDER BY created_at, rowid LIMIT 1`
+    )
+    .get(pid, mid) as { id: string } | undefined;
+  const gate =
+    station || gateFlagCount > 0 || openPlatformDecision
+      ? evaluateProposal(pid, mid)
+      : null;
+
   return (
     <main style={{ maxWidth: 860, margin: "0 auto", padding: "32px 20px 64px", lineHeight: 1.55 }}>
       {/* breadcrumb: back to the project page */}
@@ -311,6 +336,46 @@ export default async function MilestoneFullPage({
           <p className="mono" style={{ ...mono, margin: "8px 0 0", color: "var(--fg-muted, #6b6353)" }}>
             state history: the protocol spine carries no transitions for ledger rows - the ledger row above
             (its status + note) IS the state, and the file is the history (honest absence, never invented).
+          </p>
+        </section>
+      )}
+
+      {/* -- CF-S81 step 2: the community gate (the proposal page) ---------- */}
+      {gate && (
+        <section style={card}>
+          <h2 style={h2}>Community gate</h2>
+          <p className="mono" style={{ ...mono, marginBottom: 8 }}>
+            <span style={{ border: "1px solid var(--border, #d8d2c4)", borderRadius: 999, padding: "2px 10px" }}>
+              {gate.verdict}
+            </span>
+            {gate.kill_switch.active && (
+              <span style={{ marginLeft: 6, border: "1px solid rgba(185,28,28,0.5)", borderRadius: 999, padding: "2px 10px", color: "#b91c1c" }}>
+                honest-off: paused
+              </span>
+            )}
+          </p>
+          {gate.kill_switch.active && (
+            <p className="mono" style={{ ...mono, marginBottom: 8, color: "#b91c1c" }}>
+              HONEST-OFF: agent-proposal activity is paused by the platform flag &apos;{gate.kill_switch.name}&apos;{gate.kill_switch.set_at ? ` (set ${gate.kill_switch.set_at})` : ""} - the proposal is held until the flag is cleared through the admin door (SELF-IMPROVING-LOOP.md sec 5; the pause is never silent). The milestone ledger is unaffected (the ledger is the manual path).
+            </p>
+          )}
+          <p className="mono" style={mono}>{gate.flag_door.law}</p>
+          <p className="mono" style={{ ...mono, marginTop: 6 }}>
+            {gate.vote_door.law}
+            {gate.vote_door.vote_open && gate.vote_door.decision_id
+              ? ` · open platform decision ${gate.vote_door.decision_id}`
+              : ""}
+          </p>
+          <p className="mono" style={{ ...mono, marginTop: 6 }}>
+            {gate.funding_door.law}
+            {!station && (
+              <>
+                {" "}— recorded honest absence: the quiet veto is the PROPOSAL law (spec 4c); this row lives in the ledger (the manual path) and the protocol spine carries no claim rows for it - the standing reflects that, never a decision about this row.
+              </>
+            )}
+          </p>
+          <p className="mono" style={{ ...mono, marginTop: 8, color: "var(--fg-muted, #6b6353)" }}>
+            the laws live server-side (lib/community-gate.ts, ONE SOURCE - SELF-IMPROVING-LOOP.md sec 4/5); this page renders the payload, it never re-evaluates a door.
           </p>
         </section>
       )}

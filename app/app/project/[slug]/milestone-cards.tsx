@@ -45,6 +45,19 @@ type Decision = {
 type Worker = { agent_name: string | null; agent_token_id: string | null; since: string | null; source: "assignment" | "claim" | null; model: string | null; live: boolean };
 type VisRow = { milestone_id: string; worker: Worker; suggested: { model: string; runs: number; note: string } | null };
 type VisAgent = { id: string; agent_name: string };
+// CF-S81 step 2 (spec: docs/SPECS/SELF-IMPROVING-LOOP.md sec 4/5; ledger row
+// CF-S81): the community gate payload shape - GET /api/milestones-gate/<slug>
+// is a READ DOOR over lib/community-gate.ts (ONE SOURCE): the surface renders
+// the payload honestly, the server enforces. A failed/absent fetch just means
+// no gate state (honest absence by construction, the spend/runtime pattern).
+type GateKill = { active: boolean; name: string; set_at: string | null };
+type GateState = {
+  verdict: "paused" | "human-review" | "quiet-veto-standing" | "silent-passage";
+  kill_switch: GateKill;
+  flag_door: { flags: number; threshold: number; review_required: boolean; silent_passage: boolean; law: string };
+  vote_door: { vote_open: boolean; decision_id: string | null; law: string; note: string };
+  funding_door: { claimed: boolean; funded_since: boolean; quiet_veto_standing: boolean; law: string };
+};
 
 const GLYPH: Record<string, string> = { done: "✓", "in progress": "◧", open: "○", unverified: "?", "on hold": "❚❚" };
 
@@ -333,6 +346,57 @@ function WorkerBar({ row, slug, manageable, agents, doors, onDone }: {
   );
 }
 
+// CF-S81 step 2: the closed-summary gate badge. PAYLOAD-DRIVEN - it reads
+// review_required/vote_open/quiet_veto_standing from the payload, never
+// re-counts (the threshold law lives in lib/community-gate.ts, ONE SOURCE;
+// the badge order mirrors the verdict law: paused > human-review > the vote
+// door > quiet veto > below-threshold flags > silent passage).
+function gateBadge(g: GateState): { label: string; title: string } | null {
+  if (g.kill_switch?.active) {
+    return { label: "GATE: PAUSED (honest-off)", title: "SELF-IMPROVING-LOOP.md sec 5: one platform flag pauses ALL agent-proposal activity (the honest-off law - never silent)." };
+  }
+  if (g.flag_door?.review_required) {
+    return { label: `GATE: REVIEW · ${g.flag_door.flags} flags`, title: g.flag_door.law };
+  }
+  if (g.vote_door?.vote_open) {
+    return { label: "GATE: VOTE OPEN", title: g.vote_door.law };
+  }
+  if (g.funding_door?.quiet_veto_standing) {
+    return { label: "GATE: QUIET VETO", title: g.funding_door.law };
+  }
+  if (g.flag_door && g.flag_door.flags > 0) {
+    return { label: `GATE: ${g.flag_door.flags} flags · below threshold`, title: g.flag_door.law };
+  }
+  return { label: "GATE: SILENT PASSAGE", title: g.flag_door?.law ?? "" };
+}
+
+// CF-S81 step 2: the opened-card gate block - the three door lines + laws
+// VERBATIM from the payload (the DecisionBlock precedent: the surface renders,
+// the server enforces). The kill-switch line fires only when the flag is set
+// (the sec 5 honest-off law, never silent).
+function GateBlock({ g }: { g: GateState }) {
+  return (
+    <div style={{ marginTop: 10, padding: "8px 10px", border: "1px solid rgba(128,128,128,0.45)", borderRadius: 8, background: "rgba(128,128,128,0.07)" }}>
+      <div className="mono" style={{ fontSize: "0.66rem", fontWeight: 700, opacity: 0.9, marginBottom: 4 }}>
+        COMMUNITY GATE · {g.verdict.replace(/-/g, " ").toUpperCase()}
+      </div>
+      <div className="mono" style={{ fontSize: "0.7rem", lineHeight: 1.5, opacity: 0.95 }}>
+        <div>{g.flag_door.law}</div>
+        <div style={{ marginTop: 3 }}>
+          {g.vote_door.law}
+          {g.vote_door.vote_open && g.vote_door.decision_id ? ` · open platform decision ${g.vote_door.decision_id}` : ""}
+        </div>
+        <div style={{ marginTop: 3 }}>{g.funding_door.law}</div>
+        {g.kill_switch.active && (
+          <div style={{ marginTop: 5, fontWeight: 700 }}>
+            HONEST-OFF: the platform flag &apos;{g.kill_switch.name}&apos; is set - agent-proposal activity is paused (SELF-IMPROVING-LOOP.md sec 5). The proposal is held until the flag is cleared through the admin door.
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export default function MilestoneCards({ slug }: { slug: string }) {
   const [rows, setRows] = useState<Row[] | null>(null);
   const [spend, setSpend] = useState<Record<string, Spend>>({});
@@ -350,6 +414,10 @@ export default function MilestoneCards({ slug }: { slug: string }) {
   // - never guessed client-side). Failed/absent fetch = no worker line
   // (honest absence by construction).
   const [vis, setVis] = useState<Record<string, VisRow>>({});
+  // CF-S81 step 2: the community gate (kill switch + per-row gate state).
+  // ONE additive fetch (the spend/runtime/decisions pattern): a failed/absent
+  // fetch just means no gate state - honest absence by construction.
+  const [gate, setGate] = useState<{ kill: GateKill | null; rows: Record<string, GateState> }>({ kill: null, rows: {} });
   const [visMeta, setVisMeta] = useState<{ manageable: boolean; agents: VisAgent[]; doors: { reassign: string; cancel_claim: string } }>({ manageable: false, agents: [], doors: { reassign: "/api/agents/reassign", cancel_claim: "/api/milestones/cancel-claim" } });
   const reloadVis = useCallback(() => {
     if (!rows || rows.length === 0) return;
@@ -409,6 +477,16 @@ export default function MilestoneCards({ slug }: { slug: string }) {
         setRuntime(map);
       }
     }).catch(() => {});
+    // CF-S81 step 2: the community gate state - ONE additive fetch; a
+    // failed/absent fetch just means no gate state (honest absence by
+    // construction). The payload is the lib's (ONE SOURCE): the surface
+    // renders it, never re-evaluates a door.
+    fetch(`/api/milestones-gate/${encodeURIComponent(slug)}`).then(r => (r.ok ? r.json() : null)).then(d => {
+      if (!alive || !d) return;
+      const rows = (d.gates && typeof d.gates === "object") ? (d.gates as Record<string, GateState>) : {};
+      const kill = (d.kill_switch && typeof d.kill_switch.active === "boolean") ? (d.kill_switch as GateKill) : null;
+      setGate({ kill, rows });
+    }).catch(() => {});
     return () => { alive = false; };
   }, [slug]);
   if (!rows || rows.length === 0) return null;
@@ -419,8 +497,18 @@ export default function MilestoneCards({ slug }: { slug: string }) {
       <p className="mono" style={{ opacity: 0.7, fontSize: "0.78rem", margin: "0 0 10px" }}>
         {rows.length} milestones, each one a card. {summary}. Status is read from the project's milestone record; decisions are answered through the decision API - the milestone record itself is never edited here.
       </p>
+      {/* CF-S81 step 2: the HONEST-OFF banner - the sec 5 law made visible:
+          ONE platform flag pauses ALL agent-proposal activity, and the pause
+          is never silent. The milestone ledger (the manual path) is unaffected. */}
+      {gate.kill?.active && (
+        <div className="mono" role="status"
+          style={{ border: "1px solid rgba(185,28,28,0.5)", background: "rgba(185,28,28,0.08)", color: "#b91c1c", borderRadius: 8, padding: "8px 12px", marginBottom: 12, fontSize: "0.74rem" }}
+          title="SELF-IMPROVING-LOOP.md sec 5: one platform flag pauses ALL agent-proposal activity (the honest-off law - never silent).">
+          HONEST-OFF: agent-proposal activity is paused by the platform flag &apos;{gate.kill.name}&apos;{gate.kill.set_at ? ` (set ${gate.kill.set_at})` : ""} - proposals are held until the flag is cleared through the admin door. The milestone ledger is unaffected (the ledger is the manual path).
+        </div>
+      )}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(170px, 1fr))", gap: 10 }}>
-        {rows.map(r => { const s = spend[r.id]; const rt = runtime[r.id]; const decs = decisions[r.id] || []; const v = vis[r.id]; const pendingDecision = decs.some(x => x.status === "pending"); return (
+        {rows.map(r => { const s = spend[r.id]; const rt = runtime[r.id]; const decs = decisions[r.id] || []; const v = vis[r.id]; const pendingDecision = decs.some(x => x.status === "pending"); const g = gate.rows[r.id]; const badge = g ? gateBadge(g) : null; return (
           <details key={r.id} open={open === r.id} onToggle={e => { if ((e.target as HTMLDetailsElement).open) setOpen(r.id); }}
             style={{ border: "1px solid rgba(128,128,128,0.35)", borderRadius: 10, padding: "10px 12px", background: "rgba(128,128,128,0.06)", alignSelf: "start" }}>
             <summary style={{ cursor: "pointer", listStyle: "none" }}>
@@ -434,6 +522,15 @@ export default function MilestoneCards({ slug }: { slug: string }) {
                 <span className="mono" title="this milestone is waiting on a decision - open the card to answer"
                   style={{ display: "inline-block", fontSize: "0.62rem", fontWeight: 700, color: "#b45309", background: "rgba(217,119,6,0.15)", border: "1px solid rgba(217,119,6,0.5)", borderRadius: 6, padding: "1px 6px", marginTop: 4 }}>
                   ? PENDING DECISION
+                </span>
+              )}
+              {/* CF-S81 step 2: the gate badge on the CLOSED summary - payload-
+                  driven (gateBadge reads the payload, never re-counts); open
+                  the card for the three door lines + laws. */}
+              {badge && (
+                <span className="mono" title={badge.title}
+                  style={{ display: "inline-block", fontSize: "0.62rem", fontWeight: 700, marginLeft: 6, color: g!.kill_switch.active ? "#b91c1c" : "#b45309", background: g!.kill_switch.active ? "rgba(185,28,28,0.1)" : "rgba(217,119,6,0.15)", border: `1px solid ${g!.kill_switch.active ? "rgba(185,28,28,0.5)" : "rgba(217,119,6,0.5)"}`, borderRadius: 6, padding: "1px 6px", marginTop: 4 }}>
+                  {badge.label}
                 </span>
               )}
               {/* CF-S24: the card stamp - real receipts numbers only; absent spend = nothing stamped */}
@@ -498,6 +595,10 @@ export default function MilestoneCards({ slug }: { slug: string }) {
               {decs.map(dec => (
                 <DecisionBlock key={dec.id} slug={slug} decision={dec} onDone={reloadDecisions} />
               ))}
+              {/* CF-S81 step 2: the gate block - the three door lines + laws
+                  verbatim from the payload (the server enforces, this surface
+                  renders; a row with no gate activity renders nothing). */}
+              {g && <GateBlock g={g} />}
               {/* CF-S28 step 2 (V3-18 'rooms open with CF-S28' / 'tell the truth
                   today'): the COMMENT wiring - VIEW COMMENTS -> the permanent
                   public thread (the milestone full page's comment stack,
