@@ -445,7 +445,12 @@ export function AppFooter() {
           <h4>Discover</h4>
           <Link href="/discover">All projects</Link>
           <Link href="/discover?status=final-days">Final days</Link>
-          <Link href="/?tab=featured">Question of the Month</Link>
+          {/* B2 fix 2026-12-27: this href carried ?tab=featured, but the homepage
+              never reads ?tab= (RecommendedTabs takes initialTab as a server prop;
+              the tab set is trending/newest/ending/community -- no featured). The
+              click was silently ignored. The featured-question rotator lives on /,
+              so the link now lands there instead of promising a tab that isn't. */}
+          <Link href="/">Question of the Month</Link>
         </div>
         <div>
           <h4>Creators</h4>
