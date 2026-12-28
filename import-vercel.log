@@ -1,0 +1,6 @@
+npm notice run npx
+npm notice run ^"tsx^" scripts/import-single.ts --repo vercel-labs/skills --category tools --subpackage agent-skills
+skip skills (already on the platform)
+npm notice run npx
+npm notice run ^"tsx^" scripts/import-single.ts --repo mattpocock/skills --category tools --subpackage agent-skills
+skip skills (already on the platform)
