@@ -610,3 +610,39 @@ CREATE TABLE IF NOT EXISTS platform_flags (
   note       TEXT,                        -- why (the honest-off is never silent)
   cleared_at TEXT                         -- NULL while active; stamped when cleared (the row stays)
 );
+
+-- B6 fix (site inspection 2026-12-27): the CF-S68 money lane (lib/creator-finance.ts
+-- financeFor, lines 88-94 + 146-148) queries these two tables, but they were
+-- created ONLY as a side effect of importing lib/gateway.ts (its module-load
+-- db.exec, lines 33-57). A route that never imports the gateway - the finance
+-- route - found NO tables and 500'd for EVERY owner. Repro (sandbox DB, read-
+-- only): sqlite3.OperationalError: no such table: gateway_metering.
+-- Canonical home: schema.sql - db.ts execs it on every init (line 20), so the
+-- tables land on the next server start regardless of the import graph. DDL is
+-- VERBATIM from lib/gateway.ts (the write-path owner keeps its own CREATEs;
+-- IF NOT EXISTS makes the overlap idempotent - the orgs precedent).
+CREATE TABLE IF NOT EXISTS gateway_scoped_keys (
+  id            TEXT PRIMARY KEY,             -- gsk_ + uuid (newId)
+  project_id    TEXT,                         -- owning project (NULL = platform key)
+  key_hash      TEXT NOT NULL UNIQUE,         -- sha256 hex of the plaintext - NEVER the plaintext
+  models        TEXT NOT NULL DEFAULT '[]',   -- JSON array: the model allowlist this key may route
+  label         TEXT,
+  created_at    TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS gateway_metering (
+  id            TEXT PRIMARY KEY,             -- gwm_ + uuid
+  key_id        TEXT NOT NULL,                -- the scoped key used (gsk_)
+  model         TEXT NOT NULL,
+  provider      TEXT NOT NULL,
+  tokens_in     INTEGER NOT NULL,
+  tokens_out    INTEGER NOT NULL,
+  rate_input_usd_per_mtok REAL,               -- the MIRROR stamp (sec 3.1): NULL = no mirrored rate (honest)
+  rate_output_usd_per_mtok REAL,
+  rate_captured_at TEXT,                      -- capture date of the published rate
+  cost_usd      REAL,                         -- mirror-mathed cost; NULL = unmirrored model
+  bucket        TEXT NOT NULL,                -- planning | execution (CF-S65 buckets, native tags from here)
+  milestone_id  TEXT,
+  prev_hash     TEXT,                         -- the append-only chain (tamper-evident like receipts)
+  row_hash      TEXT NOT NULL,                -- sha256 over the row (incl. prev_hash)
+  created_at    TEXT NOT NULL
+);
