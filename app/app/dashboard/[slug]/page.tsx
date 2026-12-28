@@ -151,12 +151,12 @@ function ReassignControl({ slug, station, agents, onDone }: {
   };
 
   return (
-    <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+    <div className="cf0-editrow">
       <select
         value={pick}
         onChange={e => setPick(e.target.value)}
         disabled={busy}
-        style={{ fontSize: "0.78rem", padding: "3px 6px", borderRadius: 6 }}
+        className="cf0-dash-select"
         aria-label={`assign ${station.id}`}
       >
         <option value="">{agents.length ? "pick an agent…" : "(no active agents)"}</option>
@@ -167,7 +167,7 @@ function ReassignControl({ slug, station, agents, onDone }: {
       <button
         onClick={apply}
         disabled={!pick || busy}
-        style={{ fontSize: "0.78rem", padding: "3px 10px", borderRadius: 6, cursor: pick && !busy ? "pointer" : "default" }}
+        className="cf0-editbtn"
       >
         {busy ? "applying…" : "APPLY"}
       </button>
@@ -534,59 +534,59 @@ export default function InsightPage({ params }: { params: Promise<{ slug: string
   }, [slug, bump]);
 
   return (
-    <main style={{ maxWidth: 860, margin: "0 auto", padding: "28px 16px" }}>
-      <p className="mono" style={{ fontSize: "0.74rem", opacity: 0.6, margin: "0 0 10px" }}>
-        <a href="/dashboard" style={{ color: "inherit", textDecoration: "underline" }}>creator dashboard</a>
+    <main className="cf0-dash">
+      <p className="mono cf0-dash-crumb">
+        <a href="/dashboard">creator dashboard</a>
       </p>
       {state === "signin" && (
-        <p style={{ fontSize: "0.9rem" }}>
-          Sign in to see your project insights. <a href="/login" style={{ textDecoration: "underline" }}>Sign in</a>
+        <p className="cf0-dash-state">
+          Sign in to see your project insights. <a href="/login">Sign in</a>
         </p>
       )}
-      {state === "missing" && <p style={{ fontSize: "0.9rem" }}>Unknown project — or it is not yours to see.</p>}
-      {(state === "loading") && <p className="mono" style={{ opacity: 0.6, fontSize: "0.8rem" }}>loading…</p>}
-      {state === "error" && <p className="mono" style={{ opacity: 0.6, fontSize: "0.8rem" }}>could not load the insight view.</p>}
+      {state === "missing" && <p className="cf0-dash-state">Unknown project — or it is not yours to see.</p>}
+      {(state === "loading") && <p className="mono cf0-dash-meta">loading…</p>}
+      {state === "error" && <p className="mono cf0-dash-meta">could not load the insight view.</p>}
       {state === "ready" && view && (
         <>
-          <h1 style={{ fontSize: "1.3rem", margin: "0 0 4px" }}>{view.project.name}</h1>
-          <p className="mono" style={{ opacity: 0.7, fontSize: "0.76rem", margin: "0 0 14px" }}>
+          <h1 className="cf0-dash-h1">{view.project.name}</h1>
+          <p className="mono cf0-dash-meta">
             {view.project.slug} · {view.project.status} · budget {view.project.budget_credits} credits
             {view.project.hidden_at ? " · hidden (takedown review)" : ""}
           </p>
-          <div className="cf0-editwrap" style={{ marginBottom: 18 }}>
+          <div className="cf0-editwrap cf0-dash-fund">
             funding: given ${view.project.fund.given.toFixed(2)} · spent ${view.project.fund.spent.toFixed(2)} · held ${view.project.fund.held.toFixed(2)} · available ${view.project.fund.available.toFixed(2)}
           </div>
 
-          <h2 style={{ fontSize: "1rem", margin: "22px 0 4px" }}>Page + media editor (owner fields)</h2>
-          <p className="mono" style={{ opacity: 0.6, fontSize: "0.72rem", margin: "0 0 10px" }}>
+          <h2 className="cf0-dash-h2">Page + media editor (owner fields)</h2>
+          <p className="mono cf0-dash-meta">
             Every field change is receipted (&apos;owner &lt;id&gt; edited &lt;field&gt;&apos;) · milestone/receipt/ledger fields are NEVER editable here - the door refuses unknown fields by name · gallery + video ride the CF-S51 media rail (owner door, upload-rail paths, embed whitelist).
           </p>
           <PageEditor key={`pe-${JSON.stringify(view.page)}`} slug={view.project.slug} page={view.page} onDone={() => setBump(b => b + 1)} />
           <MediaEditor key={`me-${JSON.stringify(view.page)}`} slug={view.project.slug} page={view.page} onDone={() => setBump(b => b + 1)} />
 
-          <h2 style={{ fontSize: "1rem", margin: "22px 0 4px" }}>
+          <h2 className="cf0-dash-h2">
             Milestones + assignment (owner controls)
             {" · "}
-            <a href={`/dashboard/${encodeURIComponent(view.project.slug)}/agents`} style={{ color: "inherit", textDecoration: "underline", fontSize: "0.8rem" }}>agent registration →</a>
+            <a href={`/dashboard/${encodeURIComponent(view.project.slug)}/agents`}>agent registration →</a>
           </h2>
-          <p className="mono" style={{ opacity: 0.6, fontSize: "0.72rem", margin: "0 0 10px" }}>
+          <p className="mono cf0-dash-meta">
             Reassignment is the owner&apos;s prerogative (V3-27) · it directs FUTURE claims only - past receipts are never edited · agents may not reassign · community votes untouched.
           </p>
           {(view.milestones ?? []).length === 0 && (
-            <p style={{ fontSize: "0.85rem", opacity: 0.75 }}>
+            <p className="cf0-dash-state">
               No protocol milestones on this project yet - nothing to assign. (The ledger cards live on the project page.)
             </p>
           )}
-          <div style={{ display: "grid", gap: 10 }}>
+          <div className="cf0-dash-list">
             {(view.milestones ?? []).map(st => (
               <div key={st.id} className="cf0-agentcard">
-                <div className="mono" style={{ fontSize: "0.72rem", opacity: 0.7 }}>
+                <div className="mono cf0-dash-cardmeta">
                   {st.id} · {st.state ?? "planned"}
                   {st.assigned
                     ? <> · directed: <strong>{st.assigned.agent_name}</strong> · {new Date(st.assigned.ts).toLocaleString()}{st.assigned.previous_agent_name ? ` (from ${st.assigned.previous_agent_name})` : ""}{st.assigned.assigned_by_name ? ` · owner ${st.assigned.assigned_by_name}` : ""}</>
                     : " · unassigned"}
                 </div>
-                <p style={{ fontSize: "0.88rem", margin: "4px 0 8px", lineHeight: 1.45 }}>{st.title}</p>
+                <p className="cf0-dash-cardtitle">{st.title}</p>
                 <ReassignControl slug={view.project.slug} station={st} agents={view.agents ?? []} onDone={() => setBump(b => b + 1)} />
               </div>
             ))}
@@ -598,53 +598,53 @@ export default function InsightPage({ params }: { params: Promise<{ slug: string
               (lib/creator-finance aggregator over the real spines). */}
           <DashboardFinanceCard slug={view.project.slug} />
 
-          <h2 style={{ fontSize: "1rem", margin: "22px 0 4px" }}>Engagement</h2>
-          <p className="mono" style={{ opacity: 0.6, fontSize: "0.72rem", margin: "0 0 10px" }}>
+          <h2 className="cf0-dash-h2">Engagement</h2>
+          <p className="mono cf0-dash-meta">
             {view.engagement.count} items, newest first · weight = the commenter&apos;s standing (dollars funded at post time) · anonymous words carry zero weight.
           </p>
           {view.engagement.count === 0 && (
-            <p style={{ fontSize: "0.85rem", opacity: 0.75 }}>No comments, flags or reports on this project yet.</p>
+            <p className="cf0-dash-state">No comments, flags or reports on this project yet.</p>
           )}
-          <div style={{ display: "grid", gap: 10 }}>
+          <div className="cf0-dash-list">
             {view.engagement.items.map(it => (
               <div key={it.id} className="cf0-agentcard">
-                <div className="mono" style={{ fontSize: "0.72rem", opacity: 0.7 }}>
+                <div className="mono cf0-dash-cardmeta">
                   {GLYPH[it.kind] ?? "·"} {it.kind} · {it.author_name ?? "anonymous"} · standing {it.standing_snapshot} · {new Date(it.created_at).toLocaleString()} · milestone {it.milestone_id}
                 </div>
-                <p style={{ fontSize: "0.85rem", margin: "6px 0 0", lineHeight: 1.5 }}>{it.body}</p>
+                <p className="cf0-dash-cardbody">{it.body}</p>
                 {it.kind === "flag" && it.reason && (
-                  <p className="mono" style={{ fontSize: "0.74rem", margin: "6px 0 0", opacity: 0.85 }}>reason: {it.reason}</p>
+                  <p className="mono cf0-dash-cardmeta">reason: {it.reason}</p>
                 )}
               </div>
             ))}
           </div>
 
-          <h2 style={{ fontSize: "1rem", margin: "22px 0 4px" }}>Endorsed drafts (real energy first)</h2>
-          <p className="mono" style={{ opacity: 0.6, fontSize: "0.72rem", margin: "0 0 10px" }}>
+          <h2 className="cf0-dash-h2">Endorsed drafts (real energy first)</h2>
+          <p className="mono cf0-dash-meta">
             The CF-S28 tray, ranked by endorsement energy (author standing the tie-break) · a cancelled draft is decided - it leaves the ranking, the stone stays on the line · you decide promotion; nothing auto-builds from noise.
           </p>
           {view.endorsed_drafts.drafts.length === 0 && (
-            <p style={{ fontSize: "0.85rem", opacity: 0.75 }}>
+            <p className="cf0-dash-state">
               No drafts proposed on this project yet.
               {view.endorsed_drafts.cancelled_count > 0
                 ? ` ${view.endorsed_drafts.cancelled_count} decided by the owner - the stone stays on the line.`
                 : ""}
             </p>
           )}
-          <div style={{ display: "grid", gap: 10 }}>
+          <div className="cf0-dash-list">
             {view.endorsed_drafts.drafts.map(d => (
               <div key={d.id} className="cf0-agentcard">
-                <div className="mono" style={{ fontSize: "0.72rem", opacity: 0.7 }}>
+                <div className="mono cf0-dash-cardmeta">
                   {d.via} · {d.state ?? "in review"} · {d.endorsements} endorsement{d.endorsements === 1 ? "" : "s"} · energy {d.endorsement_energy} · author {d.author_name ?? "unknown"} (standing {d.author_standing}) · {new Date(d.created_at).toLocaleString()}
                 </div>
-                <p style={{ fontSize: "0.9rem", margin: "6px 0 0", lineHeight: 1.5 }}>{d.title}</p>
-                <p className="mono" style={{ fontSize: "0.72rem", margin: "4px 0 0", opacity: 0.8 }}>
+                <p className="cf0-dash-cardbody">{d.title}</p>
+                <p className="mono cf0-dash-cardmeta">
                   <a href={`/listen/${encodeURIComponent(view.project.slug)}`} style={{ color: "inherit", textDecoration: "underline" }}>review in the room</a>
                 </p>
               </div>
             ))}
           </div>
-          <p className="mono" style={{ opacity: 0.6, fontSize: "0.74rem", margin: "14px 0 0" }}>
+          <p className="mono cf0-dash-meta">
             Per-milestone AI digests arrive with CF-S30. Nothing invented in the meantime.
           </p>
         </>

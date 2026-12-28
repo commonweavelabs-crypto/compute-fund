@@ -1512,3 +1512,52 @@ header.top {
 .cf0-agentcard { border: 1px solid var(--line); border-radius: var(--radius); padding: 8px 12px; background: var(--panel); }
 .cf0-agentcard.revoked { border-color: var(--line); background: transparent; }
 .cf0-warnbox { margin-top: 8px; border: 1px solid var(--accent-signal); border-radius: var(--radius); padding: 8px 12px; background: color-mix(in srgb, var(--accent-signal) 10%, transparent); }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   DASHBOARD POLISH (Gui goal 2026-12-27) — the creator surfaces on token
+   furniture. Structural language borrowed from the Astryx neutral theme
+   (vendored at hermes/skills/astryx, meta/astryx MIT): semantic
+   surface/text/border roles, secondary-text legibility discipline, bold
+   h2/h3 hierarchy, 125ms hover motion (Astryx fast token), color-mix hover
+   tints (the cf0-pgal-arrow precedent). Painted with the site's own
+   dual-theme tokens (--ink/--tx-dim/--panel/--line/--phos/--radius). Zero
+   hardcoded hex; furniture lives here per the identity-furniture-in-globals
+   law (CONSOLIDATION-PASS-2026-12-27 sec D).
+   ═══════════════════════════════════════════════════════════════════════════ */
+.cf0-dash { max-width: 860px; margin: 0 auto; padding: 28px 16px; }
+.cf0-dash-section { margin-top: 18px; }
+.cf0-dash-h1 { font-size: 1.4rem; font-weight: 650; letter-spacing: -0.01em; margin: 0 0 4px; color: var(--ink); }
+.cf0-dash-h2 { font-size: 1rem; font-weight: 600; margin: 22px 0 4px; color: var(--ink); }
+.cf0-dash-h2 a { color: inherit; text-decoration: underline; font-weight: 400; font-size: 0.8rem; }
+.cf0-dash-h3 { font-size: 0.9rem; font-weight: 600; margin: 14px 0 6px; color: var(--ink); }
+.cf0-dash-lede { font-size: 0.78rem; color: var(--tx-dim); margin: 0 0 18px; }
+.cf0-dash-meta { font-size: 0.72rem; color: var(--tx-dim); margin: 0 0 10px; }
+.cf0-dash-crumb { font-size: 0.74rem; color: var(--tx-dim); margin: 0 0 10px; }
+.cf0-dash-crumb a { color: inherit; text-decoration: underline; }
+.cf0-dash-state { font-size: 0.9rem; color: var(--ink); padding: 6px 0; }
+.cf0-dash-state a { color: inherit; }
+.cf0-dash-list { display: grid; gap: 10px; }
+.cf0-dash-list-tight { display: grid; gap: 8px; }
+.cf0-dash-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; }
+.cf0-dash-card { border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; background: var(--panel); }
+.cf0-dash-cardlink { display: block; color: inherit; text-decoration: none; transition: border-color 125ms ease, background 125ms ease; }
+.cf0-dash-cardlink:hover { border-color: var(--phos); background: color-mix(in srgb, var(--phos) 5%, var(--panel)); }
+.cf0-dash-cardlink:focus-visible { outline: none; border-color: var(--phos); box-shadow: 0 0 0 2px color-mix(in srgb, var(--phos) 30%, transparent); }
+.cf0-dash-cardhead { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.cf0-dash-name { font-size: 1rem; font-weight: 600; color: var(--ink); }
+.cf0-dash-slug { font-size: 0.7rem; color: var(--tx-dim); }
+.cf0-dash-row { font-size: 0.74rem; color: var(--ink); opacity: 0.85; margin-top: 6px; }
+.cf0-dash-row2 { font-size: 0.72rem; color: var(--ink); opacity: 0.8; margin-top: 4px; }
+.cf0-dash-new { margin-left: 10px; border: 1px solid var(--phos); color: var(--phos); border-radius: 999px; padding: 1px 8px; font-size: 0.7rem; }
+.cf0-dash-cardmeta { font-size: 0.72rem; color: var(--tx-dim); }
+.cf0-dash-cardmeta + .cf0-dash-cardmeta { margin-top: 4px; }
+.cf0-dash-cardmeta a { color: inherit; }
+.cf0-dash-cardtitle { font-size: 0.88rem; margin: 4px 0 8px; line-height: 1.45; color: var(--ink); }
+.cf0-dash-cardbody { font-size: 0.85rem; margin: 6px 0 0; line-height: 1.5; color: var(--ink); }
+.cf0-dash-cardbody a { color: inherit; }
+.cf0-dash-statl { font-size: 0.7rem; color: var(--tx-dim); }
+.cf0-dash-statv { font-size: 1.05rem; font-weight: 700; color: var(--ink); margin: 2px 0; }
+.cf0-dash-select { font-size: 0.78rem; padding: 4px 8px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--panel); color: var(--ink); }
+.cf0-dash-topup { margin-top: 6px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.cf0-dash-topup-in { width: 90px; font-size: 0.72rem; padding: 3px 6px; background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: var(--radius); }
+.cf0-dash-fund { margin-bottom: 18px; }

@@ -83,44 +83,44 @@ export function DashboardFinanceCard({ slug }: { slug: string }) {
   if (!fin || fin.ok !== true || !fin.project) return null;
   const capBadges: Record<string, string> = { open: "OPEN", warning: "NEAR CAP", paused: "PAUSED AT CAP" };
   return (
-    <section aria-label="money lane" style={{ marginTop: 18 }}>
-      <h2 style={{ fontSize: "1rem", margin: "22px 0 4px" }}>Money lane</h2>
-      <p className="mono" style={{ opacity: 0.6, fontSize: "0.72rem", margin: "0 0 10px" }}>
+    <section aria-label="money lane" className="cf0-dash-section">
+      <h2 className="cf0-dash-h2">Money lane</h2>
+      <p className="mono cf0-dash-meta">
         BURN = metered usage - releases nothing by itself. PROOF = receipts - what funding releases on. Usage is cost; receipts are value; funding follows value.
       </p>
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: 10 }}>
+      <div className="cf0-dash-stats">
         <div className="cf0-agentcard">
-          <div className="mono" style={{ fontSize: "0.7rem", opacity: 0.7 }}>BURN (metered usage)</div>
-          <div style={{ fontSize: "1.05rem", fontWeight: 700 }}>{money2(fin.burn.metered_cost_usd)}</div>
-          <div className="mono" style={{ fontSize: "0.68rem", opacity: 0.75 }}>
+          <div className="mono cf0-dash-statl">BURN (metered usage)</div>
+          <div className="cf0-dash-statv">{money2(fin.burn.metered_cost_usd)}</div>
+          <div className="mono cf0-dash-statl">
             {fin.burn.metered_runs} metered run{fin.burn.metered_runs === 1 ? "" : "s"}
             {fin.burn.unpriced_runs > 0 ? ` · ${fin.burn.unpriced_runs} unpriced (honest)` : ""}
             {" · receipts basis "}{money2(fin.burn.receipts_cost_usd)}
           </div>
         </div>
         <div className="cf0-agentcard">
-          <div className="mono" style={{ fontSize: "0.7rem", opacity: 0.7 }}>PROOF (releases on this)</div>
-          <div style={{ fontSize: "1.05rem", fontWeight: 700 }}>{money2(fin.proof.receipts_value_usd)}</div>
-          <div className="mono" style={{ fontSize: "0.68rem", opacity: 0.75 }}>
+          <div className="mono cf0-dash-statl">PROOF (releases on this)</div>
+          <div className="cf0-dash-statv">{money2(fin.proof.receipts_value_usd)}</div>
+          <div className="mono cf0-dash-statl">
             {fin.proof.receipts_runs} receipt run{fin.proof.receipts_runs === 1 ? "" : "s"} · {fin.proof.delivered_milestones} delivered
           </div>
         </div>
         <div className="cf0-agentcard">
-          <div className="mono" style={{ fontSize: "0.7rem", opacity: 0.7 }}>POOLED FUND</div>
-          <div style={{ fontSize: "1.05rem", fontWeight: 700 }}>{money2(fin.fund.available)}</div>
-          <div className="mono" style={{ fontSize: "0.68rem", opacity: 0.75 }}>
+          <div className="mono cf0-dash-statl">POOLED FUND</div>
+          <div className="cf0-dash-statv">{money2(fin.fund.available)}</div>
+          <div className="mono cf0-dash-statl">
             given {money2(fin.fund.given)} · spent {money2(fin.fund.spent)}
           </div>
         </div>
         <div className="cf0-agentcard">
-          <div className="mono" style={{ fontSize: "0.7rem", opacity: 0.7 }}>KEYS (scoped; hashes only)</div>
+          <div className="mono cf0-dash-statl">KEYS (scoped; hashes only)</div>
           {fin.keys.length === 0 ? (
-            <div className="mono" style={{ fontSize: "0.72rem", opacity: 0.8 }}>
+            <div className="mono cf0-dash-cardmeta">
               none yet - mint at /api/gateway/key (the raw key is shown once, at mint)
             </div>
           ) : (
-            <div className="mono" style={{ fontSize: "0.68rem", opacity: 0.8 }}>
+            <div className="mono cf0-dash-cardmeta">
               {fin.keys.map(k => (
                 <div key={k.id}>
                   {k.label || k.id} · {k.models.length > 0 ? k.models.join(", ") : "allowlist empty"} · {k.created_at.slice(0, 10)}
@@ -131,18 +131,18 @@ export function DashboardFinanceCard({ slug }: { slug: string }) {
         </div>
       </div>
 
-      <h3 style={{ fontSize: "0.9rem", margin: "14px 0 6px" }}>Buckets</h3>
+      <h3 className="cf0-dash-h3">Buckets</h3>
       {fin.rows.filter(r => r.budget).length === 0 ? (
-        <p className="mono" style={{ opacity: 0.7, fontSize: "0.76rem" }}>
+        <p className="mono cf0-dash-meta">
           No budget buckets yet - a row's budget is set at claim (POST /api/budget; suggested split rides cost data).
         </p>
       ) : (
-        <div style={{ display: "grid", gap: 8 }}>
+        <div className="cf0-dash-list-tight">
           {fin.rows.filter(r => r.budget).map(r => {
             const b = r.budget!;
             return (
               <div key={r.id} className="cf0-agentcard">
-                <div className="mono" style={{ fontSize: "0.72rem", opacity: 0.75 }}>
+                <div className="mono cf0-dash-cardmeta">
                   {r.id} · {r.title} {r.state ? `· ${r.state}` : ""}
                   {r.worker && r.worker.agent_name
                     ? ` · AGENT ${r.worker.agent_name}${r.worker.model ? ` (${r.worker.model})` : ""}${r.worker.live ? " · LIVE" : ""} `
@@ -150,27 +150,25 @@ export function DashboardFinanceCard({ slug }: { slug: string }) {
                       ? ` · suggested (advisory): ${r.suggested.model}`
                       : ""}
                 </div>
-                <div className="mono" style={{ fontSize: "0.72rem", marginTop: 4 }}>
+                <div className="mono cf0-dash-cardmeta">
                   total {money2(b.buckets.total_usd)} · planning {money2(b.buckets.planning_usd)} / execution {money2(b.buckets.execution_usd)} ·
                   burn plan {money2(b.spend.planning_usd)} exec {money2(b.spend.execution_usd)} ({b.spend.runs} run{b.spend.runs === 1 ? "" : "s"})
                 </div>
-                <div className="mono" style={{ fontSize: "0.72rem", marginTop: 4 }}>
+                <div className="mono cf0-dash-cardmeta">
                   CAP: {capBadges[b.cap.state]} · {money2(b.cap.spent_usd)} / {money2(b.cap.cap_usd)}
                   ({Math.round((b.cap.cap_usd > 0 ? b.cap.spent_usd / b.cap.cap_usd : 1) * 100)}%)
                   {b.cap.state === "paused" ? " - no silent burn; top up to continue" : b.cap.state === "warning" ? " - near cap" : ""}
                 </div>
-                <div style={{ marginTop: 6, display: "flex", alignItems: "center", gap: 8 }}>
+                <div className="cf0-dash-topup">
                   <input
                     aria-label={"top-up amount for " + r.id}
-                    className="mono" type="text" value={add} onChange={e => setAdd(e.target.value)}
-                    style={{ width: 90, fontSize: "0.72rem", padding: "2px 6px", background: "rgba(128,128,128,0.08)", color: "inherit", border: "1px solid rgba(128,128,128,0.5)", borderRadius: 6 }}
+                    className="mono cf0-dash-topup-in" type="text" value={add} onChange={e => setAdd(e.target.value)}
                   />
-                  <button type="button" className="mono" disabled={busy}
-                    onClick={() => topUp(r.id)}
-                    style={{ fontSize: "0.7rem", padding: "3px 10px", cursor: busy ? "wait" : "pointer", border: "1px solid rgba(128,128,128,0.5)", borderRadius: 6, background: "rgba(128,128,128,0.12)", color: "inherit" }}>
+                  <button type="button" className="mono cf0-editbtn" disabled={busy}
+                    onClick={() => topUp(r.id)}>
                     TOP UP
                   </button>
-                  <span className="mono" style={{ fontSize: "0.66rem", opacity: 0.7 }}>{b.cap.note}</span>
+                  <span className="mono cf0-dash-statl">{b.cap.note}</span>
                 </div>
               </div>
             );
@@ -178,9 +176,9 @@ export function DashboardFinanceCard({ slug }: { slug: string }) {
         </div>
       )}
       {flash && (
-        <div className="mono" style={{ fontSize: "0.72rem", marginTop: 8 }}>{flash}</div>
+        <div className="mono cf0-dash-meta">{flash}</div>
       )}
-      <p className="mono" style={{ opacity: 0.55, fontSize: "0.66rem", margin: "10px 0 0" }}>
+      <p className="mono cf0-dash-meta">
         {fin.top_up.note}
       </p>
     </section>
