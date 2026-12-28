@@ -20,7 +20,7 @@ export default function SpatialNav() {
     const focusables = (root: Element) =>
       [...root.querySelectorAll<HTMLElement>('a[href], button, [tabindex]:not([tabindex="-1"])')].filter(visible);
     const cardsOf = (rail: Element) => [...rail.children].filter(visible) as HTMLElement[];
-    const railOf = (el: Element | null) => el?.closest(".cf-cr-rail, .cf-sb-rail") ?? null;
+    const railOf = (el: Element | null) => el?.closest(".cf-cc-rail") ?? null;
     const focus = (el: HTMLElement | null, o?: { block?: ScrollLogicalPosition; inline?: ScrollLogicalPosition }) => {
       if (!el) return;
       last = el;
@@ -40,7 +40,7 @@ export default function SpatialNav() {
     const stops = (): HTMLElement[] => {
       // Every carousel/builder region is a stop; header/hero/footer stops come
       // from data-spatial anchors placed in the page markup.
-      return [...document.querySelectorAll<HTMLElement>("[data-spatial], .cf-cr, .cf-sb, footer")]
+      return [...document.querySelectorAll<HTMLElement>("[data-spatial], .cf-cc, footer")]
         .filter(visible);
     };
     // GUI 12/07: after scrolling with the mouse/sidebar the highlight can be
@@ -72,7 +72,7 @@ export default function SpatialNav() {
     const currentStopIndex = () => {
       const all = stops();
       const cur = document.activeElement as HTMLElement | null;
-      let container = cur?.closest(".cf-cr, .cf-sb, [data-spatial], footer") ?? null;
+      let container = cur?.closest(".cf-cc, [data-spatial], footer") ?? null;
       // Re-anchor only when the user scrolled away with the mouse/sidebar.
       if (!container || (userScrolledSinceLastKey() && !onScreen(cur)) || cur === document.body) {
         container = nearestRegion();
@@ -86,7 +86,7 @@ export default function SpatialNav() {
       let next = idx + dir;
       while (next >= 0 && next < all.length) {
         const stop = all[next];
-        const rail = stop.querySelector<HTMLElement>(".cf-cr-rail, .cf-sb-rail");
+        const rail = stop.querySelector<HTMLElement>(".cf-cc-rail");
         const cards = rail ? cardsOf(rail) : [];
         if (cards.length) { focusCard(cards[0], { block: "center" }); return; }
         const f = focusables(stop)[0];
@@ -113,7 +113,7 @@ export default function SpatialNav() {
         // region's first VISIBLE card.
         if (userScrolledSinceLastKey() && !onScreen(cur)) {
           const region = nearestRegion();
-          const r2 = region?.querySelector<HTMLElement>(".cf-cr-rail, .cf-sb-rail") ?? null;
+          const r2 = region?.querySelector<HTMLElement>(".cf-cc-rail") ?? null;
           if (r2) {
             const rr = r2.getBoundingClientRect();
             const vis = cardsOf(r2).filter(c => { const cr = c.getBoundingClientRect(); return cr.right > rr.left + 8 && cr.left < rr.right - 8; });
@@ -124,11 +124,11 @@ export default function SpatialNav() {
       }
       if (rail) {
         // Arrow button focused? Let its own action run (page the row).
-        if (cur.classList.contains("cf-cr-arrow") || cur.classList.contains("cf-sb-arrow")) { cur.click(); return; }
+        if (cur.classList.contains("cf-cc-arrow")) { cur.click(); return; }
         const cards = cardsOf(rail);
-        let card = cur.closest<HTMLElement>(".cf-cr-rail > *, .cf-sb-rail > *") as HTMLElement | null;
+        let card = cur.closest<HTMLElement>(".cf-cc-rail > *") as HTMLElement | null;
         let i = card ? cards.indexOf(card) : -1;
-        if (i < 0 && cur.classList.contains("cf-cr-browse")) i = cards.length - 1;
+        if (i < 0 && cur.classList.contains("cf-cc-browse")) i = cards.length - 1;
         const target = cards[i + dir] ?? null;
         if (target) {
           // Off-screen target: scroll the TARGET in as the FIRST fully visible
@@ -184,7 +184,7 @@ export default function SpatialNav() {
     let lastHover: Element | null = null;
     const onHover = (e: MouseEvent) => {
       const t = e.target as Element | null;
-      const card = t?.closest?.(".cf-cr-rail > *, .cf-sb-card, .cf-sb-rail > *") ?? null;
+      const card = t?.closest?.(".cf-cc-rail > *") ?? null;
       if (card && card !== lastHover) { lastHover = card; click(); }
       else if (!card) lastHover = null;
     };
