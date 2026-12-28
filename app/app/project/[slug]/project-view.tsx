@@ -8,6 +8,7 @@ import ListeningEntry from "../../../components/listening-entry";
 import OpsRail from "../../../components/ops-rail";
 import TransitMap from "../../components/transit-map";
 import Link from "next/link";
+import type React from "react";
 import { useEffect, useState } from "react";
 import { projects, orgs, ledgerSummary, type Project, type Org } from "../../../lib/data";
 
@@ -24,34 +25,43 @@ function repoHost(url: string) {
 
 function ProjectPageInner({ slug }: { slug: string }) {
   const [live, setLive] = useState<Project | null>(null);
+  // B3 fix: the live mapping lives in ONE function so the fund handler can
+  // refresh the board after a demo payment (the progress bar went stale).
+  const mapLive = (d: any): Project => ({
+    slug,
+    name: d.name,
+    one: d.one_liner ?? "",
+    tags: [d.status ?? "active"].map((s: string) => (s === "active" ? "LIVE" : s)),
+    license: (d.license ?? null) as string | null,
+    raised_usd: d.funded_usd ?? 0,
+    goal_usd: Number(d.budget_credits) || 500,
+    tiers: [25, 100, 500],
+    receipts: (d.receipts ?? []).map((r: { id: string; ts: string; model?: string; kind?: string; tokens_in?: number; tokens_out?: number; cost_usd?: number; outcome?: string }) => ({ id: r.id ?? "", ts: r.ts, project: String(slug), model: r.model ?? "", kind: (r.kind ?? "ops") as never, tokens_in: r.tokens_in ?? 0, tokens_out: r.tokens_out ?? 0, cost_usd: r.cost_usd ?? 0, outcome: (r.outcome ?? "success") as never })),
+    org: "commons",
+    location: "on-chain receipts",
+    cfq_id: d.cfq_id ?? "CFQ-?",
+    cfq_question: d.question ?? "",
+    cfq_falsified_by: d.falsified_by ?? "",
+    deadline: d.deadline ?? "",
+    story: d.story || d.one_liner || "",
+    cfr: d.cfr ?? undefined,
+    repo_url: d.repo_url ?? undefined,
+    links: Array.isArray(d.links) ? d.links : [],
+    roadmap: Array.isArray(d.roadmap) && d.roadmap.length ? d.roadmap : [{ title: "Claim & publish the first milestone", state: "planned" as const }, { title: "Maintainer ownership verification", state: "planned" as const }],
+  } as unknown as Project);
+  const reloadLive = () => {
+    fetch(`/api/pubproj/${slug}`)
+      .then(r => (r.ok ? r.json() : null))
+      .then(d => { if (d && d.name) setLive(mapLive(d)); })
+      .catch(() => {});
+  };
   useEffect(() => {
     let alive = true;
     fetch(`/api/pubproj/${slug}`)
       .then(r => (r.ok ? r.json() : null))
       .then(d => {
         if (!alive || !d || !d.name) return;
-        setLive({
-          slug,
-          name: d.name,
-          one: d.one_liner ?? "",
-          tags: [d.status ?? "active"].map((s: string) => (s === "active" ? "LIVE" : s)),
-          license: (d.license ?? null) as string | null,
-          raised_usd: d.funded_usd ?? 0,
-          goal_usd: Number(d.budget_credits) || 500,
-          tiers: [25, 100, 500],
-          receipts: (d.receipts ?? []).map((r: { id: string; ts: string; model?: string; kind?: string; tokens_in?: number; tokens_out?: number; cost_usd?: number; outcome?: string }) => ({ id: r.id ?? "", ts: r.ts, project: String(slug), model: r.model ?? "", kind: (r.kind ?? "ops") as never, tokens_in: r.tokens_in ?? 0, tokens_out: r.tokens_out ?? 0, cost_usd: r.cost_usd ?? 0, outcome: (r.outcome ?? "success") as never })),
-          org: "commons",
-          location: "on-chain receipts",
-          cfq_id: d.cfq_id ?? "CFQ-?",
-          cfq_question: d.question ?? "",
-          cfq_falsified_by: d.falsified_by ?? "",
-          deadline: d.deadline ?? "",
-          story: d.story || d.one_liner || "",
-          cfr: d.cfr ?? undefined,
-          repo_url: d.repo_url ?? undefined,
-          links: Array.isArray(d.links) ? d.links : [],
-          roadmap: Array.isArray(d.roadmap) && d.roadmap.length ? d.roadmap : [{ title: "Claim & publish the first milestone", state: "planned" as const }, { title: "Maintainer ownership verification", state: "planned" as const }],
-        } as unknown as Project);
+        setLive(mapLive(d));
       })
       .catch(() => {});
     return () => { alive = false; };
@@ -68,6 +78,39 @@ function ProjectPageInner({ slug }: { slug: string }) {
   // mid-session, and a hooks-after-return layout crashes the re-render
   const [dl, setDl] = useState<number | null>(null);
   useEffect(() => { setDl(daysLeft(p?.deadline ?? "")); }, [p?.deadline]);
+  // B3 fix: the tier buttons on this page were DEAD (rendered with no handler
+  // -- recorded 2026-12-27). They now ride the SAME door as /p/[slug]'s panel:
+  // POST /api/fund -> d.url = hosted checkout, 401 = sign-in note, ok = demo
+  // note + live refresh. (The sponsor picker stays in the /p/ panel.)
+  const [fundBusy, setFundBusy] = useState<string | null>(null);
+  const [fundNote, setFundNote] = useState<React.ReactNode>("");
+  async function fund(t: number) {
+    setFundBusy(String(t));
+    try {
+      const res = await fetch("/api/fund", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ projectId: slug, tier: String(t) }),
+      });
+      const d = await res.json().catch(() => ({}));
+      setFundBusy(null);
+      if (res.ok && d.url) {
+        // Stripe test/live mode: redirect to the hosted checkout. The webhook confirms.
+        window.location.assign(d.url);
+        return;
+      }
+      if (res.status === 401) {
+        setFundNote(<>Sign in to fund this project — <a href={`/login?next=${encodeURIComponent(`/project/${slug}`)}`}>you come right back</a>.</>);
+        return;
+      }
+      if (res.ok) {
+        setFundNote(`+$${t} demo payment recorded. In live mode this is a real card charge.`);
+        reloadLive();
+      } else setFundNote(d.error ?? "Funding failed.");
+    } catch {
+      setFundBusy(null);
+      setFundNote("The funding did not go through — try again in a moment.");
+    }
+  }
   if (!p) return (
     <main className="wrap" style={{ padding: "80px 20px" }}>
       <h1 className="nf">No such project (yet).</h1>
@@ -112,8 +155,14 @@ function ProjectPageInner({ slug }: { slug: string }) {
               <div className="bar"><i style={{ ["--pct" as string]: `${pct}%` }} /></div>
             </div>
             <div className="tiers">
-              {p.tiers.map(t => <button key={t} className="tier" type="button">fund ${t}</button>)}
+              {p.tiers.map(t => (
+                <button key={t} className="tier" type="button"
+                        onClick={() => fund(t)} disabled={fundBusy === String(t)}>
+                  {fundBusy === String(t) ? `fund $${t}…` : `fund $${t}`}
+                </button>
+              ))}
             </div>
+            {fundNote && <p className="form-note" role="status">{fundNote}</p>}
           </div>
         </section>
 
