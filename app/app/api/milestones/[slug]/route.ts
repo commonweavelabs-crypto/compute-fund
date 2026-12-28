@@ -4,6 +4,9 @@ import { milestonesFor, type MilestoneRow } from "../../../../lib/milestones";
 // in lib/skill-tags; ledger rows carry none - honest absence, the ledger is
 // the manual path).
 import { attachSkillRecs } from "../../../../lib/skill-tags";
+// CF-S36: the LOD grouping transform (this module's payload lane) - the
+// pure groupEpics/epicsPayload laws live in lib/epics, never re-implemented.
+import { epicsPayload } from "../../../../lib/epics";
 
 // CF-S12 step 2: this route now serves TWO additive payloads over one ledger read:
 //   1. the milestone-CARDS payload (unchanged, CF-S08): { source, rows }
@@ -92,10 +95,28 @@ function transitFor(slug: string): TransitPayload {
 
 // Public, read-only: a project's milestone cards AND its transit map, read from
 // its ledger file. Existing fields are untouched; the transit shape is additive.
-export async function GET(_req: Request, ctx: { params: Promise<{ slug: string }> }) {
+export async function GET(req: Request, ctx: { params: Promise<{ slug: string }> }) {
   const { slug } = await ctx.params;
   const m = milestonesFor(slug);
   const transit = transitFor(slug);
-  if (!m) return NextResponse.json({ source: null, rows: [], ...transit, transit_source: null });
-  return NextResponse.json({ source: m.source, rows: m.rows, ...transit });
+  // CF-S36 (spec V3-23 LOD law): the additive epics payload keyed by the zoom
+  // query param - zoom=week -> DAY epics, zoom=day -> HOUR epics; unknown or
+  // absent zoom = no epics field (the default payload above stays byte-equal).
+  // Pure read: the grouping never touches the ledger; stations without a
+  // usable timestamp ride through as ungrouped stones (honest absence).
+  let zoom: string | null = null;
+  try {
+    zoom = new URL(req.url).searchParams.get("zoom");
+  } catch { zoom = null; }
+  // map the station shape onto the transform's input (one mapping point):
+  // at = the spine timestamp when the payload carries one; ledger-source
+  // stations carry none and ride through as ungrouped stones (honest absence).
+  const stoneish = transit.stations.map(s => ({
+    id: s.id,
+    title: s.title,
+    at: typeof s.delivered_at === "string" ? s.delivered_at : (typeof s.opened_at === "string" ? s.opened_at : null),
+  }));
+  const epics = epicsPayload(stoneish, zoom);
+  if (!m) return NextResponse.json({ source: null, rows: [], ...transit, transit_source: null, ...(epics ? { epics } : {}) });
+  return NextResponse.json({ source: m.source, rows: m.rows, ...transit, ...(epics ? { epics } : {}) });
 }
