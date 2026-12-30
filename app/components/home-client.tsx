@@ -17,6 +17,7 @@ import { playSfx } from "./sfx";
 // All data arrives via serializable props from the server page — no fetch on
 // mount, no Date.now()-dependent SSR text (hydration-safe).
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import CfCarousel from "../app/components/cf-carousel";
 import AddToStack from "./add-to-stack";
@@ -720,6 +721,8 @@ export type UnifiedProps = {
 };
 
 export function UnifiedCard({ slug, pool, info, claimedMap, vote, followedSlugs }: UnifiedProps) {
+  const router = useRouter();
+  const dragging = useRef(false);
   const bin = pool.length ? pool : [slug];
   const [i, setI] = useState(0);
   const cur = info[bin[i % bin.length]] ?? { slug, name: slug, one_liner: "", cfq_id: "",
@@ -732,7 +735,18 @@ export function UnifiedCard({ slug, pool, info, claimedMap, vote, followedSlugs 
   const laneLabel = (cur.subcategory || cur.category || "catalog").replace(/[-_]+/g, " ");
   return (
     <article className="cf-sb-card" draggable
-      onDragStart={e => { try { e.dataTransfer.setData("text/cf-slug", cur.slug); e.dataTransfer.setData("text/plain", cur.slug); e.dataTransfer.effectAllowed = "copy"; } catch { /* ignore */ } }}>
+      onDragStart={e => { dragging.current = true; try { e.dataTransfer.setData("text/cf-slug", cur.slug); e.dataTransfer.setData("text/plain", cur.slug); e.dataTransfer.effectAllowed = "copy"; } catch { /* ignore */ } }}
+      onDragEnd={() => { setTimeout(() => { dragging.current = false; }, 0); }}
+      onClick={e => {
+        // GUI 2026-12-27: the whole card opens the project page. The UnifiedCard
+        // merge left ONLY the name clickable, so clicking the art / description /
+        // funding area did nothing. Skip the controls (they act for themselves)
+        // and skip a click that trails a drag (that is a stack-drag, not a click).
+        if (dragging.current) return;
+        const t = e.target as HTMLElement;
+        if (t.closest('button, a, input, select, textarea, [role="button"]')) return;
+        router.push(`/p/${cur.slug}`);
+      }}>
       <div className="cf-sb-head">
         <span className="mono" style={{ fontSize: "0.72rem", letterSpacing: "0.08em", textTransform: "uppercase", color: "#5CFE9D" }}>
           {laneLabel}
